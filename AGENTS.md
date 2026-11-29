@@ -1,0 +1,63 @@
+# AGENTS.md
+
+## Project
+
+- `lumina-tools` (PyPI name); import package `lumina`; Python >= 3.10; setuptools src layout at `src/lumina`.
+- Converts raster images (JPG/PNG) into 3D-printable lithophane STL meshes and Spiral Betty PNGs, renders a standalone Three.js WebGL viewer HTML, and ships a PySide6 desktop app "Lumina Studio". Not a monorepo.
+- Public API defined in `src/lumina/__init__.py`: `flat_lithophane`, `generate_spiral_betty_png`, `open_viewer`, `generate_viewer_html`, `get_mesh_stats`, `__version__`.
+- CLI in `src/lumina/cli.py` (Click); console script `lumina`, also `python -m lumina.cli`. Commands `flat`, `spiral`, `view`, `interactive` (alias `wizard`), `gui` (alias `app`).
+- `lumina gui` requires PySide6 (`pip install "lumina-tools[gui]"`); core library and CLI must work without it. GUI code in `src/lumina/gui/`, imported lazily; GUI optional extra `gui`.
+- `core/image_service.py` (cv2 IO + preprocessing), `core/stl_service.py` (numpy-stl meshing), `core/shapes.py` (`ShapeStrategy` + `ShapeFactory`, `rect`/`circle`/`heart`), `core/viewer.py`; `utils/common_utils.py` `generate_uuid_filename`.
+- `src/lumina/templates/viewer.html` shipped as package data (`[tool.setuptools.package-data]`); loaded via `importlib.resources` with filesystem fallback.
+- Tests in `tests/` (`testpaths = ["tests"]`, `python_files = ["test_*.py"]`, `tests/__init__.py`); read `assets/images/example_input.jpg`, which must exist.
+
+## Setup
+
+- Prebuilt `.venv/` at repo root (Python 3.11); `lumina-tools` installed editable; `python3` on PATH resolves to `.venv/bin/python3`. Prefer `.venv/bin/python -m ...`.
+- `make dev`: `pip install -r requirements.txt` + `pip install -e .` + `pytest pytest-cov ruff black isort pre-commit build twine`. `make install` installs non-editable.
+- Sources of truth: `pyproject.toml` (package + tool config) + `requirements.txt`. `uv.lock` is gitignored; `uv` binary exists but lockfile is not committed.
+- No env vars needed for tests. GUI tests set `QT_QPA_PLATFORM=offscreen` in their fixture.
+- Note: `.gitignore` ignores `scripts/*.py`; NEW `.py` files under `scripts/` are silently untracked (the three existing scripts stay tracked). `*.stl`, `dist/`, `build/`, `*.egg-info`, `.pytest_cache`, `.ruff_cache`, `assets/stl/**`, `locale_*` ignored; LF line endings (`.editorconfig`, `.gitattributes`).
+
+## Commands
+
+- Test: `make test` or `pytest`. Focused: `pytest tests/test_stl_service.py -q`, `pytest tests/test_stl_service.py::test_shape_mask_circle -q`. CI runs `pytest -q --cov=lumina` with `CI=true`.
+- Lint: `make lint` = `isort --check-only .` + `black --check .` + `ruff check .`; `make format` auto-fixes. isort `profile=black`, line_length 120; ruff line-length 120, `target-version=py310`, select `E,F,W`, ignore `E501`; black uses defaults. Order in CI: isort, black, ruff, then pytest.
+- `make lint` needs `isort` + `black`. The prebuilt `.venv` has `ruff` + `pytest` only; run `make dev` first or `pip install black isort`. Bare `ruff check .` works in `.venv`.
+- `pre-commit` hooks (`.pre-commit-config.yaml`, `pre-commit install`) pin older isort/ruff/black than local/CI; `make lint` uses installed versions.
+- Verified baseline in `.venv`: `.venv/bin/python -m pytest -q` = 50 passed; `.venv/bin/ruff check .` passes. `docs/CONTRIBUTING.md` says "All 50 test assertions must pass."
+- GUI tests `tests/test_gui.py` skip automatically without PySide6 (`pytest.importorskip`); `.venv` has PySide6.
+- `scripts/run_locale_tests.py` ad-hoc smoke test writing to gitignored `assets/stl/`; NOT part of pytest. Release helpers `scripts/bump_version.py`, `scripts/check_dist_version.py`.
+- `make build` = `python -m build`; `make macos-app`/`make macos-dmg` PyInstaller + `packaging/macos`; `packaging/homebrew`. `make clean` removes `build/`, `dist/`, `*.egg-info`, caches.
+- CI: `ci.yml` + `python-ci.yml` (push/PR to `main`, matrix py3.10-3.12; `ruff check .`, `ruff check src tests`, style checks, `pytest`); `well-document-gate.yml`, `macos-app.yml`, `release-please.yml`, `release.yml`, `publish.yml`, `pages.yml`. No Docker.
+
+## CLI gotchas
+
+- `lumina flat`: `-h` is `--height`, NOT help; help is `--help`. `-w` width, `-r` resolution, `-o` output (default `<input>.stl`), `-p/--preview`, `--max-thick`, `--min-thick`, `--frame-thick`, `--frame-height`, `--shape rect|circle|heart`, `--enhance/--no-enhance`, `--normalize/--no-normalize`. `lumina -v/--version` prints `__version__`.
+- `lumina spiral`: `-r` is `--radius` (not resolution); `--resolution`, `-o`, `--lines`, `--angle-step`; output default `<input>_spiral.png`.
+- `lumina view`: `-o/--output` standalone HTML, `--no-browser`. `lumina interactive`/`wizard` prompts; `lumina gui`/`app` GUI.
+- CLI `lumina flat` `--height` default 150.0. Python API `flat_lithophane` defaults: `width_mm=100.0`, `height_mm=150.0`, `resolution=5`, `frame_thick_mm=1.0`, `frame_height_mm=2.0`, `max_thickness=3.0`, `min_thickness=0.5`.
+
+## Domain gotchas
+
+- `flat_lithophane(...) -> stl.mesh.Mesh`; `.save(path)`. `generate_spiral_betty_png(...) -> np.ndarray` (RGBA uint8 spiral, transparent bg + black line), NOT a file; save with `cv2.imwrite`. `open_viewer` returns path to generated HTML; `generate_viewer_html(str|bytes, ...) -> str`.
+- `resolution` int pixels/mm; `int(width*resolution)` floor; vertex count grows quadratically; default 5.
+- `shape`: `rect`/`circle`/`heart`; `ShapeFactory` raises `ValueError` on unknown. `frame_thick_mm` shrinks inner width/height by 2x each dim; `frame_thick=0` no frame; `frame_height_mm=0` auto-matches max relief; `frame_height` forced to max z in frame region.
+- Validation raises `ValueError`: positive `width_mm`/`height_mm`/`resolution`, `min_thickness >= 0`, `min_thickness < max_thickness`, `frame_thick >= 0`, frame must fit inside dimensions, `radius_mm`, `lines`, `angle_step` > 0. `jpg_to_stl` `min_thick < max_thick`, grayscale-only.
+- `read_image(..., is_grayscale=True)`: `cv2.IMREAD_UNCHANGED`; BGR/RGB->gray; PNG `alpha==0` forced to white 255 (not black); `FileNotFoundError`, `ValueError` on corrupt/unsupported. `np.flipud` image, `x = np.fliplr(x)`. `normalize_image` min-max to uint8, raises `ValueError("Image has no contrast.")` on constant image. `flat_lithophane` applies `normalize` BEFORE `enhance`. `enhance_contrast` CLAHE returns float32 0..1. `jpg_to_stl` accepts uint8 0-255 or float 0..1.
+- Geometry (`jpg_to_stl` + `image_to_flat_stl` + `create_solid_lithophane`): grayscale INVERTED, dark -> thicker (`max_thickness`, backlit dark); white -> `min_thickness`; `z = (1-img)*(max_th-min_th)+min_th`; 1px zero back-plane border; watertight solid; non-finite z replaced + clamped; z clipped to `[min_th, max_th + frame_height]`. Shaped masks keep full 4-corner cells, dilate `cv2.MORPH_ELLIPSE` `2*frame_pxl+1`, frame region z = max z. Default slicer guidance in README.
+- Viewer: `generate_viewer_html` base64-inlines STL into template, replaces `__TITLE__`, `__FILENAME__`, `__STATS_JSON__`, `__STL_B64__`. `open_viewer` writes temp `tempfile.mkstemp` or `output_html`, `webbrowser.open`, returns path. `get_mesh_stats` PLA density 1.24 g/cm3. Spiral PNG chains into `flat_lithophane`.
+- `to_spiral`: Archimedean spiral `r = theta/(2pi) * max_r/lines`, `angle_step`, thickness `int((255-img[y,x])/50)+1`, `cv2.LINE_AA`, `h,w,4` RGBA canvas.
+- `jpg_to_stl`, `shape_mask`, `apply_shape_to_heightmap`, `add_frame_to_z`, `create_solid_lithophane`, `image_to_flat_stl` are public in `core.stl_service` (`shape_mask` deprecated wrapper over `ShapeFactory`).
+
+## Release and versioning
+
+- release-please manages versions; Conventional Commits REQUIRED (`feat:`, `fix:`, etc., `docs/CONTRIBUTING.md`); `release-type python`, package `lumina-tools`; `.release-please-manifest.json` + `release-please-config.json`; `extra-files`: `src/lumina/__init__.py`, `README.md`, `docs/index.html`. `CHANGELOG.md` generated.
+- Don't hand-bump versions. `# x-release-please-version` / `<!-- x-release-please-version -->` markers. `README.md` has no marker despite being in `extra-files`. `scripts/bump_version.py` only edits pyproject `[project].version`. Published `1.3.0`.
+- Version skew currently: `src/lumina/__init__.py` `__version__ = "1.2.0"`, pyproject `1.3.0`, manifest `1.3.0`, docs `v1.3.0`, `.venv` pip metadata `1.1.0`. `lumina --version` prints `__version__` (currently `lumina, version 1.2.0`), which may not match the installed package version. `# x-release-please-version` marks `__version__`.
+- Commit/PR conventions (`docs/CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE`, `.github/CODEOWNERS` @AtaCanYmc): feature branch, Conventional Commits, `make lint`, `make test`, new tests in `tests/`, update `README.md`/`docs/`.
+
+## Docs and markdown
+
+- `README.md`, `docs/API.md`, `docs/CLI.md`, `docs/CONTRIBUTING.md`, `ROADMAP.md`, `CHANGELOG.md`, `SECURITY.md`; `docs/` ALSO serves GitHub Pages (`pages.yml`, `docs/index.html`, `app.js`, `styles.css`, `assets/`).
+- `well-document-gate.yml`: requires `README.md`, `LICENSE`, `SECURITY.md`, `ROADMAP.md`, `docs/CONTRIBUTING.md`; README anti-slop buzzword + em-dash check; verifies ALL relative markdown links in `**/*.md`. `.markdownlint.json`. Keep new markdown clean; this AGENTS.md is also link-checked.
