@@ -44,7 +44,7 @@ jobs:
           PYTHON=python bash packaging/macos/build_dmg.sh
 
       - name: Upload DMG as GitHub Action Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Lumina-macos-dmg
           path: dist/*.dmg
