@@ -1,6 +1,6 @@
 # CLI Reference
 
-[README](../README.md) | [Website](https://atacanymc.github.io/lumina/) | [Python API](API.md)
+[README](../README.md) | [Website](https://atacanymc.com.tr/lumina/) | [Python API](API.md)
 
 | Command | Purpose |
 | :--- | :--- |

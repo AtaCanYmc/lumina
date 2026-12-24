@@ -1,6 +1,6 @@
 # Contributing to Lumina
 
-[README](../README.md) | [Website](https://atacanymc.github.io/lumina/) | [Roadmap](../ROADMAP.md)
+[README](../README.md) | [Website](https://atacanymc.com.tr/lumina/) | [Roadmap](../ROADMAP.md)
 
 Thank you for contributing to Lumina. This document outlines the development workflow, code standards, and pull request verification requirements.
 
