@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-The following versions of Lumina currently receive security updates:
+Security fixes ship in the latest release. Upgrade to it before reporting.
 
 | Version | Supported |
 | :--- | :--- |
-| `1.0.x` | Yes |
-| `< 1.0.0` | No |
+| Latest `1.x` release | Yes |
+| Older releases | No |
 
 ## Reporting a Vulnerability
 

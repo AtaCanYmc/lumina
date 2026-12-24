@@ -1,8 +1,14 @@
-# Lumina CLI Documentation
+# CLI Reference
 
-[← Back to README](../README.md) • [Web Showcase](https://atacanymc.github.io/lumina/)
+[README](../README.md) | [Website](https://atacanymc.github.io/lumina/) | [Python API](API.md)
 
-Lumina provides a command-line interface for generating lithophane 3D meshes and Spiral Betty raster patterns directly from the terminal.
+| Command | Purpose |
+| :--- | :--- |
+| [`lumina flat`](#lumina-flat) | Turn an image into a lithophane STL |
+| [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
+| [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
+| [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
+| [`lumina gui`](#lumina-gui) | Open the desktop app |
 
 ## Table of Contents
 
@@ -14,10 +20,6 @@ Lumina provides a command-line interface for generating lithophane 3D meshes and
   - [`lumina view`](#lumina-view)
   - [`lumina gui`](#lumina-gui)
   - [`lumina interactive`](#interactive-wizard)
-- [Command Reference and Options](#command-reference-and-options)
-  - [Options for `flat`](#options-for-flat)
-  - [Options for `spiral`](#options-for-spiral)
-  - [Options for `view`](#options-for-view)
 - [Examples](#examples)
 
 ## Invocation
@@ -52,7 +54,7 @@ The wizard prompts step-by-step for:
 1. Target generation mode (Flat Lithophane STL vs. Spiral Betty PNG).
 2. Input source image file.
 3. Dimensional parameters, resolution, shape, and frame settings.
-4. Output file path (with intelligent pre-filled defaults).
+4. Output file path (a default is suggested).
 5. Final confirmation prompt before processing.
 
 ---
@@ -67,6 +69,8 @@ Generates a flat or shaped lithophane STL mesh from a source image.
 lumina flat [OPTIONS] INPUT_PATH
 ```
 
+`-h` sets the height. Use `--help` for help. The image is stretched to the given width and height, so set both to match its proportions.
+
 #### Options for `flat`
 
 | Option | Short | Default | Description |
@@ -77,7 +81,7 @@ lumina flat [OPTIONS] INPUT_PATH
 | `--max-thick` | | `3.0` | Maximum thickness in mm for darkest pixels. |
 | `--min-thick` | | `0.5` | Minimum thickness in mm for lightest pixels. |
 | `--frame-thick` | | `1.0` | Border frame width in millimeters. |
-| `--frame-height` | | `2.0` | Border frame height in millimeters. Set to `0` to match maximum image relief. |
+| `--frame-height` | | `2.0` | Height added to the frame above the thickest image point. Set to `0` to keep it level with that point. |
 | `--resolution` | `-r` | `5` | Grid resolution in pixels per millimeter. |
 | `--shape` | | `rect` | Boundary geometry: `rect`, `circle`, `heart`. |
 | `--enhance / --no-enhance` | | `False` | Apply contrast enhancement before meshing. |
@@ -100,6 +104,8 @@ lumina view [OPTIONS] STL_PATH
 | :--- | :--- | :--- | :--- |
 | `--output` | `-o` | `None` | Save the generated standalone HTML viewer file. |
 | `--no-browser` | | `False` | Generate the HTML without opening the default web browser. |
+
+The page loads Three.js from a CDN, so viewing it requires an internet connection.
 
 ---
 
@@ -125,7 +131,13 @@ lumina spiral [OPTIONS] INPUT_PATH
 
 ### `lumina gui`
 
-Launches the Lumina Studio native PySide6 desktop graphical interface.
+Opens Lumina Studio, the desktop app. It needs PySide6:
+
+```bash
+pip install "lumina-tools[gui]"
+```
+
+The Homebrew package does not include it.
 
 ```bash
 lumina gui
@@ -153,13 +165,13 @@ lumina flat landscape.jpg
 ### 2. Circular Lithophane with Reinforced Frame
 
 ```bash
-lumina flat portrait.jpg --shape circle --width 120.0 --frame-thick 3.0 --frame-height 4.0
+lumina flat portrait.jpg --shape circle --width 120.0 --height 120.0 --frame-thick 3.0 --frame-height 4.0
 ```
 
 ### 3. Heart-Shaped Lithophane with Contrast Enhancement
 
 ```bash
-lumina flat photo.jpg --shape heart --enhance --max-thick 3.2 --min-thick 0.6
+lumina flat photo.jpg --shape heart --width 100 --height 100 --enhance --max-thick 3.2 --min-thick 0.6
 ```
 
 ### 4. Standard Spiral Betty Art

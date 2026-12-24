@@ -1,8 +1,16 @@
-# Lumina Python API Documentation
+# Python API Reference
 
-[← Back to README](../README.md) • [Web Showcase](https://atacanymc.github.io/lumina/)
+[README](../README.md) | [Website](https://atacanymc.github.io/lumina/) | [CLI reference](CLI.md)
 
-Lumina provides programmatic interfaces to generate 3D lithophane meshes and Spiral Betty raster patterns.
+Everything below is importable from `lumina`. Install it with `pip install lumina-tools`.
+
+| Function | Purpose |
+| :--- | :--- |
+| [`flat_lithophane`](#luminaflat_lithophane) | Turn an image into an STL mesh |
+| [`generate_spiral_betty_png`](#luminagenerate_spiral_betty_png) | Draw an image as one spiral line |
+| [`open_viewer`](#luminaopen_viewer) | Write a 3D viewer page and open it |
+| [`generate_viewer_html`](#luminagenerate_viewer_html) | Build the viewer page as a string |
+| [`get_mesh_stats`](#luminaget_mesh_stats) | Measure a mesh and estimate its weight |
 
 ## Table of Contents
 
@@ -62,12 +70,12 @@ def flat_lithophane(
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `image_path` | `str` | *required* | Path to the source image file (`.jpg`, `.png`). |
-| `width_mm` | `float` | `100.0` | Target width of the lithophane in millimeters. |
-| `height_mm` | `float` | `150.0` | Target height of the lithophane in millimeters. |
+| `width_mm` | `float` | `100.0` | Target width in millimeters, frame included. |
+| `height_mm` | `float` | `150.0` | Target height in millimeters, frame included. The image is stretched to fit. |
 | `max_thickness` | `float` | `3.0` | Maximum thickness in millimeters, mapped to black pixels. |
 | `min_thickness` | `float` | `0.5` | Minimum thickness in millimeters, mapped to white pixels. |
 | `frame_thick_mm` | `float` | `1.0` | Width of the boundary frame border in millimeters. |
-| `frame_height_mm`| `float` | `2.0` | Height of the frame border in millimeters. If `0`, matches maximum relief height. |
+| `frame_height_mm`| `float` | `2.0` | Height added to the frame above the thickest image point, in millimeters. If `0`, the frame is level with that point. |
 | `resolution` | `int` | `5` | Grid resolution in pixels per millimeter. |
 | `enhance` | `bool` | `False` | Apply contrast enhancement before meshing. |
 | `normalize` | `bool` | `False` | Normalize grayscale dynamic range before processing. |
@@ -75,7 +83,14 @@ def flat_lithophane(
 
 ### Returns
 
-- `stl.mesh.Mesh`: A `numpy-stl` mesh object representing the generated 3D geometry.
+- `stl.mesh.Mesh`: A `numpy-stl` mesh. Call `.save(path)` to write a binary STL.
+
+The image reads correctly from the flat side of the mesh. The relief side is mirrored.
+
+### Errors
+
+- `FileNotFoundError`: `image_path` does not exist.
+- `ValueError`: the image cannot be decoded, a dimension or `resolution` is not positive, `min_thickness` is negative or not below `max_thickness`, the frame does not fit, `shape` is unknown, or `normalize=True` is used on an image with no contrast.
 
 ### Example
 
@@ -87,6 +102,7 @@ mesh_obj = flat_lithophane(
     image_path="portrait.jpg",
     shape="heart",
     width_mm=120.0,
+    height_mm=120.0,
     max_thickness=3.0,
     min_thickness=0.5,
     enhance=True,
@@ -129,7 +145,12 @@ def generate_spiral_betty_png(
 
 ### Returns
 
-- `np.ndarray`: Grayscale NumPy array (`uint8`) containing the rendered spiral art pattern.
+- `np.ndarray`: RGBA `uint8` array with a black line on a transparent background. Save it with `cv2.imwrite`.
+
+### Errors
+
+- `FileNotFoundError`: `image_path` does not exist.
+- `ValueError`: the image cannot be decoded, or `radius_mm`, `resolution`, `lines` or `angle_step` is not positive.
 
 ### Example
 
@@ -177,7 +198,7 @@ def open_viewer(
 
 ### Returns
 
-- `str`: Absolute file path to the generated HTML viewer document.
+- `str`: Path to the generated HTML file. This is `output_html` as given, or the path of the temporary file.
 
 ### Example
 
@@ -193,7 +214,7 @@ print(f"Viewport launched: {html_path}")
 
 ## `lumina.generate_viewer_html`
 
-Generates the self-contained HTML string embedding the 3D STL geometry, Three.js runtime, OrbitControls, and physical backlight transmission shader.
+Builds the viewer page as an HTML string with the STL embedded in it. The page loads Three.js from a CDN, so viewing it requires an internet connection.
 
 ### Function Signature
 
@@ -218,7 +239,7 @@ def generate_viewer_html(
 
 ### Returns
 
-- `str`: Self-contained HTML document string.
+- `str`: HTML document. `FileNotFoundError` is raised if a path is given and does not exist.
 
 ---
 
@@ -244,9 +265,15 @@ def get_mesh_stats(
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `mesh_obj` | `stl.mesh.Mesh` | *required* | Input `numpy-stl` mesh object. |
-| `density_g_cm3` | `float` | `1.24` | Material density in $\text{g/cm}^3$ (default: $1.24$ for standard PLA). |
+| `density_g_cm3` | `float` | `1.24` | Material density in g/cm³. The default is for PLA. |
 
 ### Returns
 
-- `dict[str, Any]`: Dictionary with keys `facets`, `width_mm`, `height_mm`, `depth_mm`, `volume_cm3`, and `weight_grams`.
+| Key | Meaning |
+| :--- | :--- |
+| `facets` | Triangle count |
+| `width_mm`, `height_mm`, `depth_mm` | Outer dimensions |
+| `min_z`, `max_z` | Lowest and highest Z coordinate, in millimeters |
+| `volume_cm3` | Volume |
+| `weight_grams` | Volume multiplied by density, assuming a solid print |
 

@@ -25,7 +25,7 @@
 - Lint: `make lint` = `isort --check-only .` + `black --check .` + `ruff check .`; `make format` auto-fixes. isort `profile=black`, line_length 120; ruff line-length 120, `target-version=py310`, select `E,F,W`, ignore `E501`; black uses defaults. Order in CI: isort, black, ruff, then pytest.
 - `make lint` needs `isort` + `black`. The prebuilt `.venv` has `ruff` + `pytest` only; run `make dev` first or `pip install black isort`. Bare `ruff check .` works in `.venv`.
 - `pre-commit` hooks (`.pre-commit-config.yaml`, `pre-commit install`) pin older isort/ruff/black than local/CI; `make lint` uses installed versions.
-- Verified baseline in `.venv`: `.venv/bin/python -m pytest -q` = 50 passed; `.venv/bin/ruff check .` passes. `docs/CONTRIBUTING.md` says "All 50 test assertions must pass."
+- Verified baseline in `.venv`: `.venv/bin/python -m pytest -q` = 50 passed; `.venv/bin/ruff check .` passes.
 - GUI tests `tests/test_gui.py` skip automatically without PySide6 (`pytest.importorskip`); `.venv` has PySide6.
 - `scripts/run_locale_tests.py` ad-hoc smoke test writing to gitignored `assets/stl/`; NOT part of pytest. Release helpers `scripts/bump_version.py`, `scripts/check_dist_version.py`.
 - `make build` = `python -m build`; `make macos-app`/`make macos-dmg` PyInstaller + `packaging/macos`; `packaging/homebrew`. `make clean` removes `build/`, `dist/`, `*.egg-info`, caches.

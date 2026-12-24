@@ -4,22 +4,22 @@ This document outlines the architectural milestones and feature pipeline for Lum
 
 ## Table of Contents
 
-- [Current State (v1.0.x)](#current-state-v10x)
+- [Foundation (v1.0.x)](#foundation-v10x)
 - [Milestone 1: Desktop Application Prototype (v1.1.0)](#milestone-1-desktop-application-prototype-v110)
 - [Milestone 2: Real-Time 3D Viewport and Light Simulation (v1.2.0)](#milestone-2-real-time-3d-viewport-and-light-simulation-v120)
-- [Milestone 3: Advanced Geometry and Lamp Enclosures (v1.3.0)](#milestone-3-advanced-geometry-and-lamp-enclosures-v130)
+- [Next: Advanced Geometry and Lamp Enclosures](#next-advanced-geometry-and-lamp-enclosures)
 - [Architecture Decision Matrix: Desktop UI](#architecture-decision-matrix-desktop-ui)
 
 ---
 
-## Current State (v1.0.x)
+## Foundation (v1.0.x)
 
-- [x] High-performance heightmap generation from 2D raster images (JPG, PNG).
+- [x] Heightmap generation from 2D raster images (JPG, PNG).
 - [x] Archimedean Spiral Betty generator with brightness-to-stroke width modulation.
 - [x] Boundary shape strategies: Rectangle, Circle, Heart.
 - [x] Shape-conforming frame extrusion and Z-depth clamping.
 - [x] Click-based CLI (`lumina flat`, `lumina spiral`).
-- [x] Comprehensive CI test matrix (Python 3.10, 3.11, 3.12), pre-commit formatting, and automated semantic releases via Release Please.
+- [x] CI test matrix (Python 3.10, 3.11, 3.12), pre-commit formatting, and automated semantic releases via Release Please.
 
 ---
 
@@ -37,7 +37,7 @@ Goal: Deliver a standalone macOS desktop application (`.app` bundle) wrapping th
   - Single-click action to chain Spiral output into a Lithophane STL.
 - [x] **Packaging and Distribution**:
   - Standalone macOS application bundle (`Lumina.app`) using PyInstaller and native `hdiutil` DMG packaging.
-  - Apple Silicon (M-series) and Intel support.
+  - Apple Silicon build.
   - Zero terminal prerequisite for end users (`dist/Lumina-1.1.0-macos.dmg`).
 
 ---
@@ -58,7 +58,7 @@ Goal: Allow users to preview and inspect the 3D model and its physical light-tra
 
 ---
 
-## Milestone 3: Advanced Geometry and Lamp Enclosures (v1.3.0)
+## Next: Advanced Geometry and Lamp Enclosures
 
 Goal: Expand beyond flat/planar geometries to functional 3D home decor products.
 
