@@ -2,17 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lumina Studio | 3D Printable Lithophane Generator</title>
-  <meta name="description" content="Transform your photos into print-ready, watertight 3D lithophane models (STL / OBJ). Standalone macOS desktop studio and open-source Python CLI.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumina: turn a photo into a 3D-printable lithophane</title>
+  <meta name="description" content="Lumina turns a photo into a closed STL mesh that shows the picture when lit from behind. Free, open source, with a desktop app, a command line and a Python API.">
+  <link rel="canonical" href="https://atacanymc.github.io/lumina/">
 
-  <!-- Open Graph / Meta -->
-  <meta property="og:title" content="Lumina Studio | 3D Printable Lithophane Generator">
-  <meta property="og:description" content="Convert photographs into high-precision 3D lithophanes. 100% local, private, and open source.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="assets/desktop.png">
+  <meta property="og:url" content="https://atacanymc.github.io/lumina/">
+  <meta property="og:title" content="Lumina: turn a photo into a 3D-printable lithophane">
+  <meta property="og:description" content="A closed STL mesh that shows your picture when lit from behind. Free and open source.">
+  <meta property="og:image" content="https://atacanymc.github.io/lumina/assets/social-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The same lithophane with its lamp off, as pale relief, and with its lamp on, as a glowing photograph">
+  <meta name="twitter:card" content="summary_large_image">
 
-  <!-- Modern Web Guidance: Color Scheme Declaration & FOUC Prevention -->
   <meta name="color-scheme" content="light dark">
   <script>
     (function () {
@@ -27,582 +31,251 @@
 
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Lumina",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "macOS, Linux, Windows",
+    "url": "https://atacanymc.github.io/lumina/",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Site Navigation Header -->
   <header class="site-header">
-    <div class="container nav-wrapper">
-      <a href="#" class="brand-link" aria-label="Lumina Studio Home">
-        <img src="assets/logo.svg" alt="Lumina Studio Logo" width="36" height="36" class="brand-logo">
+    <div class="wrap header-row">
+      <a href="#" class="brand">
+        <img src="assets/logo.svg" alt="" width="32" height="32">
         <span>Lumina</span>
-        <span class="brand-badge">v1.3.0</span> <!-- x-release-please-version -->
       </a>
-
-      <nav aria-label="Main Navigation">
+      <nav aria-label="Main">
         <ul class="nav-links">
-          <li><a href="#compare" class="nav-link">Comparison</a></li>
-          <li><a href="#features" class="nav-link">Features</a></li>
-          <li><a href="#workflow" class="nav-link">Workflow</a></li>
-          <li><a href="#download" class="nav-link">Download</a></li>
-          <li><a href="#faq" class="nav-link">FAQ</a></li>
+          <li><a href="#thickness">How it works</a></li>
+          <li><a href="#shapes">Shapes</a></li>
+          <li><a href="#print">Printing</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/docs/CLI.md">Docs</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina">GitHub</a></li>
         </ul>
       </nav>
-
-      <div class="nav-actions">
-        <!-- Theme Toggle Button -->
-        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch Theme" title="Toggle Light / Dark Theme">
-          <svg id="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2"></path>
-            <path d="M12 20v2"></path>
-            <path d="m4.93 4.93 1.41 1.41"></path>
-            <path d="m17.66 17.66 1.41 1.41"></path>
-            <path d="M2 12h2"></path>
-            <path d="M20 12h2"></path>
-            <path d="m6.34 17.66-1.41 1.41"></path>
-            <path d="m19.07 4.93-1.41 1.41"></path>
-          </svg>
-          <svg id="theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-          </svg>
-        </button>
-
-        <!-- GitHub Repo Link -->
-        <a href="https://github.com/AtaCanYmc/lumina" class="icon-btn" target="_blank" rel="noopener noreferrer" aria-label="Lumina GitHub Repository" title="GitHub Repository">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
-          </svg>
-        </a>
-
-        <!-- Header CTA -->
-        <a href="#download" class="btn btn-primary" aria-label="Download Lumina">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Download</span>
-        </a>
-      </div>
+      <button type="button" id="theme-toggle" class="theme-toggle">Dark theme</button>
+      <a href="#install" class="button button-small">Install</a>
     </div>
   </header>
 
-  <main>
-    <!-- Hero Section -->
-    <section class="hero-section" aria-labelledby="hero-heading">
-      <div class="hero-glow-ambient" aria-hidden="true"></div>
-      <div class="container hero-content">
-        <p class="hero-eyebrow">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          Open Source 3D Printing Studio
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Blank until you light it.</h1>
+          <p class="lede">
+            Lumina turns a photo into a lithophane: a thin 3D-printed relief that
+            shows the picture when a lamp shines through it.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Mac</a>
+            <a class="quiet-link" href="#install">Install with pip or Homebrew</a>
+          </div>
+          <p class="hero-note">
+            Free and MIT licensed. The Mac app needs Apple Silicon and macOS 12 or later.
+            <span class="version">Current release: 1.3.0</span> <!-- x-release-please-version -->
+          </p>
+        </div>
+
+        <div class="lamp">
+          <div class="lamp-panel">
+            <img src="assets/panel-off.webp" width="900" height="1346" alt="A lithophane of a laughing couple, computed from a Lumina mesh. Unlit it is pale relief; lit from behind it becomes a warm photograph." fetchpriority="high">
+            <img class="lit" src="assets/panel-on.webp" width="900" height="1346" alt="" fetchpriority="high">
+          </div>
+          <div class="dimmer">
+            <label for="lamp-range">Lamp brightness</label>
+            <input type="range" id="lamp-range" min="0" max="100" value="100">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="thickness" class="section" aria-labelledby="thickness-heading">
+      <div class="wrap profile-grid">
+        <div class="profile-photo">
+          <img src="assets/panel-off.webp" width="900" height="1346" alt="Relief side of the lithophane, with a line marking where the cross-section is taken" loading="lazy">
+          <div class="cut-line" id="cut-line" aria-hidden="true"></div>
+        </div>
+        <div class="profile-body">
+          <h2 id="thickness-heading">The picture is made of thickness</h2>
+          <p>
+            Dark pixels become thick plastic that blocks light. Bright pixels become
+            thin plastic that lets it through. By default the image runs from 0.5&nbsp;mm
+            to 3&nbsp;mm, with a raised frame around it.
+          </p>
+          <p>Move the cut to see a slice through the mesh.</p>
+          <div class="cut-control">
+            <label for="cut-range">Cut height</label>
+            <input type="range" id="cut-range" min="2" max="148" value="104">
+            <output id="cut-output" for="cut-range">104 mm</output>
+          </div>
+          <figure>
+            <canvas id="profile" role="img" aria-label="Cross-section of the lithophane at the chosen height"></canvas>
+            <figcaption>Thickness across the 100&nbsp;mm width. The vertical scale is exaggerated.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="shapes" class="section shapes" aria-labelledby="shapes-heading">
+      <div class="wrap">
+        <h2 id="shapes-heading">Cut it round, as a heart, or draw it as one line</h2>
+        <p class="section-intro">
+          The frame follows the outline. Spiral Betty redraws the photo as a single
+          spiral that thickens in the shadows, and that drawing can become a lithophane too.
         </p>
+        <ul class="shape-list">
+          <li>
+            <img src="assets/circle-on.webp" width="560" height="560" alt="Circular lithophane, lit" loading="lazy">
+            <h3>Circle</h3>
+            <code>lumina flat photo.jpg --shape circle -w 100 -h 100</code>
+          </li>
+          <li>
+            <img src="assets/heart-on.webp" width="560" height="560" alt="Heart-shaped lithophane, lit" loading="lazy">
+            <h3>Heart</h3>
+            <code>lumina flat photo.jpg --shape heart -w 100 -h 100</code>
+          </li>
+          <li>
+            <img src="assets/spiral-on.webp" width="560" height="560" alt="Lithophane made from a Spiral Betty drawing, lit" loading="lazy">
+            <h3>Spiral Betty</h3>
+            <code>lumina spiral photo.jpg --lines 45</code>
+          </li>
+        </ul>
+      </div>
+    </section>
 
-        <h1 id="hero-heading" class="hero-title">
-          Transform Light into Art with <br>
-          <span class="hero-title-highlight">Precision Lithophanes</span>
-        </h1>
-
-        <p class="hero-description">
-          Convert your photographs into watertight, slicer-ready 3D lithophane models (STL and OBJ).
-          Work visually inside the modern macOS desktop studio, or automate batch generation from your terminal.
-        </p>
-
-        <div class="hero-cta-group">
-          <a href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg" class="btn btn-primary" download>
-            <!-- Apple Icon -->
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.87-.9.04-2 .6-2.64 1.35-.56.64-1.05 1.71-.92 2.74 1.01.08 2.03-.47 2.64-1.22z"></path>
-            </svg>
-            <span>Download Lumina.dmg (macOS)</span>
-          </a>
-
-          <!-- CLI Quick Copy Pill -->
-          <div class="cli-snippet-pill" role="region" aria-label="Terminal Installation Command">
-            <div class="hero-install-toggle" role="tablist" aria-label="Installation tool">
-              <button type="button" class="hero-tab active" role="tab" aria-selected="true" data-cmd="brew install AtaCanYmc/tap/lumina">brew</button>
-              <button type="button" class="hero-tab" role="tab" aria-selected="false" data-cmd="pip install lumina-tools">pip</button>
-            </div>
-            <code id="hero-install-code">brew install <span class="cli-code-text">AtaCanYmc/tap/lumina</span></code>
-            <button type="button" class="cli-copy-btn btn-copy-command" id="hero-copy-btn" data-clipboard-text="brew install AtaCanYmc/tap/lumina" aria-label="Copy installation command" title="Copy to Clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-            </button>
+    <section id="studio" class="section" aria-labelledby="studio-heading">
+      <div class="wrap">
+        <div class="studio-row">
+          <div>
+            <h2 id="studio-heading">Set it up in Lumina Studio</h2>
+            <p>
+              Drop in a photo, set the size and thickness in millimeters, and export an STL.
+              The app reports triangle count and estimated PLA weight before you slice.
+              Your photo is processed on your own computer.
+            </p>
           </div>
+          <img src="assets/desktop.webp" width="1800" height="1130" alt="Lumina Studio with size, thickness, frame and shape controls beside a photo preview and mesh statistics" loading="lazy">
         </div>
-
-        <p class="hero-meta-badge">
-          <span>Version 1.3.0</span> <!-- x-release-please-version -->
-          <span>•</span>
-          <span>Apple Silicon (M-series) and Intel Universal</span>
-          <span>•</span>
-          <span>Zero Terminal Prerequisite</span>
-        </p>
-
-        <!-- Real Desktop Application Visual Frame -->
-        <div class="hero-visual-container">
-          <div class="macos-window-frame">
-            <div class="window-header">
-              <div class="window-dots" aria-hidden="true">
-                <span class="window-dot dot-red"></span>
-                <span class="window-dot dot-yellow"></span>
-                <span class="window-dot dot-green"></span>
-              </div>
-              <span class="window-title">Lumina Studio: Lithophane Generator &amp; 3D Inspector</span>
-            </div>
-            <div class="window-body">
-              <img src="assets/desktop.png" alt="Lumina Studio macOS desktop interface: left panel with parameter controls, right panel with 3D lithophane preview" width="3024" height="1964" fetchpriority="high">
-            </div>
+        <div class="studio-row flip">
+          <div>
+            <h2>Check the light before you print</h2>
+            <p>
+              The 3D viewer simulates a lamp behind the mesh. Change its color temperature,
+              brightness and distance, or switch to the solid and wireframe views.
+            </p>
+            <p>
+              It opens in your browser and loads Three.js from a CDN, so the viewer needs
+              an internet connection. The mesh itself stays in the local file.
+            </p>
           </div>
+          <img src="assets/viewport.webp" width="1800" height="1067" alt="The Lumina viewer showing a backlit lithophane with controls for light temperature, intensity, contrast and distance" loading="lazy">
         </div>
       </div>
     </section>
 
-    <!-- Interactive Comparison Slider Section -->
-    <section id="compare" class="section" aria-labelledby="compare-heading">
-      <div class="container">
-        <header class="section-header">
-          <span class="section-label">Interactive Transformation</span>
-          <h2 id="compare-heading" class="section-title">From 2D Photograph to 3D Solid Relief</h2>
-          <p class="section-description">
-            Drag the slider or use the input control below to inspect the transition between the original photograph and the resulting solid 3D lithophane depth model.
+    <section id="print" class="section" aria-labelledby="print-heading">
+      <div class="wrap print-grid">
+        <div>
+          <h2 id="print-heading">Print settings to start from</h2>
+          <p>
+            Stand the panel upright. Layers then stack along the picture, and the
+            nozzle controls thickness far more finely than layer height could.
           </p>
-        </header>
+        </div>
+        <table>
+          <tbody>
+            <tr><th scope="row">Infill</th><td>100%, so no infill pattern shows when lit</td></tr>
+            <tr><th scope="row">Layer height</th><td>0.12 mm or finer</td></tr>
+            <tr><th scope="row">Filament</th><td>White or natural PLA</td></tr>
+            <tr><th scope="row">Orientation</th><td>Vertical, aligned with the Y axis</td></tr>
+            <tr><th scope="row">Mesh resolution</th><td>5 px/mm by default; 3 px/mm makes a file about a third of the size</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-        <div class="compare-wrapper">
-          <div class="compare-container" id="compare-container" role="img" aria-label="Comparison between input photograph and generated 3D lithophane mesh model">
-            <!-- Base Image (3D Litophane Mesh Render) -->
-            <img src="assets/rect_litho_output.png" alt="Generated 3D lithophane relief model" width="1580" height="1740" class="compare-image">
-
-            <!-- Overlay Image (Original 2D Photograph) -->
-            <div class="compare-image-overlay" id="compare-overlay">
-              <img src="assets/example_input_1200.jpg" alt="Original input photograph" width="800" height="1200">
-            </div>
-
-            <!-- Divider Line & Handle -->
-            <div class="compare-divider" id="compare-divider" aria-hidden="true">
-              <div class="compare-handle">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </div>
-            </div>
+    <section id="install" class="section install" aria-labelledby="install-heading">
+      <div class="wrap">
+        <h2 id="install-heading">Install Lumina</h2>
+        <div class="install-list">
+          <div class="install-item">
+            <h3>Mac app</h3>
+            <p>Lumina Studio for Apple Silicon, macOS 12 or later. No Python needed.</p>
+            <a class="button" href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Mac</a>
           </div>
-
-          <div class="compare-labels">
-            <span class="compare-label-tag">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
-                <circle cx="9" cy="9" r="2"></circle>
-                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
-              </svg>
-              Original 2D Photo
-            </span>
-            <span id="compare-percent" aria-live="polite">%50</span>
-            <span class="compare-label-tag">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m21 16-9 5-9-5V8l9-5 9 5v8z"></path>
-                <path d="M12 3v18"></path>
-                <path d="m3 8 9 5 9-5"></path>
-              </svg>
-              Watertight 3D Mesh (STL)
-            </span>
+          <div class="install-item">
+            <h3>Python: desktop app and command line</h3>
+            <p>macOS, Linux and Windows with Python 3.10 or later. Start the app with <code>lumina gui</code>.</p>
+            <div class="command"><code>pipx install "lumina-tools[gui]"</code><button type="button" class="copy">Copy</button></div>
           </div>
-
-          <input type="range" id="compare-slider" class="compare-control-slider" min="0" max="100" value="50" aria-label="Adjust photograph and lithophane transition percentage">
+          <div class="install-item">
+            <h3>Python: command line and library only</h3>
+            <p>Leaves out the desktop app and its Qt dependency.</p>
+            <div class="command"><code>pip install lumina-tools</code><button type="button" class="copy">Copy</button></div>
+          </div>
+          <div class="install-item">
+            <h3>Homebrew</h3>
+            <p>Command line only.</p>
+            <div class="command"><code>brew install AtaCanYmc/tap/lumina</code><button type="button" class="copy">Copy</button></div>
+          </div>
+        </div>
+        <div class="first-run">
+          <h3>Then make one</h3>
+          <div class="command"><code>lumina flat photo.jpg --preview</code><button type="button" class="copy">Copy</button></div>
+          <p>Writes <code>photo.stl</code> at 100 × 150 mm and opens it in the viewer.</p>
         </div>
       </div>
     </section>
 
-    <!-- Features Section (Asymmetric Craftsmanship Layout) -->
-    <section id="features" class="section" aria-labelledby="features-heading">
-      <div class="container">
-        <header class="section-header">
-          <span class="section-label">Engineering &amp; Craft</span>
-          <h2 id="features-heading" class="section-title">Engineered for Flawless 3D Printing</h2>
-          <p class="section-description">
-            Unlike naive image converters, Lumina constructs manifold solid geometries designed specifically to meet 3D slicer tolerances.
-          </p>
-        </header>
-
-        <div class="features-grid">
-          <!-- Feature 1: Vectorized Engine -->
-          <article class="feature-card feature-card-col-7">
-            <div class="feature-icon-box" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="16 18 22 12 16 6"></polyline>
-                <polyline points="8 6 2 12 8 18"></polyline>
-              </svg>
-            </div>
-            <h3 class="feature-card-title">Vectorized Mesh Engine</h3>
-            <p class="feature-card-text">
-              NumPy grid interpolation maps pixel luminance directly into 3D Cartesian coordinates.
-              Dense surface meshes with hundreds of thousands of triangles are generated in seconds without slow Python loops.
-            </p>
-            <div class="feature-tag-list">
-              <span class="feature-tag">NumPy Vectorized</span>
-              <span class="feature-tag">Trimesh Export</span>
-              <span class="feature-tag">0.8mm to 3.2mm Thickness Control</span>
-            </div>
-          </article>
-
-          <!-- Feature 2: 100% Offline Privacy -->
-          <article class="feature-card feature-card-col-5">
-            <div class="feature-icon-box" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-              </svg>
-            </div>
-            <h3 class="feature-card-title">100% Offline &amp; Private</h3>
-            <p class="feature-card-text">
-              Your personal photographs are never uploaded to third-party servers or external cloud services.
-              All image filtering and 3D mesh tessellation run strictly on your local computer.
-            </p>
-            <div class="feature-tag-list">
-              <span class="feature-tag">Zero Cloud Dependency</span>
-              <span class="feature-tag">Complete Local Security</span>
-            </div>
-          </article>
-
-          <!-- Feature 3: Geometric Masks -->
-          <article class="feature-card feature-card-col-5">
-            <div class="feature-icon-box" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-            </div>
-            <h3 class="feature-card-title">4 Geometric Shape Strategies</h3>
-            <p class="feature-card-text">
-              Rectangular, Circular, Heart, and Spiral shape masking.
-              Preserves photograph composition while creating clean, rigid perimeter borders that withstand bed adhesion stress.
-            </p>
-            <div class="feature-tag-list">
-              <span class="feature-tag">Rectangle</span>
-              <span class="feature-tag">Circle</span>
-              <span class="feature-tag">Heart</span>
-              <span class="feature-tag">Spiral Pattern</span>
-            </div>
-          </article>
-
-          <!-- Feature 4: WebGL 3D Realtime Viewport -->
-          <article class="feature-card feature-card-col-7">
-            <div class="feature-icon-box" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                <line x1="12" y1="22.08" x2="12" y2="12"></line>
-              </svg>
-            </div>
-            <h3 class="feature-card-title">Integrated 3D WebGL Inspector</h3>
-            <p class="feature-card-text">
-              Inspect facet fidelity, light transmittance, and backlight angles interactively before printing.
-              Rotate, zoom, and inspect wireframe density in real time.
-            </p>
-            <div class="feature-visual-frame">
-              <img src="assets/viewport.png" alt="Lumina 3D WebGL viewport: orbit controls, light angle, and wireframe inspection" width="3024" height="1792" loading="lazy">
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Workflow Section -->
-    <section id="workflow" class="section" aria-labelledby="workflow-heading">
-      <div class="container">
-        <header class="section-header">
-          <span class="section-label">Workflow</span>
-          <h2 id="workflow-heading" class="section-title">Four Steps from Photo to Print</h2>
-          <p class="section-description">
-            The reliable path to printing crisp, artifact-free lithophanes on the first attempt.
-          </p>
-        </header>
-
-        <div class="workflow-track">
-          <div class="workflow-step">
-            <div class="step-number">STEP 01</div>
-            <h3 class="step-title">Select Photograph</h3>
-            <p class="step-desc">
-              Import any standard JPEG, PNG, or WEBP image. Lumina automatically assesses luminance distribution and normalizes the dynamic range.
-            </p>
-          </div>
-
-          <div class="workflow-step">
-            <div class="step-number">STEP 02</div>
-            <h3 class="step-title">Depth &amp; Geometry</h3>
-            <p class="step-desc">
-              Define minimum thickness (brightest highlights) and maximum thickness (deepest shadows) with sub-millimeter precision. Choose a shape and border width.
-            </p>
-          </div>
-
-          <div class="workflow-step">
-            <div class="step-number">STEP 03</div>
-            <h3 class="step-title">Generate 3D Solid</h3>
-            <p class="step-desc">
-              Construct a watertight manifold mesh with one click. Export directly as an STL or OBJ file ready for your slicer.
-            </p>
-          </div>
-
-          <div class="workflow-step">
-            <div class="step-number">STEP 04</div>
-            <h3 class="step-title">Slice &amp; 3D Print</h3>
-            <p class="step-desc">
-              Place the model vertically along your printer's Y-axis. Slice at 100% solid infill with 0.12mm layer height using opaque white PLA.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Download & Hub Section -->
-    <section id="download" class="section" aria-labelledby="download-heading">
-      <div class="container">
-        <header class="section-header">
-          <span class="section-label">Distribution &amp; Setup</span>
-          <h2 id="download-heading" class="section-title">Get Lumina</h2>
-          <p class="section-description">
-            Download the standalone macOS application bundle, or install the Python CLI into your terminal.
-          </p>
-        </header>
-
-        <div class="download-hub">
-          <div class="download-split">
-            <!-- macOS App & Homebrew Box -->
-            <div class="download-box">
-              <span class="download-box-badge">Recommended (macOS)</span>
-              <h3 class="download-box-title">macOS Desktop &amp; Homebrew</h3>
-              <p class="download-box-desc">
-                No terminal knowledge required for the DMG. Or install and receive rolling updates seamlessly via Homebrew.
-              </p>
-
-              <a href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg" class="btn btn-primary" download>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.87-.9.04-2 .6-2.64 1.35-.56.64-1.05 1.71-.92 2.74 1.01.08 2.03-.47 2.64-1.22z"></path>
-                </svg>
-                <span>Download Lumina-macos.dmg</span>
-              </a>
-
-              <p style="margin-top: 14px; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px;">
-                Size: ~95 MB &bull; macOS 12 Monterey or newer &bull; Apple Silicon and Intel
-              </p>
-
-              <div class="install-command-box" style="margin-bottom: 0;">
-                <code>brew install AtaCanYmc/tap/lumina</code>
-                <button type="button" class="cli-copy-btn btn-copy-command" data-clipboard-text="brew install AtaCanYmc/tap/lumina" aria-label="Copy brew install command" title="Copy brew install command">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- CLI / Developer Box -->
-            <div class="download-box">
-              <span class="download-box-badge">Developer &amp; CLI</span>
-              <h3 class="download-box-title">Python Terminal Package</h3>
-              <p class="download-box-desc">
-                Install via pip or pipx to run the CLI or integrate batch lithophane automation into your existing scripts.
-              </p>
-
-              <div class="install-command-box">
-                <code>pip install lumina-tools</code>
-                <button type="button" class="cli-copy-btn btn-copy-command" data-clipboard-text="pip install lumina-tools" aria-label="Copy pip command" title="Copy pip command">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-              </div>
-
-              <div class="install-command-box" style="margin-top: -8px; margin-bottom: 12px;">
-                <code>pipx install lumina-tools</code>
-                <button type="button" class="cli-copy-btn btn-copy-command" data-clipboard-text="pipx install lumina-tools" aria-label="Copy pipx command" title="Copy pipx command">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-              </div>
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.4;">
-                Tip: On macOS / Homebrew systems, use <code>pipx</code> to run standalone without PEP 668 warnings.
-              </p>
-
-              <div class="install-command-box">
-                <code>lumina create photo.jpg -o output.stl</code>
-                <button type="button" class="cli-copy-btn btn-copy-command" data-clipboard-text="lumina create photo.jpg -o output.stl" aria-label="Copy lumina command" title="Copy lumina command">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-              </div>
-
-              <div style="margin-top: 18px;">
-                <a href="https://github.com/AtaCanYmc/lumina" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
-                  <span>Explore Source Code on GitHub</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- System Specs Table -->
-          <div class="table-responsive">
-            <table class="system-spec-table">
-              <caption class="sr-only" style="position: absolute; width: 1px; height: 1px; overflow: hidden;">System Requirements and Compatibility</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Platform</th>
-                  <th scope="col">Support Level</th>
-                  <th scope="col">Minimum Hardware</th>
-                  <th scope="col">Output Formats</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">macOS (Apple Silicon &amp; Intel)</th>
-                  <td>Official Standalone App (.dmg), Homebrew tap &amp; CLI</td>
-                  <td>4 GB RAM, macOS 12+</td>
-                  <td>STL, OBJ, PNG Preview</td>
-                </tr>
-                <tr>
-                  <th scope="row">Linux (Ubuntu / Fedora / Arch)</th>
-                  <td>Python CLI + Qt GUI (via pip)</td>
-                  <td>Python 3.10+, OpenGL 3.3</td>
-                  <td>STL, OBJ</td>
-                </tr>
-                <tr>
-                  <th scope="row">Windows (10 / 11)</th>
-                  <td>Python CLI + Qt GUI (via pip)</td>
-                  <td>Python 3.10+, 4 GB RAM</td>
-                  <td>STL, OBJ</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ Section (R-28: Genuine Maker Questions) -->
     <section id="faq" class="section" aria-labelledby="faq-heading">
-      <div class="container">
-        <header class="section-header">
-          <span class="section-label">Knowledge Base</span>
-          <h2 id="faq-heading" class="section-title">Frequently Asked Questions</h2>
-          <p class="section-description">
-            Key techniques and answers for producing high-contrast 3D printed lithophanes.
-          </p>
-        </header>
-
-        <div class="faq-grid">
-          <details class="faq-item">
-            <summary class="faq-trigger">
-              <span>What are the best slicer settings for printing lithophanes?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </span>
-            </summary>
-            <div class="faq-answer">
-              To allow light to transmit cleanly without internal shadow artifacts, the most critical slicer setting is <strong>100% infill</strong>.
-              There must be no internal grid or hollow voids.
-              Additionally, place the model vertically (standing upright) and orient it parallel to your printer's Y-axis (bed movement direction) to eliminate wobble during rapid acceleration.
-              A layer height between 0.10mm and 0.12mm delivers sharp photographic transitions.
-            </div>
+      <div class="wrap faq">
+        <h2 id="faq-heading">Common questions</h2>
+        <div>
+          <details>
+            <summary>Why does my picture look stretched?</summary>
+            <p>Lumina resizes the photo to the width and height you give it and does not keep the original proportions. Crop the photo first, or choose a size with the same ratio. For a true circle, set width and height to the same value.</p>
           </details>
-
-          <details class="faq-item">
-            <summary class="faq-trigger">
-              <span>Which filament material and color should I choose?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </span>
-            </summary>
-            <div class="faq-answer">
-              Standard opaque white or cool white PLA delivers the highest visual dynamic range.
-              Ivory or warm white filaments yield a softer, vintage warm glow.
-              Avoid transparent or translucent filaments: they transmit light directly without diffusing it, preventing the photographic image from forming.
-            </div>
+          <details>
+            <summary>Why is the relief side mirrored?</summary>
+            <p>The picture reads the right way round from the flat side. Put the lamp behind the relief and look at the flat face, or mirror the model in your slicer if you want the relief facing you.</p>
           </details>
-
-          <details class="faq-item">
-            <summary class="faq-trigger">
-              <span>How do I resolve the macOS "Developer cannot be verified" prompt?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </span>
-            </summary>
-            <div class="faq-answer">
-              Because Lumina is an open-source project distributed outside the paid Apple Developer Program, macOS Gatekeeper may display a security prompt on initial launch.
-              To authorize Lumina, locate Lumina.app in Finder, <strong>right-click (or Control-click) and select "Open"</strong>, then confirm by clicking "Open" in the dialog.
-              Subsequent launches will open directly with a regular double-click.
-            </div>
+          <details>
+            <summary>macOS will not open the app. What do I do?</summary>
+            <p>The app is not signed with an Apple Developer certificate, so macOS blocks the first launch. Try to open it once, then go to System Settings, Privacy &amp; Security, and choose Open Anyway.</p>
           </details>
-
-          <details class="faq-item">
-            <summary class="faq-trigger">
-              <span>What do minimum and maximum thickness values control?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </span>
-            </summary>
-            <div class="faq-answer">
-              Minimum thickness (default 0.8mm) corresponds to the brightest white pixels in your image, allowing the maximum amount of light through.
-              Maximum thickness (default 3.0mm) corresponds to the deepest shadows, blocking backlight.
-              Tuning this thickness delta establishes the contrast and tonal range of your printed piece.
-            </div>
+          <details>
+            <summary>Which files can I use?</summary>
+            <p>JPG and PNG photos. Fully transparent areas of a PNG are treated as white, the thinnest part. Lithophanes are saved as STL and Spiral Betty drawings as PNG.</p>
           </details>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Site Footer -->
   <footer class="site-footer">
-    <div class="container">
-      <div class="footer-top">
-        <a href="#" class="brand-link" aria-label="Lumina Studio">
-          <img src="assets/logo.svg" alt="Lumina Logo" width="28" height="28" class="brand-logo">
-          <span>Lumina Studio</span>
-        </a>
-
-        <ul class="footer-nav">
-          <li><a href="#compare">Comparison</a></li>
-          <li><a href="#features">Features</a></li>
-          <li><a href="#workflow">Workflow</a></li>
-          <li><a href="#download">Download</a></li>
-          <li><a href="https://github.com/AtaCanYmc/lumina" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-        </ul>
-      </div>
-
-      <div class="footer-bottom">
-        <p>&copy; 2026 Lumina Studio. Distributed as open source under the MIT License.</p>
-        <p>Engineered for print-ready lithophanes.</p>
-      </div>
+    <div class="wrap footer-row">
+      <p>Lumina is open source under the MIT License.</p>
+      <ul>
+        <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/docs/CLI.md">CLI reference</a></li>
+        <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/docs/API.md">Python API</a></li>
+        <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/docs/CONTRIBUTING.md">Contributing</a></li>
+        <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://pypi.org/project/lumina-tools/">PyPI</a></li>
+      </ul>
     </div>
   </footer>
 
-  <!-- Toast Notice Container for Copy Action -->
-  <div id="copy-toast" class="toast-notice" role="status" aria-live="polite">
-    Command copied to clipboard!
-  </div>
-
+  <div id="copy-status" class="visually-hidden" role="status"></div>
   <script src="app.js"></script>
 </body>
 </html>

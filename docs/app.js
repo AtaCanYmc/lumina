@@ -1,221 +1,181 @@
-/**
- * Lumina Landing & Distribution Interactive Logic
- * Modern Web Best Practices + Accessibility + Zero Third-Party Dependencies
- */
-
 (function () {
   "use strict";
 
-  // --- 1. Theme Scheme Management (Modern Web Guidance) ---
-  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
-  const themeToggleBtn = document.getElementById("theme-toggle");
-  const themeIconSun = document.getElementById("theme-icon-sun");
-  const themeIconMoon = document.getElementById("theme-icon-moon");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
-  function getSystemScheme() {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  // Lamp dimmer. CSS defaults to fully lit, so the page works without JS.
+  const hero = document.querySelector(".hero");
+  const lampRange = document.getElementById("lamp-range");
+
+  function setLamp(value) {
+    hero.style.setProperty("--lamp", value);
+    // Swap text color near the room's mid-tone so it stays readable.
+    hero.classList.toggle("daylight", value < 0.5);
   }
 
-  function getActiveScheme() {
-    const meta = metaColorScheme ? metaColorScheme.getAttribute("content") : "light dark";
-    if (meta === "dark" || meta === "light") {
-      return meta;
-    }
-    return getSystemScheme();
+  function setLampFromRange() {
+    setLamp(lampRange.value / 100);
   }
 
-  function updateThemeUI(active) {
-    if (!themeToggleBtn) return;
-    const isDark = active === "dark";
-    if (themeIconSun && themeIconMoon) {
-      themeIconSun.style.display = isDark ? "block" : "none";
-      themeIconMoon.style.display = isDark ? "none" : "block";
-    }
-    themeToggleBtn.setAttribute(
-      "aria-label",
-      isDark ? "Switch to light theme" : "Switch to dark theme"
-    );
-  }
-
-  if (themeToggleBtn && metaColorScheme) {
-    updateThemeUI(getActiveScheme());
-
-    themeToggleBtn.addEventListener("click", function () {
-      const current = getActiveScheme();
-      const target = current === "dark" ? "light" : "dark";
-      const sys = getSystemScheme();
-
-      if (target === sys) {
-        // Reverting to system preference
-        try {
-          localStorage.removeItem("color-scheme");
-        } catch (e) {}
-        metaColorScheme.setAttribute("content", "light dark");
-      } else {
-        // Explicit override
-        try {
-          localStorage.setItem("color-scheme", target);
-        } catch (e) {}
-        metaColorScheme.setAttribute("content", target);
-      }
-      updateThemeUI(target);
-    });
-
-    // Listen for OS scheme changes
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-      try {
-        const stored = localStorage.getItem("color-scheme");
-        if (!stored) {
-          updateThemeUI(getSystemScheme());
-        }
-      } catch (e) {}
-    });
-
-    // Sync across tabs
-    window.addEventListener("storage", function (e) {
-      if (e.key === "color-scheme") {
-        const newTheme = e.newValue ?? "light dark";
-        metaColorScheme.setAttribute("content", newTheme);
-        updateThemeUI(getActiveScheme());
-      }
-    });
-  }
-
-  // --- 2. Interactive Before / After Slider ---
-  const compareOverlay = document.getElementById("compare-overlay");
-  const compareDivider = document.getElementById("compare-divider");
-  const compareSlider = document.getElementById("compare-slider");
-  const comparePercent = document.getElementById("compare-percent");
-
-  function updateComparison(val) {
-    if (!compareOverlay || !compareDivider) return;
-    const clamped = Math.max(0, Math.min(100, val));
-    compareOverlay.style.clipPath = `polygon(0 0, ${clamped}% 0, ${clamped}% 100%, 0 100%)`;
-    compareDivider.style.left = `${clamped}%`;
-    if (comparePercent) {
-      comparePercent.textContent = `%${Math.round(clamped)}`;
-    }
-  }
-
-  if (compareSlider) {
-    compareSlider.addEventListener("input", function (e) {
-      updateComparison(e.target.value);
-    });
-  }
-
-  // Pointer drag on compare container
-  const compareContainer = document.getElementById("compare-container");
-  if (compareContainer && compareSlider) {
-    let isDragging = false;
-
-    function handlePointer(clientX) {
-      const rect = compareContainer.getBoundingClientRect();
-      const pos = ((clientX - rect.left) / rect.width) * 100;
-      const clamped = Math.max(0, Math.min(100, pos));
-      compareSlider.value = clamped;
-      updateComparison(clamped);
-    }
-
-    compareContainer.addEventListener("pointerdown", function (e) {
-      isDragging = true;
-      compareContainer.setPointerCapture(e.pointerId);
-      handlePointer(e.clientX);
-    });
-
-    compareContainer.addEventListener("pointermove", function (e) {
-      if (isDragging) {
-        handlePointer(e.clientX);
-      }
-    });
-
-    function endDrag(e) {
-      if (isDragging) {
-        isDragging = false;
-        try {
-          compareContainer.releasePointerCapture(e.pointerId);
-        } catch (err) {}
-      }
-    }
-
-    compareContainer.addEventListener("pointerup", endDrag);
-    compareContainer.addEventListener("pointercancel", endDrag);
-  }
-
-  // --- 3. Hero Install Tool Toggle ---
-  const heroTabs = document.querySelectorAll(".hero-tab");
-  const heroInstallCode = document.getElementById("hero-install-code");
-  const heroCopyBtn = document.getElementById("hero-copy-btn");
-
-  if (heroTabs.length && heroInstallCode && heroCopyBtn) {
-    heroTabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        heroTabs.forEach(function (t) {
-          t.classList.remove("active");
-          t.setAttribute("aria-selected", "false");
-        });
-        tab.classList.add("active");
-        tab.setAttribute("aria-selected", "true");
-
-        const cmd = tab.getAttribute("data-cmd");
-        if (!cmd) return;
-        heroCopyBtn.setAttribute("data-clipboard-text", cmd);
-
-        if (cmd.startsWith("brew")) {
-          heroInstallCode.innerHTML = 'brew install <span class="cli-code-text">AtaCanYmc/tap/lumina</span>';
-        } else {
-          heroInstallCode.innerHTML = 'pip install <span class="cli-code-text">lumina-tools</span>';
-        }
-      });
-    });
-  }
-
-  // --- 4. Clipboard Copy for CLI Command ---
-  const copyButtons = document.querySelectorAll(".btn-copy-command");
-  const toast = document.getElementById("copy-toast");
-
-  function showToast(msg) {
-    if (!toast) return;
-    toast.textContent = msg;
-    toast.classList.add("show");
-    setTimeout(function () {
-      toast.classList.remove("show");
-    }, 2400);
-  }
-
-  copyButtons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const textToCopy = btn.getAttribute("data-clipboard-text");
-      if (!textToCopy) return;
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(textToCopy).then(
-          function () {
-            showToast("Command copied to clipboard!");
-          },
-          function () {
-            fallbackCopy(textToCopy);
-          }
-        );
-      } else {
-        fallbackCopy(textToCopy);
-      }
-    });
+  let warmUp = 0;
+  lampRange.addEventListener("input", function () {
+    cancelAnimationFrame(warmUp);
+    setLampFromRange();
   });
 
-  function fallbackCopy(text) {
-    const input = document.createElement("textarea");
-    input.value = text;
-    input.style.position = "fixed";
-    input.style.opacity = "0";
-    document.body.appendChild(input);
-    input.focus();
-    input.select();
-    try {
-      document.execCommand("copy");
-      showToast("Command copied to clipboard!");
-    } catch (e) {
-      showToast("Could not copy, please copy manually.");
+  function playWarmUp() {
+    const delay = 700;
+    const duration = 1600;
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min(1, Math.max(0, (now - start - delay) / duration));
+      const eased = t * t * (3 - 2 * t);
+      lampRange.value = eased * 100;
+      setLamp(eased);
+      if (t < 1) warmUp = requestAnimationFrame(frame);
     }
-    document.body.removeChild(input);
+    lampRange.value = 0;
+    setLamp(0);
+    warmUp = requestAnimationFrame(frame);
   }
+
+  if (reducedMotion.matches || document.hidden) {
+    lampRange.value = 100;
+    setLampFromRange();
+  } else {
+    playWarmUp();
+  }
+
+  // Cross-section. heightmap.png stores thickness as gray: 255 = 5 mm.
+  const canvas = document.getElementById("profile");
+  const cutRange = document.getElementById("cut-range");
+  const cutOutput = document.getElementById("cut-output");
+  const cutLine = document.getElementById("cut-line");
+  const MM_PER_LEVEL = 5 / 255;
+  const PANEL_HEIGHT_MM = 150;
+  let heights = null;
+
+  function drawProfile() {
+    const mm = Number(cutRange.value);
+    cutOutput.textContent = mm + " mm";
+    cutLine.style.top = (1 - mm / PANEL_HEIGHT_MM) * 100 + "%";
+    if (!heights) return;
+
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+
+    const ctx = canvas.getContext("2d");
+    const style = getComputedStyle(canvas);
+    ctx.scale(ratio, ratio);
+    ctx.font = "14px " + style.fontFamily;
+
+    const left = 72;
+    const bottom = height - 8;
+    const scaleY = (height - 20) / 5;
+    const scaleX = (width - left) / (heights.width - 1);
+    const row = Math.min(
+      heights.height - 1,
+      Math.round((1 - mm / PANEL_HEIGHT_MM) * (heights.height - 1))
+    );
+
+    ctx.beginPath();
+    ctx.moveTo(left, bottom);
+    for (let x = 0; x < heights.width; x++) {
+      const level = heights.data[(row * heights.width + x) * 4];
+      ctx.lineTo(left + x * scaleX, bottom - level * MM_PER_LEVEL * scaleY);
+    }
+    ctx.lineTo(width, bottom);
+    ctx.closePath();
+    ctx.fillStyle = style.getPropertyValue("color");
+    ctx.globalAlpha = 0.8;
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+    ctx.textBaseline = "middle";
+    [0.5, 3, 5].forEach(function (level) {
+      const y = bottom - level * scaleY;
+      ctx.fillText(level + " mm", 0, y);
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(left - 14, y, width - left + 14, 1);
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  const heightmap = new Image();
+  heightmap.onload = function () {
+    const buffer = document.createElement("canvas");
+    buffer.width = heightmap.naturalWidth;
+    buffer.height = heightmap.naturalHeight;
+    const ctx = buffer.getContext("2d");
+    ctx.drawImage(heightmap, 0, 0);
+    try {
+      heights = ctx.getImageData(0, 0, buffer.width, buffer.height);
+    } catch (e) {
+      return; // Opened from file://, where canvas pixels cannot be read.
+    }
+    drawProfile();
+  };
+  heightmap.src = "assets/heightmap.png";
+  cutRange.addEventListener("input", drawProfile);
+  window.addEventListener("resize", drawProfile);
+  drawProfile();
+
+  // Theme
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const toggle = document.getElementById("theme-toggle");
+
+  function isDark() {
+    const scheme = meta.getAttribute("content");
+    return scheme === "dark" || (scheme !== "light" && systemDark.matches);
+  }
+
+  function refreshTheme() {
+    toggle.textContent = isDark() ? "Light theme" : "Dark theme";
+    drawProfile();
+  }
+
+  toggle.addEventListener("click", function () {
+    const target = isDark() ? "light" : "dark";
+    const followsSystem = (target === "dark") === systemDark.matches;
+    meta.setAttribute("content", followsSystem ? "light dark" : target);
+    try {
+      if (followsSystem) localStorage.removeItem("color-scheme");
+      else localStorage.setItem("color-scheme", target);
+    } catch (e) {}
+    refreshTheme();
+  });
+  systemDark.addEventListener("change", refreshTheme);
+  window.addEventListener("storage", function (e) {
+    if (e.key !== "color-scheme") return;
+    meta.setAttribute("content", e.newValue || "light dark");
+    refreshTheme();
+  });
+  refreshTheme();
+
+  // Copy buttons
+  const status = document.getElementById("copy-status");
+  document.querySelectorAll(".copy").forEach(function (button) {
+    const code = button.parentElement.querySelector("code");
+    button.setAttribute("aria-label", "Copy " + code.textContent);
+    button.addEventListener("click", async function () {
+      let message = "Copied";
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+      } catch (e) {
+        // Clipboard blocked: select the command so it can be copied by hand.
+        window.getSelection().selectAllChildren(code);
+        message = "Selected";
+      }
+      button.textContent = message;
+      status.textContent = message;
+      setTimeout(function () {
+        button.textContent = "Copy";
+        status.textContent = "";
+      }, 2000);
+    });
+  });
 })();

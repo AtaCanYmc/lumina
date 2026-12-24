@@ -1,6 +1,6 @@
 # Contributing to Lumina
 
-[← Back to README](../README.md) • [Web Showcase](https://atacanymc.github.io/lumina/)
+[README](../README.md) | [Website](https://atacanymc.github.io/lumina/) | [Roadmap](../ROADMAP.md)
 
 Thank you for contributing to Lumina. This document outlines the development workflow, code standards, and pull request verification requirements.
 
@@ -10,6 +10,7 @@ Thank you for contributing to Lumina. This document outlines the development wor
 - [Development Setup](#development-setup)
 - [Code Quality and Style](#code-quality-and-style)
 - [Project Architecture](#project-architecture)
+- [Working on the Website](#working-on-the-website)
 - [Commit Message Specification](#commit-message-specification)
 - [Pull Request Checklist](#pull-request-checklist)
 
@@ -18,7 +19,7 @@ Thank you for contributing to Lumina. This document outlines the development wor
 1. Fork the repository on GitHub.
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/AtaCanYmc/lumina.git
+   git clone https://github.com/<your-username>/lumina.git
    cd lumina
    ```
 3. Set upstream remote:
@@ -84,7 +85,7 @@ make test
 # Or directly: pytest
 ```
 
-All 50 test assertions must pass without regressions.
+All tests must pass. GUI tests are skipped when PySide6 is not installed.
 
 ## Project Architecture
 
@@ -92,10 +93,11 @@ All 50 test assertions must pass without regressions.
 lumina/
 ├── assets/
 │   └── images/readme/         # Documentation render assets (logo, sample lithophanes)
-├── docs/                      # Technical documentation
+├── docs/                      # Documentation and the GitHub Pages site
 │   ├── API.md
 │   ├── CLI.md
-│   └── CONTRIBUTING.md
+│   ├── CONTRIBUTING.md
+│   └── index.html             # Website, with app.js, styles.css and assets/
 ├── src/lumina/
 │   ├── __init__.py            # Public package exports
 │   ├── cli.py                 # Click CLI commands and entry points
@@ -120,6 +122,16 @@ lumina/
 ├── ROADMAP.md                 # Project milestones and feature pipeline
 └── SECURITY.md                # Vulnerability disclosure policy
 ```
+
+## Working on the Website
+
+The site in `docs/` is plain HTML, CSS and JavaScript with no build step. Serve it locally:
+
+```bash
+python -m http.server 8000 --directory docs
+```
+
+Pushing a change under `docs/` to `main` deploys it.
 
 ## Commit Message Specification
 
