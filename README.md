@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://atacanymc.github.io/lumina/">Website</a> |
+  <a href="https://atacanymc.com.tr/lumina/">Website</a> |
   <a href="#installation">Install</a> |
   <a href="docs/CLI.md">CLI reference</a> |
   <a href="docs/API.md">Python API</a> |

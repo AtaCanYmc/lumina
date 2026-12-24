@@ -1,6 +1,6 @@
 # Python API Reference
 
-[README](../README.md) | [Website](https://atacanymc.github.io/lumina/) | [CLI reference](CLI.md)
+[README](../README.md) | [Website](https://atacanymc.com.tr/lumina/) | [CLI reference](CLI.md)
 
 Everything below is importable from `lumina`. Install it with `pip install lumina-tools`.
 
