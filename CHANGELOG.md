@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.4.0](https://github.com/AtaCanYmc/lumina/compare/lumina-tools-v1.3.0...lumina-tools-v1.4.0) (2026-12-24)
+
+
+### Features
+
+* **docs:** add homebrew tap install command and hero package switcher ([fcabc42](https://github.com/AtaCanYmc/lumina/commit/fcabc42361fca9a4db77fedd04042cb7fc2c90e1))
+
+
+### Bug Fixes
+
+* **release:** keep __version__ in sync with releases ([#29](https://github.com/AtaCanYmc/lumina/issues/29)) ([2f8644a](https://github.com/AtaCanYmc/lumina/commit/2f8644a277c0298c5d567ada7bdafc2efc688eaf))
+
+
+### Documentation
+
+* add AGENTS.md for project overview and setup instructions ([5e90be3](https://github.com/AtaCanYmc/lumina/commit/5e90be3617d5d3db54e7cdb353866101efcc0749))
+* fix package name to lumina-tools and document pipx installation ([37754fb](https://github.com/AtaCanYmc/lumina/commit/37754fb37e07495b5dd8f9968f1f388b6b6f61b4))
+* point website links at the custom domain ([#30](https://github.com/AtaCanYmc/lumina/issues/30)) ([fe062dd](https://github.com/AtaCanYmc/lumina/commit/fe062dd247349146484706b5fdf45c3b51a08843))
+* rebuild website and README, correct inaccurate claims ([#28](https://github.com/AtaCanYmc/lumina/issues/28)) ([84785aa](https://github.com/AtaCanYmc/lumina/commit/84785aaf6f79decd3dc41748f0d99457981dfd3f))
+
 ## [1.3.0](https://github.com/AtaCanYmc/lumina/compare/lumina-tools-v1.2.0...lumina-tools-v1.3.0) (2026-11-15)
 
 
