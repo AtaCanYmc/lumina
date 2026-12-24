@@ -54,7 +54,7 @@
 
 - release-please manages versions; Conventional Commits REQUIRED (`feat:`, `fix:`, etc., `docs/CONTRIBUTING.md`); `release-type python`, package `lumina-tools`; `.release-please-manifest.json` + `release-please-config.json`; `extra-files`: `src/lumina/__init__.py`, `README.md`, `docs/index.html`. `CHANGELOG.md` generated.
 - Don't hand-bump versions. `# x-release-please-version` / `<!-- x-release-please-version -->` markers. `README.md` has no marker despite being in `extra-files`. `scripts/bump_version.py` only edits pyproject `[project].version`. Published `1.3.0`.
-- Version skew currently: `src/lumina/__init__.py` `__version__ = "1.2.0"`, pyproject `1.3.0`, manifest `1.3.0`, docs `v1.3.0`, `.venv` pip metadata `1.1.0`. `lumina --version` prints `__version__` (currently `lumina, version 1.2.0`), which may not match the installed package version. `# x-release-please-version` marks `__version__`.
+- `src/lumina/__init__.py` `__version__` must match `.release-please-manifest.json` (checked by `tests/test_version.py`). Keep `# x-release-please-version` on the same line as `__version__`; release-please ignores a marker on the line above. `lumina --version` and the DMG file name use `__version__`.
 - Commit/PR conventions (`docs/CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE`, `.github/CODEOWNERS` @AtaCanYmc): feature branch, Conventional Commits, `make lint`, `make test`, new tests in `tests/`, update `README.md`/`docs/`.
 
 ## Docs and markdown
