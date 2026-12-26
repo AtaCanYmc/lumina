@@ -28,6 +28,7 @@ from lumina.core.shapes import ShapeFactory
 from lumina.gui.widgets.dropzone import ImageDropZone
 
 PREVIEW_MAX_PX = 1000
+MIN_SIZE_MM, MAX_SIZE_MM = 10.0, 500.0
 
 
 class LithophaneWorker(QObject):
@@ -85,14 +86,14 @@ class LithophaneTab(QWidget):
 
         dim_layout.addWidget(QLabel("Width:"), 0, 0)
         self.spin_width = QDoubleSpinBox()
-        self.spin_width.setRange(10.0, 500.0)
+        self.spin_width.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.spin_width.setValue(100.0)
         self.spin_width.setSuffix(" mm")
         dim_layout.addWidget(self.spin_width, 0, 1)
 
         dim_layout.addWidget(QLabel("Height:"), 0, 2)
         self.spin_height = QDoubleSpinBox()
-        self.spin_height.setRange(10.0, 500.0)
+        self.spin_height.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.spin_height.setValue(150.0)
         self.spin_height.setSuffix(" mm")
         dim_layout.addWidget(self.spin_height, 0, 3)
@@ -314,7 +315,10 @@ class LithophaneTab(QWidget):
 
     def on_fit_changed(self):
         # The height follows the photo when proportions are kept.
-        self.spin_height.setEnabled(self.get_selected_fit() != "keep")
+        keep = self.get_selected_fit() == "keep"
+        self.spin_height.setEnabled(not keep)
+        if not keep:
+            self.spin_height.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.on_size_changed()
 
     def on_size_changed(self):
@@ -326,6 +330,11 @@ class LithophaneTab(QWidget):
                 frame_mm=self.spin_frame_w.value(),
             )
             self.spin_height.blockSignals(True)
+            # A derived height may exceed the limits for manual input. Widen the
+            # range so the field shows the size that will be generated.
+            self.spin_height.setRange(
+                min(MIN_SIZE_MM, height), max(MAX_SIZE_MM, height)
+            )
             self.spin_height.setValue(height)
             self.spin_height.blockSignals(False)
         self.update_2d_preview()

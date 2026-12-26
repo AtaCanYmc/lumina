@@ -10,6 +10,7 @@ from lumina.cli import cli
 # Skip GUI tests if PySide6 is not available
 pytest.importorskip("PySide6")
 
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 
 from lumina.gui.app import MainWindow
@@ -25,6 +26,11 @@ def qapp():
     if app is None:
         app = QApplication([])
     yield app
+    # Delete windows while Qt is running. PySide destroys leftovers in arbitrary
+    # order at interpreter exit, which can crash the test process.
+    for widget in app.topLevelWidgets():
+        widget.deleteLater()
+    app.sendPostedEvents(None, QEvent.DeferredDelete)
 
 
 def test_main_window_init(qapp):
@@ -84,6 +90,22 @@ def test_lithophane_tab_photo_fit(qapp, tmp_path):
         tab.spin_height.setValue(60)
         pixmap = tab.label_preview.pixmap()
         assert abs(pixmap.width() - pixmap.height()) <= 1
+
+
+def test_derived_height_is_not_clamped(qapp, tmp_path):
+    path = str(tmp_path / "tall.png")
+    cv2.imwrite(path, np.zeros((200, 100), dtype=np.uint8))
+
+    tab = LithophaneTab()
+    tab.drop_zone.set_image(path)
+    tab.spin_width.setValue(400)
+    # (400 - 2) * 2 + 2: what flat_lithophane derives with a 1 mm frame.
+    assert tab.spin_height.value() == 798.0
+
+    # Heights set by hand keep the normal limits.
+    tab.combo_fit.setCurrentIndex(1)
+    assert tab.spin_height.maximum() == 500.0
+    assert tab.spin_height.value() == 500.0
 
 
 def test_spiral_tab_chaining(qapp):
