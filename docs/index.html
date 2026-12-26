@@ -137,12 +137,12 @@
           <li>
             <img src="assets/circle-on.webp" width="560" height="560" alt="Circular lithophane, lit" loading="lazy">
             <h3>Circle</h3>
-            <code>lumina flat photo.jpg --shape circle -w 100 -h 100</code>
+            <code>lumina flat photo.jpg --shape circle -w 100 -h 100 --crop</code>
           </li>
           <li>
             <img src="assets/heart-on.webp" width="560" height="560" alt="Heart-shaped lithophane, lit" loading="lazy">
             <h3>Heart</h3>
-            <code>lumina flat photo.jpg --shape heart -w 100 -h 100</code>
+            <code>lumina flat photo.jpg --shape heart -w 100 -h 100 --crop</code>
           </li>
           <li>
             <img src="assets/spiral-on.webp" width="560" height="560" alt="Lithophane made from a Spiral Betty drawing, lit" loading="lazy">
@@ -232,7 +232,7 @@
         <div class="first-run">
           <h3>Then make one</h3>
           <div class="command"><code>lumina flat photo.jpg --preview</code><button type="button" class="copy">Copy</button></div>
-          <p>Writes <code>photo.stl</code> at 100 × 150 mm and opens it in the viewer.</p>
+          <p>Writes <code>photo.stl</code>, at most 100 × 150 mm, and opens it in the viewer.</p>
         </div>
       </div>
     </section>
@@ -242,8 +242,8 @@
         <h2 id="faq-heading">Common questions</h2>
         <div>
           <details>
-            <summary>Why does my picture look stretched?</summary>
-            <p>Lumina resizes the photo to the width and height you give it and does not keep the original proportions. Crop the photo first, or choose a size with the same ratio. For a true circle, set width and height to the same value.</p>
+            <summary>How do I avoid stretching my picture?</summary>
+            <p>Set only the width or the height, and the other follows the photo. If you need both, add <code>--crop</code> to trim the photo around its center. For a true circle, set width and height to the same value and crop.</p>
           </details>
           <details>
             <summary>Why is the relief side mirrored?</summary>

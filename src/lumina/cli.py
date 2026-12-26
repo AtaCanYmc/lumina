@@ -93,8 +93,25 @@ def cli(ctx: click.Context):
     default=None,
     help="Output STL file path. Defaults to input filename with .stl extension.",
 )
-@click.option("--width", "-w", default=100.0, help="Width of the lithophane in mm.")
-@click.option("--height", "-h", default=150.0, help="Height of the lithophane in mm.")
+@click.option(
+    "--width",
+    "-w",
+    type=float,
+    default=None,
+    help="Width in mm. Leave out to match the photo's proportions.",
+)
+@click.option(
+    "--height",
+    "-h",
+    type=float,
+    default=None,
+    help="Height in mm. Leave out to match the photo's proportions.",
+)
+@click.option(
+    "--crop/--no-crop",
+    default=False,
+    help="With both --width and --height, crop the photo instead of stretching it.",
+)
 @click.option(
     "--max-thick", default=3.0, help="Maximum thickness (for dark areas) in mm."
 )
@@ -134,8 +151,9 @@ def cli(ctx: click.Context):
 def flat(
     input_path: str,
     output: str | None,
-    width: float,
-    height: float,
+    width: float | None,
+    height: float | None,
+    crop: bool,
     max_thick: float,
     min_thick: float,
     frame_thick: float,
@@ -148,6 +166,9 @@ def flat(
 ):
     """Generates a flat lithophane STL from an image.
 
+    The photo keeps its proportions unless both --width and --height are set.
+    With neither, the result fits within 100 x 150 mm.
+
     INPUT_PATH: Path to the source image file.
     """
     start_time = time.perf_counter()
@@ -155,7 +176,7 @@ def flat(
 
     try:
         click.secho(
-            f"→ [1/3] Reading image and building mesh ({width:.1f} × {height:.1f} mm, {shape})...",
+            f"→ [1/3] Reading image and building mesh ({shape})...",
             dim=True,
         )
         mesh_obj = flat_lithophane(
@@ -170,6 +191,7 @@ def flat(
             enhance=enhance,
             normalize=normalize,
             shape=shape,
+            crop=crop,
         )
 
         click.secho("→ [2/3] Lithophane mesh computation complete.", dim=True)
@@ -194,7 +216,7 @@ def flat(
         click.secho(f"\nSuccess! STL saved to: {output}", fg="green", bold=True)
         summary_rows = [
             ("Output File", os.path.abspath(output)),
-            ("Dimensions", f"{width:.1f} × {height:.1f} mm"),
+            ("Dimensions", f"{stats['width_mm']:.1f} × {stats['height_mm']:.1f} mm"),
             ("Thickness", f"{min_thick:.2f} mm (min) .. {max_thick:.2f} mm (max)"),
             ("Frame", f"{frame_thick:.1f} mm width, {frame_height:.1f} mm height"),
             ("Shape", shape),
@@ -326,7 +348,9 @@ def interactive(ctx: click.Context):
     if mode == "1":
         click.secho("\n─── Lithophane Geometry ───", dim=True)
         width = click.prompt("Width (mm)", type=float, default=100.0)
-        height = click.prompt("Height (mm)", type=float, default=150.0)
+        height = click.prompt(
+            "Height (mm, 0 to match the photo)", type=float, default=0.0
+        )
         shape = click.prompt(
             "Shape",
             type=click.Choice(["rect", "circle", "heart"]),
@@ -356,7 +380,8 @@ def interactive(ctx: click.Context):
             input_path=image_path,
             output=output,
             width=width,
-            height=height,
+            height=height or None,
+            crop=False,
             max_thick=max_thick,
             min_thick=min_thick,
             frame_thick=frame_thick,

@@ -17,7 +17,6 @@ These items address limits in the current release.
 
 | Item | Today | Done when |
 | :--- | :--- | :--- |
-| Keep photo proportions | The photo is stretched to the given width and height | One dimension can be left out, or the photo can be cropped to fit, in the CLI, API and app |
 | Mirror option | The relief side is mirrored and must be flipped in the slicer | One option makes the relief side read correctly |
 | Offline 3D viewer | The page loads Three.js from a CDN | A saved viewer page opens without an internet connection |
 | Smaller meshes | The default 100 x 150 mm panel has 1.5 million triangles and is 76 MB | The flat back uses far fewer triangles, and the mesh is still closed |
@@ -40,6 +39,11 @@ Curved shapes need a new meshing step. The current one builds a flat grid with a
 - [ ] **Slicer presets**: starting profiles for Bambu Studio, PrusaSlicer and Cura that match the [recommended print settings](README.md#printing).
 
 ## Shipped
+
+### Next release
+
+- [x] Photos keep their proportions, with an option to crop to a fixed size.
+- [x] Phone photos are read the right way up.
 
 ### 1.3.0
 

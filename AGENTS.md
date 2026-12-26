@@ -25,7 +25,7 @@
 - Lint: `make lint` = `isort --check-only .` + `black --check .` + `ruff check .`; `make format` auto-fixes. isort `profile=black`, line_length 120; ruff line-length 120, `target-version=py310`, select `E,F,W`, ignore `E501`; black uses defaults. Order in CI: isort, black, ruff, then pytest.
 - `make lint` needs `isort` + `black`. The prebuilt `.venv` has `ruff` + `pytest` only; run `make dev` first or `pip install black isort`. Bare `ruff check .` works in `.venv`.
 - `pre-commit` hooks (`.pre-commit-config.yaml`, `pre-commit install`) pin older isort/ruff/black than local/CI; `make lint` uses installed versions.
-- Verified baseline in `.venv`: `.venv/bin/python -m pytest -q` = 50 passed; `.venv/bin/ruff check .` passes.
+- Verified baseline in `.venv`: `.venv/bin/python -m pytest -q` = 74 passed; `.venv/bin/ruff check .` passes.
 - GUI tests `tests/test_gui.py` skip automatically without PySide6 (`pytest.importorskip`); `.venv` has PySide6.
 - `scripts/run_locale_tests.py` ad-hoc smoke test writing to gitignored `assets/stl/`; NOT part of pytest. Release helpers `scripts/bump_version.py`, `scripts/check_dist_version.py`.
 - `make build` = `python -m build`; `make macos-app`/`make macos-dmg` PyInstaller + `packaging/macos`; `packaging/homebrew`. `make clean` removes `build/`, `dist/`, `*.egg-info`, caches.
@@ -36,7 +36,7 @@
 - `lumina flat`: `-h` is `--height`, NOT help; help is `--help`. `-w` width, `-r` resolution, `-o` output (default `<input>.stl`), `-p/--preview`, `--max-thick`, `--min-thick`, `--frame-thick`, `--frame-height`, `--shape rect|circle|heart`, `--enhance/--no-enhance`, `--normalize/--no-normalize`. `lumina -v/--version` prints `__version__`.
 - `lumina spiral`: `-r` is `--radius` (not resolution); `--resolution`, `-o`, `--lines`, `--angle-step`; output default `<input>_spiral.png`.
 - `lumina view`: `-o/--output` standalone HTML, `--no-browser`. `lumina interactive`/`wizard` prompts; `lumina gui`/`app` GUI.
-- CLI `lumina flat` `--height` default 150.0. Python API `flat_lithophane` defaults: `width_mm=100.0`, `height_mm=150.0`, `resolution=5`, `frame_thick_mm=1.0`, `frame_height_mm=2.0`, `max_thickness=3.0`, `min_thickness=0.5`.
+- Sizing (`core.image_service.fit_dimensions`): one of width/height omitted -> derived from the photo inside the frame; both omitted -> fits within `DEFAULT_SIZE_MM` 100x150; both given -> stretched, or center-cropped with `crop`/`--crop`. Other `flat_lithophane` defaults: `resolution=5`, `frame_thick_mm=1.0`, `frame_height_mm=2.0`, `max_thickness=3.0`, `min_thickness=0.5`.
 
 ## Domain gotchas
 
@@ -44,7 +44,7 @@
 - `resolution` int pixels/mm; `int(width*resolution)` floor; vertex count grows quadratically; default 5.
 - `shape`: `rect`/`circle`/`heart`; `ShapeFactory` raises `ValueError` on unknown. `frame_thick_mm` shrinks inner width/height by 2x each dim; `frame_thick=0` no frame; `frame_height_mm=0` auto-matches max relief; `frame_height` forced to max z in frame region.
 - Validation raises `ValueError`: positive `width_mm`/`height_mm`/`resolution`, `min_thickness >= 0`, `min_thickness < max_thickness`, `frame_thick >= 0`, frame must fit inside dimensions, `radius_mm`, `lines`, `angle_step` > 0. `jpg_to_stl` `min_thick < max_thick`, grayscale-only.
-- `read_image(..., is_grayscale=True)`: `cv2.IMREAD_UNCHANGED`; BGR/RGB->gray; PNG `alpha==0` forced to white 255 (not black); `FileNotFoundError`, `ValueError` on corrupt/unsupported. `np.flipud` image, `x = np.fliplr(x)`. `normalize_image` min-max to uint8, raises `ValueError("Image has no contrast.")` on constant image. `flat_lithophane` applies `normalize` BEFORE `enhance`. `enhance_contrast` CLAHE returns float32 0..1. `jpg_to_stl` accepts uint8 0-255 or float 0..1.
+- `read_image(..., is_grayscale=True)`: `cv2.IMREAD_UNCHANGED` to detect alpha, then re-read without it so EXIF rotation applies; BGR/RGB->gray; PNG `alpha==0` forced to white 255 (not black); `FileNotFoundError`, `ValueError` on corrupt/unsupported. `np.flipud` image, `x = np.fliplr(x)`. `normalize_image` min-max to uint8, raises `ValueError("Image has no contrast.")` on constant image. `flat_lithophane` applies `normalize` BEFORE `enhance`. `enhance_contrast` CLAHE returns float32 0..1. `jpg_to_stl` accepts uint8 0-255 or float 0..1.
 - Geometry (`jpg_to_stl` + `image_to_flat_stl` + `create_solid_lithophane`): grayscale INVERTED, dark -> thicker (`max_thickness`, backlit dark); white -> `min_thickness`; `z = (1-img)*(max_th-min_th)+min_th`; 1px zero back-plane border; watertight solid; non-finite z replaced + clamped; z clipped to `[min_th, max_th + frame_height]`. Shaped masks keep full 4-corner cells, dilate `cv2.MORPH_ELLIPSE` `2*frame_pxl+1`, frame region z = max z. Default slicer guidance in README.
 - Viewer: `generate_viewer_html` base64-inlines STL into template, replaces `__TITLE__`, `__FILENAME__`, `__STATS_JSON__`, `__STL_B64__`. `open_viewer` writes temp `tempfile.mkstemp` or `output_html`, `webbrowser.open`, returns path. `get_mesh_stats` PLA density 1.24 g/cm3. Spiral PNG chains into `flat_lithophane`.
 - `to_spiral`: Archimedean spiral `r = theta/(2pi) * max_r/lines`, `angle_step`, thickness `int((255-img[y,x])/50)+1`, `cv2.LINE_AA`, `h,w,4` RGBA canvas.

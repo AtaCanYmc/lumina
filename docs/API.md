@@ -52,8 +52,8 @@ from lumina import flat_lithophane
 
 def flat_lithophane(
     image_path: str,
-    width_mm: float = 100.0,
-    height_mm: float = 150.0,
+    width_mm: float | None = None,
+    height_mm: float | None = None,
     max_thickness: float = 3.0,
     min_thickness: float = 0.5,
     frame_thick_mm: float = 1.0,
@@ -62,6 +62,7 @@ def flat_lithophane(
     enhance: bool = False,
     normalize: bool = False,
     shape: str = "rect",
+    crop: bool = False,
 ) -> mesh.Mesh:
 ```
 
@@ -70,8 +71,8 @@ def flat_lithophane(
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `image_path` | `str` | *required* | Path to the source image file (`.jpg`, `.png`). |
-| `width_mm` | `float` | `100.0` | Target width in millimeters, frame included. |
-| `height_mm` | `float` | `150.0` | Target height in millimeters, frame included. The image is stretched to fit. |
+| `width_mm` | `float \| None` | `None` | Target width in millimeters, frame included. |
+| `height_mm` | `float \| None` | `None` | Target height in millimeters, frame included. |
 | `max_thickness` | `float` | `3.0` | Maximum thickness in millimeters, mapped to black pixels. |
 | `min_thickness` | `float` | `0.5` | Minimum thickness in millimeters, mapped to white pixels. |
 | `frame_thick_mm` | `float` | `1.0` | Width of the boundary frame border in millimeters. |
@@ -80,6 +81,15 @@ def flat_lithophane(
 | `enhance` | `bool` | `False` | Apply contrast enhancement before meshing. |
 | `normalize` | `bool` | `False` | Normalize grayscale dynamic range before processing. |
 | `shape` | `str` | `"rect"` | Boundary geometry: `"rect"`, `"circle"`, `"heart"`. |
+| `crop` | `bool` | `False` | With both dimensions set, crop the photo around its center instead of stretching it. |
+
+The size depends on which dimensions you pass:
+
+| Passed | Result |
+| :--- | :--- |
+| One | The other follows the photo's proportions |
+| Neither | The largest size within 100 x 150 mm that keeps the proportions |
+| Both | The photo is stretched to fit, or cropped with `crop=True` |
 
 ### Returns
 
@@ -103,6 +113,7 @@ mesh_obj = flat_lithophane(
     shape="heart",
     width_mm=120.0,
     height_mm=120.0,
+    crop=True,
     max_thickness=3.0,
     min_thickness=0.5,
     enhance=True,
