@@ -1,88 +1,88 @@
-# Lumina Project Roadmap
+# Lumina Roadmap
 
-This document outlines the architectural milestones and feature pipeline for Lumina, focusing on core engine enhancements and the macOS desktop application.
+[README](README.md) | [Changelog](CHANGELOG.md) | [Contributing](docs/CONTRIBUTING.md)
 
-## Table of Contents
+What Lumina can do today, and what comes next. Work is listed in priority order without dates or version numbers. Release versions are set automatically from merged commits.
 
-- [Foundation (v1.0.x)](#foundation-v10x)
-- [Milestone 1: Desktop Application Prototype (v1.1.0)](#milestone-1-desktop-application-prototype-v110)
-- [Milestone 2: Real-Time 3D Viewport and Light Simulation (v1.2.0)](#milestone-2-real-time-3d-viewport-and-light-simulation-v120)
-- [Next: Advanced Geometry and Lamp Enclosures](#next-advanced-geometry-and-lamp-enclosures)
-- [Architecture Decision Matrix: Desktop UI](#architecture-decision-matrix-desktop-ui)
+| Stage | Focus | Status |
+| :--- | :--- | :--- |
+| [Now](#now-remove-everyday-friction) | Remove everyday friction | Proposed |
+| [Next](#next-lamps-and-curved-shapes) | Lamps and curved shapes | Planned |
+| [Later](#later-batches-and-slicer-setup) | Batches and slicer setup | Planned |
+| [Shipped](#shipped) | Flat lithophanes, Spiral Betty, desktop app, 3D viewer | Done |
 
----
+## Now: Remove Everyday Friction
 
-## Foundation (v1.0.x)
+These items address limits in the current release.
 
-- [x] Heightmap generation from 2D raster images (JPG, PNG).
-- [x] Archimedean Spiral Betty generator with brightness-to-stroke width modulation.
-- [x] Boundary shape strategies: Rectangle, Circle, Heart.
-- [x] Shape-conforming frame extrusion and Z-depth clamping.
-- [x] Click-based CLI (`lumina flat`, `lumina spiral`).
-- [x] CI test matrix (Python 3.10, 3.11, 3.12), pre-commit formatting, and automated semantic releases via Release Please.
+| Item | Today | Done when |
+| :--- | :--- | :--- |
+| Keep photo proportions | The photo is stretched to the given width and height | One dimension can be left out, or the photo can be cropped to fit, in the CLI, API and app |
+| Mirror option | The relief side is mirrored and must be flipped in the slicer | One option makes the relief side read correctly |
+| Offline 3D viewer | The page loads Three.js from a CDN | A saved viewer page opens without an internet connection |
+| Smaller meshes | The default 100 x 150 mm panel has 1.5 million triangles and is 76 MB | The flat back uses far fewer triangles, and the mesh is still closed |
+| Trusted Mac app | macOS blocks the first launch, and the build is for Apple Silicon only | The app is signed and notarized, and an Intel build is available |
 
----
+## Next: Lamps and Curved Shapes
 
-## Milestone 1: Desktop Application Prototype (v1.1.0)
+Move from flat panels to objects that stand and light up on their own.
 
-Goal: Deliver a standalone macOS desktop application (`.app` bundle) wrapping the Lumina core engine with an intuitive graphical user interface.
+- [ ] **Cylinder**: a 360-degree lampshade with a clean seam where the photo's edges meet.
+- [ ] **Curved panel**: an arc that stands without a separate base.
+- [ ] **Tea-light base**: a printed base for an LED tea light, with adjustable fit tolerance.
+- [ ] **Nightlight mount**: a clip for standard nightlight sockets.
 
-- [x] **Desktop GUI Foundation**:
-  - Implement native file drag-and-drop zone for input images.
-  - Interactive parameter controls: Width, Height, Min/Max Thickness, Resolution, and Frame Dimensions.
-  - Shape selector dropdown (`rect`, `circle`, `heart`) with instantaneous 2D boundary preview.
-- [x] **Dual Mode UI**:
-  - Tab 1: Lithophane Generator (STL Export, live statistics, 3D viewport launch).
-  - Tab 2: Spiral Betty Studio (PNG Export, radius/line sliders).
-  - Single-click action to chain Spiral output into a Lithophane STL.
-- [x] **Packaging and Distribution**:
-  - Standalone macOS application bundle (`Lumina.app`) using PyInstaller and native `hdiutil` DMG packaging.
-  - Apple Silicon build.
-  - Zero terminal prerequisite for end users (`dist/Lumina-1.1.0-macos.dmg`).
+Curved shapes need a new meshing step. The current one builds a flat grid with a flat back.
 
----
+## Later: Batches and Slicer Setup
 
-## Milestone 2: Real-Time 3D Viewport and Light Simulation (v1.2.0)
+- [ ] **Batch export**: turn a folder of photos into STL files with shared settings.
+- [ ] **Slicer presets**: starting profiles for Bambu Studio, PrusaSlicer and Cura that match the [recommended print settings](README.md#printing).
 
-Goal: Allow users to preview and inspect the 3D model and its physical light-transmission behavior before exporting.
+## Shipped
 
-- [x] **Integrated 3D Mesh Viewport**:
-  - Interactive WebGL/Three.js 3D canvas (rotate, pan, zoom, auto-rotate, viewport snapshot).
-  - Wireframe, solid matte shading, and physical backlit display modes.
-  - Real-time mesh statistics: Dimensions, facet count, thickness range, and estimated physical PLA weight in grams.
-  - Drag-and-drop support for any STL file with instant standalone browser preview.
-- [x] **Backlight Transmission Shader**:
-  - Physical lighting simulation showing how the lithophane appears when illuminated from behind (Beer-Lambert absorption model).
-  - Adjustable light color temperature (Warm White 2700K, Neutral 4000K, Cool White 6500K).
-  - Dynamic thickness-to-opacity absorption contrast, distance, and intensity sliders.
+### 1.3.0
 
----
+- [x] Project website with downloads and install instructions.
+- [x] Stable download link for the latest Mac app.
 
-## Next: Advanced Geometry and Lamp Enclosures
+### 1.2.0
 
-Goal: Expand beyond flat/planar geometries to functional 3D home decor products.
+- [x] Lumina Studio, a desktop app with drag-and-drop import and separate lithophane and Spiral Betty tabs.
+- [x] One-click conversion of a Spiral Betty drawing into a lithophane.
+- [x] Mac app packaged as a DMG.
+- [x] 3D viewer with backlit, solid and wireframe modes.
+- [x] Backlight controls for color temperature, intensity, distance and contrast.
+- [x] Triangle count, dimensions and estimated PLA weight.
+- [x] Guided command-line wizard.
 
-- [ ] **Curved and Cylindrical Geometries**:
-  - Cylindrical 360-degree lampshade generator.
-  - Curved arc lithophanes with self-standing stable bases.
-- [ ] **Mounting Accessories and Bases**:
-  - Integrated LED tea-light base generator with snap-fit tolerance offsets.
-  - Standard nightlight socket clip mounts.
-- [ ] **Batch Processing and Slicer Presets**:
-  - Multi-image batch export queue.
-  - Turnkey slicer configuration exports (.ini / .json) optimized for Bambu Studio, PrusaSlicer, and Cura.
+### 1.1.0
 
----
+- [x] Homebrew formula for the command line.
+- [x] Clear errors for missing images, unreadable files and invalid sizes.
 
-## Architecture Decision Matrix: Desktop UI
+### 1.0.0 and earlier
 
-| Criteria | Option A: PySide6 (Qt) | Option B: Tauri + Three.js | Option C: Native SwiftUI |
+- [x] Lithophane meshes from JPG and PNG photos.
+- [x] Rectangle, circle and heart outlines with matching frames.
+- [x] Spiral Betty drawings.
+- [x] `lumina flat` and `lumina spiral` commands.
+
+See the [changelog](CHANGELOG.md) for the full history.
+
+## Design Decision: Desktop Toolkit
+
+Lumina Studio uses PySide6 (Qt). The table records the options considered before it was built. Bundle sizes for the other two are estimates from that time.
+
+| | PySide6 (chosen) | Tauri and Three.js | SwiftUI |
 | :--- | :--- | :--- | :--- |
-| **Language** | Python | Rust + TypeScript | Swift |
-| **Lumina Integration** | Direct in-process API calls | Python subprocess / IPC | Subprocess / C Foreign Interface |
-| **3D Rendering** | Qt Quick 3D / PyVista | Three.js (WebGL / WebGPU) | SceneKit / RealityKit |
-| **Bundle Size** | ~80–110 MB | ~40–60 MB (with embedded Python) | ~30 MB (requires external Python) |
-| **macOS Native Feel** | High (macOS style integration) | High (macOS WebKit window) | Perfect (100% Cocoa native) |
-| **Development Velocity** | Fast (single codebase in Python) | Moderate (dual frontend/backend) | Moderate (Swift bridging required) |
+| Language | Python | Rust and TypeScript | Swift |
+| Access to Lumina | Direct function calls | Python subprocess | Python subprocess |
+| Bundle size | 78 MB DMG | 40 to 60 MB | 30 MB, plus Python |
+| Platforms | macOS, Linux, Windows | macOS, Linux, Windows | macOS |
 
-*Recommendation: Begin with Option A (PySide6) for rapid, zero-overhead direct integration with existing Lumina modules, while evaluating Option B for web-based 3D shader portability.*
+PySide6 keeps one Python codebase and calls the mesh engine directly. The 3D viewer runs in the browser with Three.js, so the app does not need its own 3D renderer.
+
+## Suggest a Change
+
+[Open a feature request](https://github.com/AtaCanYmc/lumina/issues/new?template=feature_request.yml) and describe what you want to print. To build one of these items, comment on or open an issue first so the approach can be agreed.
