@@ -69,15 +69,16 @@ Generates a flat or shaped lithophane STL mesh from a source image.
 lumina flat [OPTIONS] INPUT_PATH
 ```
 
-`-h` sets the height. Use `--help` for help. The image is stretched to the given width and height, so set both to match its proportions.
+`-h` sets the height. Use `--help` for help. Set one dimension and the other follows the photo's proportions. Set neither and the result fits within 100 x 150 mm. Set both and the photo is stretched to fit, or cropped with `--crop`.
 
 #### Options for `flat`
 
 | Option | Short | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `--output` | `-o` | `[input].stl` | Path for the destination STL file. |
-| `--width` | `-w` | `100.0` | Target width in millimeters. |
-| `--height` | `-h` | `150.0` | Target height in millimeters. |
+| `--width` | `-w` | From photo | Target width in millimeters. |
+| `--height` | `-h` | From photo | Target height in millimeters. |
+| `--crop / --no-crop` | | `False` | With both dimensions set, crop the photo around its center instead of stretching it. |
 | `--max-thick` | | `3.0` | Maximum thickness in mm for darkest pixels. |
 | `--min-thick` | | `0.5` | Minimum thickness in mm for lightest pixels. |
 | `--frame-thick` | | `1.0` | Border frame width in millimeters. |
@@ -165,13 +166,13 @@ lumina flat landscape.jpg
 ### 2. Circular Lithophane with Reinforced Frame
 
 ```bash
-lumina flat portrait.jpg --shape circle --width 120.0 --height 120.0 --frame-thick 3.0 --frame-height 4.0
+lumina flat portrait.jpg --shape circle --width 120.0 --height 120.0 --crop --frame-thick 3.0 --frame-height 4.0
 ```
 
 ### 3. Heart-Shaped Lithophane with Contrast Enhancement
 
 ```bash
-lumina flat photo.jpg --shape heart --width 100 --height 100 --enhance --max-thick 3.2 --min-thick 0.6
+lumina flat photo.jpg --shape heart --width 100 --height 100 --crop --enhance --max-thick 3.2 --min-thick 0.6
 ```
 
 ### 4. Standard Spiral Betty Art

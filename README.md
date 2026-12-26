@@ -63,9 +63,9 @@ The Mac app is not signed with an Apple Developer certificate, so macOS blocks t
 lumina flat photo.jpg --preview
 ```
 
-This writes `photo.stl` at 100 x 150 mm and opens it in the 3D viewer. Prefer prompts to flags? Run `lumina interactive`.
+This writes `photo.stl`, at most 100 x 150 mm, and opens it in the 3D viewer. Prefer prompts to flags? Run `lumina interactive`.
 
-Lumina stretches the image to the width and height you set. Crop the photo or pick a size with the same ratio to avoid distortion.
+Set `--width` or `--height` and the other follows the photo's proportions. With both set, the photo is stretched to fit. Add `--crop` to trim it around the center instead.
 
 ## What It Makes
 
@@ -76,8 +76,8 @@ Lumina stretches the image to the width and height you set. Crop the photo or pi
 | Output | Command | File |
 | :--- | :--- | :--- |
 | Rectangle | `lumina flat photo.jpg` | `.stl` |
-| Circle | `lumina flat photo.jpg --shape circle -w 100 -h 100` | `.stl` |
-| Heart | `lumina flat photo.jpg --shape heart -w 100 -h 100` | `.stl` |
+| Circle | `lumina flat photo.jpg --shape circle -w 100 -h 100 --crop` | `.stl` |
+| Heart | `lumina flat photo.jpg --shape heart -w 100 -h 100 --crop` | `.stl` |
 | Spiral Betty drawing | `lumina spiral photo.jpg --lines 45` | `.png` |
 | 3D viewer page | `lumina view photo.stl -o viewer.html` | `.html` |
 
@@ -95,6 +95,7 @@ mesh = flat_lithophane(
     shape="heart",
     width_mm=100,
     height_mm=100,
+    crop=True,
     max_thickness=3.0,
     min_thickness=0.5,
 )
@@ -165,7 +166,7 @@ Brightness maps linearly to thickness, from `min_thickness` for white to `max_th
 
 ### Which resolution should I use?
 
-Resolution is in pixels per millimeter, and mesh size grows with its square. These are results for the default 100 x 150 mm rectangle:
+Resolution is in pixels per millimeter, and mesh size grows with its square. These are results for a 100 x 150 mm rectangle:
 
 | Resolution | Triangles | STL size |
 | ---: | ---: | ---: |

@@ -4,6 +4,9 @@ import os
 import cv2
 import numpy as np
 
+# Largest lithophane (width, height) made when no size is given.
+DEFAULT_SIZE_MM = (100.0, 150.0)
+
 
 def read_image(path: str, is_grayscale: bool) -> np.ndarray:
     """
@@ -35,6 +38,10 @@ def read_image(path: str, is_grayscale: bool) -> np.ndarray:
             # Treat fully transparent pixels as white (minimum thickness)
             gray[alpha == 0] = 255
             return gray
+
+        # IMREAD_UNCHANGED ignores EXIF rotation, so photos without alpha are
+        # read again with it applied. Otherwise phone portraits come out sideways.
+        img = cv2.imread(path, cv2.IMREAD_ANYCOLOR | cv2.IMREAD_ANYDEPTH)
 
         # Regular BGR color image
         if img.ndim == 3 and img.shape[2] == 3:
@@ -116,6 +123,67 @@ def resize_image(
     new_shape = (target_w, target_h, z_dim) if z_dim > 1 else (target_w, target_h)
     img = cv2.resize(img, new_shape, interpolation=cv2.INTER_AREA)
     return img
+
+
+def fit_dimensions(
+    photo_width: int,
+    photo_height: int,
+    width_mm: float | None,
+    height_mm: float | None,
+    frame_mm: float = 0.0,
+) -> tuple[float, float]:
+    """Fills in missing outer dimensions so the photo keeps its proportions.
+
+    The frame takes the same width on every side, so proportions are matched
+    on the area inside it.
+
+    Args:
+        photo_width (int): Photo width in pixels.
+        photo_height (int): Photo height in pixels.
+        width_mm (float | None): Outer width, or None to derive it.
+        height_mm (float | None): Outer height, or None to derive it.
+        frame_mm (float): Frame width on each side in mm.
+
+    Returns:
+        tuple[float, float]: Outer width and height in mm. With neither given,
+        the largest size that fits within DEFAULT_SIZE_MM.
+    """
+    if width_mm is not None and height_mm is not None:
+        return width_mm, height_mm
+
+    border = 2 * frame_mm
+    if width_mm is not None:
+        return width_mm, (width_mm - border) * photo_height / photo_width + border
+    if height_mm is not None:
+        return (height_mm - border) * photo_width / photo_height + border, height_mm
+
+    max_width, max_height = DEFAULT_SIZE_MM
+    scale = min(
+        (max_width - border) / photo_width, (max_height - border) / photo_height
+    )
+    return photo_width * scale + border, photo_height * scale + border
+
+
+def crop_to_aspect(img: np.ndarray, width: float, height: float) -> np.ndarray:
+    """Crops the image around its center to the proportions of width x height.
+
+    Args:
+        img (np.ndarray): Input image.
+        width (float): Target width, in any unit.
+        height (float): Target height, in the same unit.
+
+    Returns:
+        np.ndarray: Cropped view of the image.
+    """
+    if width <= 0 or height <= 0:
+        raise ValueError("width and height must be positive numbers.")
+
+    h, w = img.shape[:2]
+    crop_w = min(w, max(1, round(h * width / height)))
+    crop_h = min(h, max(1, round(w * height / width)))
+    left = (w - crop_w) // 2
+    top = (h - crop_h) // 2
+    return img[top : top + crop_h, left : left + crop_w]
 
 
 def scale_image(

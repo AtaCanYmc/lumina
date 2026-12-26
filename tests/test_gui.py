@@ -1,5 +1,7 @@
 import os
 
+import cv2
+import numpy as np
 import pytest
 from click.testing import CliRunner
 
@@ -58,6 +60,30 @@ def test_lithophane_tab_params(qapp):
 
     tab.combo_shape.setCurrentIndex(2)
     assert tab.get_selected_shape() == "heart"
+
+
+def test_lithophane_tab_photo_fit(qapp, tmp_path):
+    path = str(tmp_path / "wide.png")
+    cv2.imwrite(path, np.tile(np.arange(200, dtype=np.uint8), (100, 1)))
+
+    tab = LithophaneTab()
+    tab.spin_frame_w.setValue(0)
+    tab.drop_zone.set_image(path)
+
+    # Proportions are kept by default: the height follows the width.
+    assert tab.get_selected_fit() == "keep"
+    assert not tab.spin_height.isEnabled()
+    assert tab.spin_height.value() == 50.0
+    tab.spin_width.setValue(60)
+    assert tab.spin_height.value() == 30.0
+
+    for index, fit in ((1, "crop"), (2, "stretch")):
+        tab.combo_fit.setCurrentIndex(index)
+        assert tab.get_selected_fit() == fit
+        assert tab.spin_height.isEnabled()
+        tab.spin_height.setValue(60)
+        pixmap = tab.label_preview.pixmap()
+        assert abs(pixmap.width() - pixmap.height()) <= 1
 
 
 def test_spiral_tab_chaining(qapp):

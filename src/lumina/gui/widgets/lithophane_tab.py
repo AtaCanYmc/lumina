@@ -23,8 +23,11 @@ from PySide6.QtWidgets import (
 )
 
 from lumina import flat_lithophane, get_mesh_stats, open_viewer
+from lumina.core.image_service import crop_to_aspect, fit_dimensions
 from lumina.core.shapes import ShapeFactory
 from lumina.gui.widgets.dropzone import ImageDropZone
+
+PREVIEW_MAX_PX = 1000
 
 
 class LithophaneWorker(QObject):
@@ -53,6 +56,8 @@ class LithophaneTab(QWidget):
         self.mesh_obj = None
         self.temp_stl_path: str | None = None
         self.worker_thread = None
+        self.photo_size: tuple[int, int] | None = None  # width, height in px
+        self.preview_source: np.ndarray | None = None
 
         self.setup_ui()
 
@@ -92,6 +97,11 @@ class LithophaneTab(QWidget):
         self.spin_height.setSuffix(" mm")
         dim_layout.addWidget(self.spin_height, 0, 3)
 
+        dim_layout.addWidget(QLabel("Photo:"), 1, 0)
+        self.combo_fit = QComboBox()
+        self.combo_fit.addItems(["Keep proportions", "Crop to fit", "Stretch to fit"])
+        dim_layout.addWidget(self.combo_fit, 1, 1, 1, 3)
+
         left_layout.addWidget(dim_group)
 
         # 3. Thickness & Frame Group
@@ -130,6 +140,12 @@ class LithophaneTab(QWidget):
         thick_layout.addWidget(self.spin_frame_h, 1, 3)
 
         left_layout.addWidget(thick_group)
+
+        self.spin_height.setEnabled(False)
+        self.combo_fit.currentIndexChanged.connect(self.on_fit_changed)
+        self.spin_width.valueChanged.connect(self.on_size_changed)
+        self.spin_height.valueChanged.connect(self.update_2d_preview)
+        self.spin_frame_w.valueChanged.connect(self.on_size_changed)
 
         # 4. Shape & Resolution
         shape_group = QGroupBox("Geometry & Resolution")
@@ -277,6 +293,41 @@ class LithophaneTab(QWidget):
 
     def on_image_selected(self, path: str):
         self.btn_generate.setEnabled(True)
+        img = cv2.imread(path)
+        self.photo_size = None
+        self.preview_source = None
+        if img is not None:
+            h, w = img.shape[:2]
+            self.photo_size = (w, h)
+            self.preview_source = self.resize_for_preview(img, w, h)
+        self.on_size_changed()
+
+    @staticmethod
+    def resize_for_preview(img: np.ndarray, width: float, height: float):
+        """Resizes to the proportions of width x height, within PREVIEW_MAX_PX."""
+        scale = PREVIEW_MAX_PX / max(width, height)
+        size = (max(1, round(width * scale)), max(1, round(height * scale)))
+        return cv2.resize(img, size, interpolation=cv2.INTER_AREA)
+
+    def get_selected_fit(self) -> str:
+        return ["keep", "crop", "stretch"][self.combo_fit.currentIndex()]
+
+    def on_fit_changed(self):
+        # The height follows the photo when proportions are kept.
+        self.spin_height.setEnabled(self.get_selected_fit() != "keep")
+        self.on_size_changed()
+
+    def on_size_changed(self):
+        if self.get_selected_fit() == "keep" and self.photo_size:
+            _, height = fit_dimensions(
+                *self.photo_size,
+                width_mm=self.spin_width.value(),
+                height_mm=None,
+                frame_mm=self.spin_frame_w.value(),
+            )
+            self.spin_height.blockSignals(True)
+            self.spin_height.setValue(height)
+            self.spin_height.blockSignals(False)
         self.update_2d_preview()
 
     def get_selected_shape(self) -> str:
@@ -284,15 +335,20 @@ class LithophaneTab(QWidget):
         return ["rect", "circle", "heart"][idx]
 
     def update_2d_preview(self):
-        if not self.drop_zone.image_path or not os.path.exists(
-            self.drop_zone.image_path
-        ):
+        if not self.drop_zone.image_path or self.preview_source is None:
             return
 
         try:
-            img = cv2.imread(self.drop_zone.image_path)
-            if img is None:
-                return
+            img = self.preview_source
+            frame = 2 * self.spin_frame_w.value()
+            inner_w = self.spin_width.value() - frame
+            inner_h = self.spin_height.value() - frame
+            fit = self.get_selected_fit()
+            if fit != "keep" and inner_w > 0 and inner_h > 0:
+                if fit == "crop":
+                    img = crop_to_aspect(img, inner_w, inner_h)
+                else:
+                    img = self.resize_for_preview(img, inner_w, inner_h)
 
             h, w = img.shape[:2]
             shape = self.get_selected_shape()
@@ -324,10 +380,12 @@ class LithophaneTab(QWidget):
         self.btn_generate.setEnabled(False)
         self.progress_bar.show()
 
+        fit = self.get_selected_fit()
         kwargs = {
             "image_path": self.drop_zone.image_path,
             "width_mm": self.spin_width.value(),
-            "height_mm": self.spin_height.value(),
+            "height_mm": None if fit == "keep" else self.spin_height.value(),
+            "crop": fit == "crop",
             "max_thickness": self.spin_max_thick.value(),
             "min_thickness": self.spin_min_thick.value(),
             "frame_thick_mm": self.spin_frame_w.value(),

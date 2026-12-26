@@ -4,7 +4,9 @@ import numpy as np
 from stl import mesh
 
 from .core.image_service import (
+    crop_to_aspect,
     enhance_contrast,
+    fit_dimensions,
     normalize_image,
     read_image,
     resize_image,
@@ -25,8 +27,8 @@ __all__ = [
 
 def flat_lithophane(
     image_path: str,
-    width_mm: float = 100.0,
-    height_mm: float = 150.0,
+    width_mm: float | None = None,
+    height_mm: float | None = None,
     max_thickness: float = 3.0,
     min_thickness: float = 0.5,
     frame_thick_mm: float = 1.0,
@@ -35,8 +37,12 @@ def flat_lithophane(
     enhance: bool = False,
     normalize: bool = False,
     shape: str = "rect",
+    crop: bool = False,
 ) -> mesh.Mesh:
     """It processes the image, generates an STL file, and returns its path.
+
+    The photo keeps its proportions unless both width_mm and height_mm are given.
+    With both, it is stretched to fit, or cropped around its center if crop is set.
 
     Supported shapes:
         rect
@@ -45,8 +51,9 @@ def flat_lithophane(
 
     Args:
         image_path (str): Path to the input image.
-        width_mm (float, optional): Target width in mm. Defaults to 100.0.
-        height_mm (float, optional): Target height in mm. Defaults to 150.0.
+        width_mm (float, optional): Target width in mm. Derived from height_mm if omitted.
+        height_mm (float, optional): Target height in mm. Derived from width_mm if omitted.
+            With both omitted, the result fits within 100 x 150 mm.
         max_thickness (float, optional): Maximum thickness in mm (black areas). Defaults to 3.0.
         min_thickness (float, optional): Minimum thickness in mm (white areas). Defaults to 0.5.
         frame_thick_mm (float, optional): Frame thickness in mm. Defaults to 1.0.
@@ -55,11 +62,12 @@ def flat_lithophane(
         enhance (bool, optional): Enhance image. Defaults to False.
         normalize (bool, optional): Normalize image. Defaults to False.
         shape   (str, optional): Mesh shape Defaults to rect.
+        crop (bool, optional): Crop instead of stretching when both dimensions are given. Defaults to False.
 
     Returns:
         mesh.Mesh: Generated STL mesh.
     """
-    if width_mm <= 0 or height_mm <= 0:
+    if any(size is not None and size <= 0 for size in (width_mm, height_mm)):
         raise ValueError("width_mm and height_mm must be positive numbers.")
     if resolution <= 0:
         raise ValueError("resolution must be a positive number.")
@@ -69,15 +77,28 @@ def flat_lithophane(
         raise ValueError("min_thickness cannot be negative.")
     if min_thickness >= max_thickness:
         raise ValueError("min_thickness must be less than max_thickness.")
+
+    img = read_image(image_path, is_grayscale=True)
+    width_mm, height_mm = fit_dimensions(
+        photo_width=img.shape[1],
+        photo_height=img.shape[0],
+        width_mm=width_mm,
+        height_mm=height_mm,
+        frame_mm=frame_thick_mm,
+    )
+
     if frame_thick_mm > 0 and (
         width_mm <= 2 * frame_thick_mm or height_mm <= 2 * frame_thick_mm
     ):
         raise ValueError(
             f"Frame thickness ({frame_thick_mm} mm) is too large for image dimensions "
-            f"({width_mm}x{height_mm} mm). Inner area must be greater than zero."
+            f"({width_mm:g}x{height_mm:g} mm). Inner area must be greater than zero."
         )
 
-    img = read_image(image_path, is_grayscale=True)
+    if crop:
+        img = crop_to_aspect(
+            img, width_mm - 2 * frame_thick_mm, height_mm - 2 * frame_thick_mm
+        )
 
     if normalize:
         img = normalize_image(img)
