@@ -78,11 +78,13 @@ nav:
       - Sizes and shapes: guide/shapes.md
       - Lamps and curved panels: guide/lamps.md
       - Desktop app: guide/desktop-app.md
+      - AI agents: guide/ai-agents.md
       - Printing: guide/printing.md
       - Troubleshooting: guide/troubleshooting.md
   - Reference:
       - Command line: CLI.md
       - Python API: API.md
+      - MCP server: MCP.md
   - Project:
       - Contributing: CONTRIBUTING.md
       - Photo credits: credits.md
