@@ -16,19 +16,28 @@ from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
+from stl import mesh as stl_mesh
 
 from lumina import (
     __version__,
+    color_lithophane,
     curved_lithophane,
     flat_lithophane,
     generate_spiral_betty_png,
     get_mesh_stats,
     nightlight_mount,
     open_viewer,
+    save_color_3mf,
     save_mesh,
     tealight_base,
 )
 from lumina.core.caption_service import DEFAULT_CAPTION_MM
+from lumina.core.color_service import (
+    BASE_MM,
+    COLOR_ABSORPTION_PER_MM,
+    expected_color_bytes,
+    render_color,
+)
 from lumina.core.image_service import (
     PHOTO_SUFFIXES,
     fit_dimensions,
@@ -36,7 +45,7 @@ from lumina.core.image_service import (
     write_image,
 )
 from lumina.core.mesh_file import MESH_SUFFIXES
-from lumina.core.preview_service import render_backlit
+from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
 from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 
 INSTRUCTIONS = """\
@@ -51,6 +60,8 @@ around in a browser. The viewer reads .stl files only.
 - Sizes are in millimeters and include the frame. Give width or height and the
   other follows the photo. Give both only to crop or stretch.
 - Print upright at 0.12 mm layers with 100% infill, in white PLA.
+- Color lithophanes need a printer that changes between four filaments by itself.
+  Ask before you make one. They print lying flat, with a first layer of 0.2 mm.
 - Lamps: use LED lights only. A flame or a hot bulb melts PLA. Say so whenever
   you make a base, a clip or a lampshade.
 - Existing files are kept unless overwrite is true. Ask the user first.
@@ -159,6 +170,35 @@ FrameWidth = Annotated[
 Tolerance = Annotated[
     float, Field(description="Gap on each side in mm. Raise it if parts fit tightly.")
 ]
+WhiteAbsorption = Annotated[
+    float,
+    Field(
+        description="How strongly the white filament dims light per mm. Only change it "
+        "to a value the user measured with lumina read-tile.",
+        gt=0,
+    ),
+]
+ColorAbsorption = Annotated[
+    list[float] | None,
+    Field(
+        description="Three numbers for cyan, magenta and yellow filament. Only set "
+        "values the user measured with lumina read-color-tile.",
+        min_length=3,
+        max_length=3,
+    ),
+]
+ColorLayers = Annotated[
+    int, Field(description="Most layers of each color.", ge=1, le=20)
+]
+LayerHeight = Annotated[
+    float,
+    Field(
+        description="Layer height the user prints with, in mm. The first layer must be "
+        "0.2 mm.",
+        ge=0.04,
+        le=0.4,
+    ),
+]
 Overwrite = Annotated[
     bool, Field(description="Replace an existing file. Ask the user first.")
 ]
@@ -185,6 +225,13 @@ class ModelReport:
     triangles: int
     file_size_mb: float
     pla_weight_grams: float
+
+
+@dataclass
+class ColorReport(ModelReport):
+    filaments: list[str]
+    first_layer_mm: float
+    layer_height_mm: float
 
 
 @dataclass
@@ -299,10 +346,24 @@ def lithophane_settings(
     return flat_lithophane, settings
 
 
+def color_settings(
+    absorption_per_mm: float, color_absorption: list[float] | None, **settings
+) -> dict:
+    return {
+        "absorption_per_mm": absorption_per_mm,
+        "color_absorption": tuple(color_absorption or [COLOR_ABSORPTION_PER_MM] * 3),
+        **settings,
+    }
+
+
 def save_model(mesh, path: str) -> ModelReport:
     save_mesh(mesh, path)
+    return ModelReport(**model_facts(mesh, path))
+
+
+def model_facts(mesh, path: str) -> dict:
     stats = get_mesh_stats(mesh)
-    return ModelReport(
+    return dict(
         path=path,
         width_mm=stats["width_mm"],
         height_mm=stats["height_mm"],
@@ -510,6 +571,131 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             )
         target = workspace.target(output_path, MESH_SUFFIXES, overwrite)
         return save_model(build(photo, **settings), target)
+
+    @server.tool(
+        title="Preview a color lithophane",
+        annotations=READ_ONLY,
+        structured_output=False,
+    )
+    @report_errors
+    def preview_color_lithophane(
+        photo_path: PhotoPath,
+        width_mm: Width = None,
+        height_mm: Height = None,
+        crop: Crop = False,
+        crop_x: CropX = 0.5,
+        crop_y: CropY = 0.5,
+        brightness: Brightness = 0.0,
+        contrast: Contrast = 0.0,
+        mirror: Mirror = False,
+        absorption_per_mm: WhiteAbsorption = ABSORPTION_PER_MM,
+        color_absorption: ColorAbsorption = None,
+        color_layers: ColorLayers = 5,
+        layer_height_mm: LayerHeight = 0.12,
+        min_thickness_mm: MinThickness = 0.4,
+        max_thickness_mm: MaxThickness = 2.4,
+        frame_width_mm: FrameWidth = 2.0,
+    ) -> Image:
+        """Shows how a color lithophane would look with a lamp behind it. Saves nothing.
+
+        Takes the same settings as create_color_lithophane. The colors are simulated
+        and have not been compared with a print yet.
+        """
+        settings = color_settings(
+            absorption_per_mm,
+            color_absorption,
+            width_mm=width_mm,
+            height_mm=height_mm,
+            crop=crop,
+            crop_x=crop_x,
+            crop_y=crop_y,
+            brightness=brightness,
+            contrast=contrast,
+            mirror=mirror,
+            color_layers=color_layers,
+            layer_mm=layer_height_mm,
+            min_thickness=min_thickness_mm,
+            max_thickness=max_thickness_mm,
+            frame_thick_mm=frame_width_mm,
+        )
+        photo = workspace.source(photo_path, PHOTO_SUFFIXES)
+        picture = render_color(photo, **settings)
+        return Image(data=cv2.imencode(".png", picture)[1].tobytes(), format="png")
+
+    @server.tool(title="Create a color lithophane", annotations=WRITES_FILE)
+    @report_errors
+    def create_color_lithophane(
+        photo_path: PhotoPath,
+        output_path: Annotated[
+            str, Field(description="Where to save the model. Ends in .3mf.")
+        ],
+        width_mm: Width = None,
+        height_mm: Height = None,
+        crop: Crop = False,
+        crop_x: CropX = 0.5,
+        crop_y: CropY = 0.5,
+        brightness: Brightness = 0.0,
+        contrast: Contrast = 0.0,
+        mirror: Mirror = False,
+        absorption_per_mm: WhiteAbsorption = ABSORPTION_PER_MM,
+        color_absorption: ColorAbsorption = None,
+        color_layers: ColorLayers = 5,
+        layer_height_mm: LayerHeight = 0.12,
+        min_thickness_mm: MinThickness = 0.4,
+        max_thickness_mm: MaxThickness = 2.4,
+        frame_width_mm: FrameWidth = 2.0,
+        resolution: Annotated[
+            int,
+            Field(description="Pixels per mm of the white relief.", ge=1, le=20),
+        ] = 5,
+        allow_large_file: Annotated[
+            bool,
+            Field(description="Allow a model above 250 MB as STL. Ask the user first."),
+        ] = False,
+        overwrite: Overwrite = False,
+    ) -> ColorReport:
+        """Turns a photo into a flat color lithophane for a multi-color printer.
+
+        It prints lying flat, from white, yellow, magenta and cyan filament in slots 1
+        to 4. No color lithophane from Lumina has been test printed yet, so tell the
+        user and suggest a small one first.
+        """
+        settings = color_settings(
+            absorption_per_mm,
+            color_absorption,
+            width_mm=width_mm,
+            height_mm=height_mm,
+            crop=crop,
+            crop_x=crop_x,
+            crop_y=crop_y,
+            brightness=brightness,
+            contrast=contrast,
+            mirror=mirror,
+            color_layers=color_layers,
+            layer_mm=layer_height_mm,
+            min_thickness=min_thickness_mm,
+            max_thickness=max_thickness_mm,
+            frame_thick_mm=frame_width_mm,
+            resolution=resolution,
+        )
+        photo = workspace.source(photo_path, PHOTO_SUFFIXES)
+        size = expected_color_bytes(photo, settings)
+        if size > LARGE_STL_BYTES and not allow_large_file:
+            raise ValueError(
+                f"The model would be about {size / 1e6:.0f} MB as STL. Lower the "
+                "resolution or the size, or ask the user before you set "
+                "allow_large_file to true."
+            )
+        target = workspace.target(output_path, [".3mf"], overwrite)
+        parts = color_lithophane(photo, **settings)
+        save_color_3mf(parts, target)
+        whole = stl_mesh.Mesh(np.concatenate([part.data for part in parts.values()]))
+        return ColorReport(
+            **model_facts(whole, target),
+            filaments=[name for name in parts if name != "relief"],
+            first_layer_mm=BASE_MM,
+            layer_height_mm=layer_height_mm,
+        )
 
     @server.tool(title="Draw a Spiral Betty", annotations=WRITES_FILE)
     @report_errors

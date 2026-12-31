@@ -37,7 +37,7 @@ Agents such as Claude can already use Lumina in several ways. An extension adds 
 
 | Step | Scope | Done when |
 | :--- | :--- | :--- |
-| 1. Local server (done) | `lumina mcp` with seven tools: inspect, preview, lithophanes, Spiral Betty, lamp base, nightlight clip and viewer page. Agents only reach the folders the user names, and never replace a file unless told to | An MCP client goes from photo to printable STL without the command line |
+| 1. Local server (done) | `lumina mcp` with nine tools: inspect, preview, lithophanes in white or color, Spiral Betty, lamp base, nightlight clip and viewer page. Agents only reach the folders the user names, and never replace a file unless told to | An MCP client goes from photo to printable STL without the command line |
 | 2. Skills (done) | Four skills for lithophanes, lamps, printing and Spiral Betty, in the open `SKILL.md` format and as a Claude Code plugin. `lumina preview` lets an agent look at the result first. Tests check every command in the skills against the real one | An agent that only has the skills makes the right model from an everyday request |
 | 3. Easy to add (extension done) | `Lumina.mcpb` adds the server to Claude Desktop without Python or a terminal. Still open: listings in the MCP registry and plugin directories, which need a release with this version | Someone without Python can add Lumina to their agent, and finds it in a directory |
 | 4. Better judgment | Settings for a named printer and filament, using the slicer presets and the filament test tile. Repeatable evaluations with real photos | An agent can explain why it chose a thickness and resolution, and test prints confirm it |
@@ -49,14 +49,14 @@ Larger ideas that need a prototype before they are promised.
 
 | Item | Why | First step |
 | :--- | :--- | :--- |
-| Captions in the browser | The browser app does everything else that the desktop app does, except whole folders | Waits for OpenCV 5 in Pyodide |
-| Color lithophanes beyond the command line | `lumina color` makes flat rectangles and a chart to measure the filaments. The apps, AI agents and other shapes do not have it yet | Print the chart and a small color lithophane, and check that the simulated colors hold |
+| Captions in the browser | Captions and whole folders are what the desktop app has and the browser app does not | Waits for OpenCV 5 in Pyodide |
+| Color lithophanes, confirmed and in more shapes | The command line, the browser app and AI agents make flat rectangles and a chart to measure the filaments. The desktop app and other shapes do not have it yet | Print the chart and a small color lithophane, and check that the simulated colors hold |
 
 ## Shipped
 
 ### Next release
 
-- [x] Color lithophanes from white, cyan, magenta and yellow filament, with a test chart that measures the filaments. Not test printed yet.
+- [x] Color lithophanes from white, cyan, magenta and yellow filament, on the command line, in the browser and for AI agents, with a test chart that measures the filaments. Not test printed yet.
 - [x] 3MF export. Files state their unit and are about a quarter of the size of an STL.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.

@@ -115,6 +115,14 @@ lumina color photo.jpg --width 80 --picture result.png
 
 This writes `photo_color.3mf` and a simulated picture of the result. Look at the picture before you hand over the model. It is a flat rectangle and prints lying flat. No color lithophane from Lumina has been test printed, so say so and suggest a small one first.
 
+## Very large models
+
+Lumina warns when a model would be above 250 MB as STL. At the default resolution, that is a lithophane of about 260 x 390 mm, or a color lithophane of about 160 x 240 mm. Building one takes about 2 GB of memory or more.
+
+In a terminal, the command asks before it goes on. When you run it, nobody can answer, so it prints the warning and builds the model anyway. Ask the user before you start one near these sizes, and tell them the size and the memory from the warning if you see it. A smaller size always helps. A lower `--resolution` helps too, but less in color, where most of the size comes from the color layers.
+
+Add `--yes` only after the user agreed. It skips the question.
+
 ## Show it in 3D
 
 ```bash

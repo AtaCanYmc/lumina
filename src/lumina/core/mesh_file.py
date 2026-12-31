@@ -6,7 +6,7 @@ from stl import mesh
 
 MESH_SUFFIXES = (".stl", ".3mf")
 
-# In the order of the filament slots: white is 1, cyan is 4.
+# In the order of the filament slots: white is 1, cyan is 4. The relief is white too.
 PART_COLORS = {
     "white": "#FFFFFF",
     "yellow": "#FFE600",
@@ -78,7 +78,8 @@ def save_color_3mf(parts: dict[str, mesh.Mesh], path: str) -> None:
     # Ids: 1 for the colors, then one for each part, then the object that joins them.
     whole = len(parts) + 2
     materials = "".join(
-        f'<base name="{name}" displaycolor="{PART_COLORS[name]}"/>' for name in parts
+        f'<base name="{name}" displaycolor="{PART_COLORS[filament_of(name)]}"/>'
+        for name in parts
     )
     model = [MODEL_HEAD, f'<basematerials id="1">{materials}</basematerials>']
     for number, (name, part) in enumerate(parts.items()):
@@ -93,6 +94,10 @@ def save_color_3mf(parts: dict[str, mesh.Mesh], path: str) -> None:
     write_package(path, model, filament_table(parts, whole))
 
 
+def filament_of(part: str) -> str:
+    return "white" if part == "relief" else part
+
+
 def filament_table(parts: dict[str, mesh.Mesh], whole: int) -> str:
     """Tells Bambu Studio and slicers based on it which filament prints each part.
 
@@ -102,7 +107,7 @@ def filament_table(parts: dict[str, mesh.Mesh], whole: int) -> str:
     rows = "".join(
         f'<part id="{number + 2}" subtype="normal_part">'
         f'<metadata key="name" value="{name}"/>'
-        f'<metadata key="extruder" value="{slots.index(name) + 1}"/></part>'
+        f'<metadata key="extruder" value="{slots.index(filament_of(name)) + 1}"/></part>'
         for number, name in enumerate(parts)
     )
     return (

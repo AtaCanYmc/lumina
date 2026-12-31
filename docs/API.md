@@ -272,9 +272,9 @@ def color_lithophane(
 ) -> dict[str, mesh.Mesh]:
 ```
 
-Returns closed meshes named `white`, `yellow`, `magenta` and `cyan`. A color that the photo does not need is left out. The parts fit together, so save them with `save_color_3mf`. The [color guide](guide/color.md) explains how to print them.
+Returns closed meshes named `white`, `yellow`, `magenta`, `cyan` and `relief`, which is white too. A color that the photo does not need is left out. The parts fit together, so save them with `save_color_3mf`. The [color guide](guide/color.md) explains how to print them.
 
-`max_thickness` and `min_thickness` are for the white relief. Below it is a 0.2 mm base and `color_layers` layers of `layer_mm` for each color. `color_absorption` is one number, or one each for cyan, magenta and yellow. Its default is an estimate. The other arguments work as in [`flat_lithophane`](#luminaflat_lithophane).
+`max_thickness` and `min_thickness` are for the white relief. Below it is a 0.2 mm base, `color_layers` layers of `layer_mm` for each color, and one white layer between the colors. `color_absorption` says how much more the colored filaments dim light than white. It is one number, or one each for cyan, magenta and yellow. Its default is an estimate. The other arguments work as in [`flat_lithophane`](#luminaflat_lithophane).
 
 ```python
 from lumina import color_lithophane, save_color_3mf
@@ -291,7 +291,7 @@ save_color_3mf(parts, "photo_color.3mf")
 def save_color_3mf(parts: dict[str, mesh.Mesh], path: str) -> None:
 ```
 
-Saves the parts as one object with four named, colored parts. The filament slots are 1 white, 2 yellow, 3 magenta and 4 cyan. Raises `ValueError` if `path` does not end in `.3mf`.
+Saves the parts as one object with named, colored parts. The filament slots are 1 white, 2 yellow, 3 magenta and 4 cyan. Raises `ValueError` if `path` does not end in `.3mf`.
 
 ---
 
@@ -313,7 +313,7 @@ def measure_color_absorption(
 ) -> tuple[float, float, float]:
 ```
 
-Measures cyan, magenta and yellow, in that order, from a photo of the lit chart. Crop it to the edges of the chart, with cyan at the top and the clear fields on the left. Raises `ValueError` if the fields are too bright or too dark, or do not get darker evenly.
+Measures how much more cyan, magenta and yellow dim light than white, in that order, from a photo of the lit chart. Crop it to the edges of the chart, with cyan at the top and the clear fields on the left. Raises `ValueError` if the fields are too bright or too dark, or do not get darker evenly.
 
 ---
 

@@ -12,6 +12,8 @@ description: Every tool and parameter of the Lumina MCP server, with limits, res
 | [`inspect_photo`](#inspect_photo) | Measure a photo and suggest settings | Nothing |
 | [`preview_lithophane`](#preview_lithophane) | Show the lithophane lit from behind | Nothing |
 | [`create_lithophane`](#create_lithophane) | Turn a photo into a printable model | `.stl` or `.3mf` |
+| [`preview_color_lithophane`](#preview_color_lithophane) | Show a color lithophane lit from behind | Nothing |
+| [`create_color_lithophane`](#create_color_lithophane) | Turn a photo into a model for a multi-color printer | `.3mf` |
 | [`create_spiral_betty`](#create_spiral_betty) | Draw a photo as one spiral line | `.png` |
 | [`create_tealight_base`](#create_tealight_base) | Make a base for a cylinder lampshade | `.stl` or `.3mf` |
 | [`create_nightlight_clip`](#create_nightlight_clip) | Make a clip that holds a panel in front of a nightlight | `.stl` or `.3mf` |
@@ -86,6 +88,41 @@ It takes the parameters of [`create_lithophane`](#create_lithophane), except `ou
 Without `width_mm` and `height_mm`, the model fits within 100 x 150 mm. With one of them, the other follows the photo.
 
 Returns a [model report](#model-report).
+
+### `preview_color_lithophane`
+
+Returns a PNG image and saves nothing. The colors are simulated and have not been compared with a print yet.
+
+It takes the parameters of [`create_color_lithophane`](#create_color_lithophane), except `output_path`, `resolution`, `allow_large_file` and `overwrite`.
+
+### `create_color_lithophane`
+
+Makes a flat rectangle of white, yellow, magenta and cyan parts, for a printer that changes filament by itself. The [color guide](guide/color.md) explains how to print it.
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `photo_path` | string | required | Path to the photo |
+| `output_path` | string | required | Where to save the model, as `.3mf` |
+| `width_mm` | number | from the photo | Outer width |
+| `height_mm` | number | from the photo | Outer height |
+| `crop` | boolean | `false` | With both sizes set, crop the photo instead of stretching it |
+| `crop_x` | number | `0.5` | With `crop`, the part of a wide photo to keep, `0` (left) to `1` (right) |
+| `crop_y` | number | `0.5` | With `crop`, the part of a tall photo to keep, `0` (top) to `1` (bottom) |
+| `brightness` | number | `0` | `-100` to `100` |
+| `contrast` | number | `0` | `-100` to `100` |
+| `mirror` | boolean | `false` | Mirror the image |
+| `absorption_per_mm` | number | `1.2` | How strongly the white filament dims light, [measured with a test tile](guide/printing.md#match-your-filament) |
+| `color_absorption` | list of 3 numbers | an estimate | Cyan, magenta and yellow filament, [measured with a test chart](guide/color.md#match-your-filaments) |
+| `color_layers` | integer | `5` | Most layers of each color, 1 to 20 |
+| `layer_height_mm` | number | `0.12` | Layer height you print with. The first layer must be 0.2 mm |
+| `min_thickness_mm` | number | `0.4` | Smallest thickness of the white relief |
+| `max_thickness_mm` | number | `2.4` | Largest thickness of the white relief |
+| `frame_width_mm` | number | `2.0` | Frame width. `0` for no frame |
+| `resolution` | integer | `5` | Pixels per mm of the relief, 1 to 20 |
+| `allow_large_file` | boolean | `false` | Allow a model above 250 MB as STL |
+| `overwrite` | boolean | `false` | Replace an existing file |
+
+Returns a [model report](#model-report) that also has `filaments`, in the order of the slots, `first_layer_mm` and `layer_height_mm`.
 
 ### `create_spiral_betty`
 

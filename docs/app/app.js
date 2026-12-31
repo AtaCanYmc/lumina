@@ -45,7 +45,12 @@ async function restoreFiles() {
 
 const DEFAULT_SIZES = {
   rect: [100, ""], circle: [100, ""], heart: [100, ""], outline: [100, ""], curved: [120, ""], cylinder: [80, 100],
+  color: [80, ""],
 };
+// White parts, black parts and frame width in mm. Color layers add their own thickness.
+const THICKNESS = { normal: [0.5, 3, 1], color: [0.4, 2.4, 2] };
+const OPTIONAL = ["absorption", "cyan", "magenta", "yellow"];
+let inColor = false;
 const WIDTH_LABELS = { circle: "Diameter (mm)", cylinder: "Inside diameter (mm)" };
 
 function showShapeFields() {
@@ -93,6 +98,8 @@ function readSettings() {
     loop_mm: number("loop"),
     resolution: number("resolution"),
     absorption_per_mm: number("absorption"),
+    color_absorption: [number("cyan"), number("magenta"), number("yellow")],
+    layer_mm: number("layer"),
     mirror: $("mirror").checked,
     outline_path: "/tmp/outline",
   };
@@ -104,7 +111,7 @@ function findProblem() {
   for (const input of fields.querySelectorAll('input[type="number"]')) {
     if (input.closest("[hidden]")) continue;
     const optional =
-      input.id === "absorption" || (input.id === "height" && $("shape").value !== "cylinder");
+      OPTIONAL.includes(input.id) || (input.id === "height" && $("shape").value !== "cylinder");
     if (input.validity.badInput || !input.checkValidity() || (!optional && input.value === "")) {
       const label = input.labels[0].textContent;
       const step = input.id === "resolution" ? "a whole number" : "a number";
@@ -192,9 +199,12 @@ $("settings").addEventListener("submit", (event) => {
   busy("Making the model...", async () => {
     await restoreFiles();
     const { result } = await ask("build", { args: [readSettings()] });
-    $("facts").textContent =
-      `${result.size_mm.join(" × ")} mm, about ${Math.round(result.grams)} g of PLA. ` +
-      `The STL is ${megabytes(result.stl_bytes)}. A 3MF is smaller and takes longer to prepare.`;
+    const size = `${result.size_mm.join(" × ")} mm, about ${Math.round(result.grams)} g of PLA. `;
+    $("facts").textContent = result.filaments
+      ? `${size}Filaments: ${result.filaments.join(", ")}.`
+      : `${size}The STL is ${megabytes(result.stl_bytes)}. A 3MF is smaller and takes longer to prepare.`;
+    for (const id of ["save-stl", "view", "next"]) $(id).hidden = Boolean(result.filaments);
+    $("next-color").hidden = !result.filaments;
     $("result").hidden = false;
     $("result").focus({ preventScroll: true });
     $("result").scrollIntoView({ block: "nearest" });
@@ -254,6 +264,10 @@ $("stage").addEventListener("drop", (event) => {
 $("shape").addEventListener("input", () => {
   [$("width").value, $("height").value] = DEFAULT_SIZES[$("shape").value];
   $("crop").value = 50;
+  if (inColor !== ($("shape").value === "color")) {
+    inColor = !inColor;
+    [$("min-thick").value, $("max-thick").value, $("frame-width").value] = THICKNESS[inColor ? "color" : "normal"];
+  }
   showShapeFields();
 });
 $("outline").addEventListener("input", async (event) => {
@@ -278,9 +292,17 @@ $("settings").addEventListener("input", () => {
 
 showShapeFields();
 
-// The filament page links here with the number it measured.
-const absorption = new URLSearchParams(location.search).get("absorption");
+// The filament page links here with the numbers it measured.
+const measured = new URLSearchParams(location.search);
+const absorption = measured.get("absorption");
 if (absorption) {
   $("absorption").value = absorption;
   $("absorption").closest("details").open = true;
+}
+const colors = measured.get("colors")?.split(",");
+if (colors?.length === 3) {
+  $("shape").value = "color";
+  $("shape").dispatchEvent(new Event("input", { bubbles: true }));
+  ["cyan", "magenta", "yellow"].forEach((id, index) => ($(id).value = colors[index]));
+  $("cyan").closest("details").open = true;
 }
