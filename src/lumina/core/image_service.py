@@ -7,59 +7,104 @@ import numpy as np
 # Largest lithophane (width, height) made when no size is given.
 DEFAULT_SIZE_MM = (100.0, 150.0)
 
+PHOTO_SUFFIXES = (
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".bmp",
+    ".tif",
+    ".tiff",
+    ".heic",
+    ".heif",
+)
+
 
 def read_image(path: str, is_grayscale: bool) -> np.ndarray:
-    """
-    Reads the image at the given path and returns it as a numpy array.
+    """Reads a photo as 8-bit pixels, the right way up.
 
-    When `is_grayscale=True`, this function will read PNGs with
-    IMREAD_UNCHANGED to detect an alpha channel. If present, fully-transparent
-    pixels (alpha==0) are treated as white (255) in the returned grayscale
-    image. This prevents transparent black from being interpreted as black and
-    producing a full/solid lithophane plate.
+    16-bit photos are scaled down to 8 bits. Transparent pixels are blended into
+    white, the thinnest part of a lithophane, in proportion to their transparency.
+
+    Args:
+        path (str): Path to the photo. HEIC needs the optional pi-heif package.
+        is_grayscale (bool): True for one channel, False for BGR.
+
+    Returns:
+        np.ndarray: uint8 image of shape (h, w) or (h, w, 3).
     """
     if not os.path.isfile(path):
         raise FileNotFoundError(f"Image not found or is not a regular file: {path}")
 
-    if is_grayscale:
-        # Read unchanged so we can detect alpha channel for PNGs
-        img = cv2.imread(path, cv2.IMREAD_UNCHANGED)
-        if img is None:
-            raise ValueError(
-                f"The image file is corrupted or in an unsupported format: {path}"
-            )
-
-        # If PNG has alpha channel (BGRA)
-        if img.ndim == 3 and img.shape[2] == 4:
-            bgr = img[:, :, :3]
-            alpha = img[:, :, 3]
-            gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-            gray = gray.astype(np.uint8)
-            # Treat fully transparent pixels as white (minimum thickness)
-            gray[alpha == 0] = 255
-            return gray
-
+    # cv2.imread cannot open paths with non-ASCII characters on Windows.
+    data = np.fromfile(path, dtype=np.uint8)
+    img = cv2.imdecode(data, cv2.IMREAD_UNCHANGED) if data.size else None
+    if img is None and data[4:8].tobytes() == b"ftyp":
+        img = decode_heic(data.tobytes(), path)
+    elif img is not None and not has_alpha(img):
         # IMREAD_UNCHANGED ignores EXIF rotation, so photos without alpha are
         # read again with it applied. Otherwise phone portraits come out sideways.
-        img = cv2.imread(path, cv2.IMREAD_ANYCOLOR | cv2.IMREAD_ANYDEPTH)
-
-        # Regular BGR color image
-        if img.ndim == 3 and img.shape[2] == 3:
-            return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-
-        # Already grayscale
-        if img.ndim == 2:
-            return img
-
-        raise ValueError(f"Unsupported image format for grayscale read: {path}")
-
-    # Fallback: color read (no alpha preservation)
-    img = cv2.imread(path, cv2.IMREAD_COLOR)
+        img = cv2.imdecode(data, cv2.IMREAD_ANYCOLOR | cv2.IMREAD_ANYDEPTH)
     if img is None:
         raise ValueError(
             f"The image file is corrupted or in an unsupported format: {path}"
         )
-    return img
+
+    img = to_8_bit(img)
+    if has_alpha(img):
+        alpha = img[:, :, 3:].astype(np.float32) / 255
+        img = np.rint(img[:, :, :3] * alpha + 255 * (1 - alpha)).astype(np.uint8)
+
+    if is_grayscale:
+        return img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return img if img.ndim == 3 else cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+
+
+def has_alpha(img: np.ndarray) -> bool:
+    return img.ndim == 3 and img.shape[2] == 4
+
+
+def to_8_bit(img: np.ndarray) -> np.ndarray:
+    """Scales 16-bit pixels, or floats from 0 to 1, to 8 bits."""
+    if img.dtype == np.uint8:
+        return img
+    if img.dtype == np.uint16:
+        return np.rint(img / 257).astype(np.uint8)
+    if np.issubdtype(img.dtype, np.floating):
+        return np.rint(np.clip(np.nan_to_num(img), 0, 1) * 255).astype(np.uint8)
+    raise ValueError(f"Unsupported pixel type: {img.dtype}")
+
+
+def decode_heic(data: bytes, path: str) -> np.ndarray:
+    """Decodes an iPhone photo to 8-bit BGR or BGRA. The rotation is already applied."""
+    try:
+        import pi_heif
+    except ImportError as e:
+        raise ValueError(
+            f"HEIC photos need an extra package: {path}. Install it with "
+            'pip install "lumina-tools[heic]", or export the photo as JPG.'
+        ) from e
+
+    try:
+        img = np.asarray(pi_heif.open_heif(data, convert_hdr_to_8bit=True))
+    except Exception as e:
+        raise ValueError(
+            f"The image file is corrupted or in an unsupported format: {path}"
+        ) from e
+    if img.ndim == 2:
+        return img
+    code = cv2.COLOR_RGBA2BGRA if has_alpha(img) else cv2.COLOR_RGB2BGR
+    return cv2.cvtColor(img, code)
+
+
+def write_image(path: str, img: np.ndarray) -> None:
+    """Saves an image in the format of the file extension, PNG by default.
+
+    Unlike cv2.imwrite, this accepts non-ASCII paths on Windows and raises an
+    error if the file cannot be written.
+    """
+    _, encoded = cv2.imencode(os.path.splitext(path)[1] or ".png", img)
+    encoded.tofile(path)
 
 
 def normalize_image(image: np.ndarray) -> np.ndarray:

@@ -16,29 +16,20 @@ class RectShape(ShapeStrategy):
 
 class CircleShape(ShapeStrategy):
     def create_mask(self, height: int, width: int) -> np.ndarray:
-        y, x = np.ogrid[:height, :width]
-        cx, cy = width / 2, height / 2
-        # Normalize coordinates
-        nx = (x - cx) / (width / 2)
-        ny = (y - cy) / (height / 2)
+        ny, nx = np.ogrid[-1 : 1 : height * 1j, -1 : 1 : width * 1j]
         return nx**2 + ny**2 <= 1
 
 
 class HeartShape(ShapeStrategy):
+    # Bounding box of the curve below, so the heart fills the requested size
+    HALF_WIDTH = 1.1390
+    BOTTOM, TOP = -1.0, 1.2361
+
     def create_mask(self, height: int, width: int) -> np.ndarray:
-        y, x = np.ogrid[:height, :width]
-        cx, cy = width / 2, height / 2
-
-        # Scale factor to fit the heart within the [-1, 1] box
-        scale = 1.4
-
-        # Normalize coordinates to [-scale, scale]
-        nx = ((x - cx) / (width / 2)) * scale
-
-        # Fix Orientation: Removed the negative sign based on user feedback.
-        # Original (inverted) had -((y-cy)...) which flipped it.
-        # Now restoring to standard coordinate direction relative to grid.
-        ny = ((y - cy) / (height / 2)) * scale
+        ny, nx = np.ogrid[
+            self.BOTTOM : self.TOP : height * 1j,
+            -self.HALF_WIDTH : self.HALF_WIDTH : width * 1j,
+        ]
 
         # Classic implicit heart equation
         heart = (nx**2 + ny**2 - 1) ** 3 - nx**2 * ny**3

@@ -4,6 +4,22 @@ from stl import Mesh, mesh
 
 from .shapes import ShapeFactory
 
+# Building a mesh takes about 7 times the memory of its STL file. Above this
+# size, the command line and the desktop app ask before they start.
+LARGE_STL_BYTES = 250 * 1024 * 1024
+
+
+def estimate_stl_bytes(
+    width_mm: float, height_mm: float, resolution: float, shape: str = "rect"
+) -> int:
+    """Estimates the STL file size of a lithophane without building it.
+
+    Each grid cell of the relief has two triangles of 50 bytes. The rest of the
+    mesh adds a few percent at most.
+    """
+    filled = ShapeFactory.get_strategy(shape).create_mask(200, 200).mean()
+    return int(width_mm * height_mm * resolution**2 * filled * 100)
+
 
 def add_frame_to_z(
     z, frame_mm, resolution: float = 5, extra_height_mm: float = 0
@@ -75,9 +91,7 @@ def jpg_to_stl(
 
     # Invert threshold for z matrix
     if invert:
-        image = 1 - np.double(image)
-    else:
-        image = np.double(image)
+        image = 1 - image
 
     # Scale z matrix to desired max depth and add base height
     depth_mm = max_thick - min_thick
@@ -143,12 +157,10 @@ def create_solid_lithophane(x, y, z, mask=None) -> mesh.Mesh:
         [grid_points(x, y, z), grid_points(x, y, np.zeros_like(z))]
     )
 
-    # A cell (quad) is valid if all its 4 corners are inside the mask.
     # The padding lets every cell look up its 4 neighbours.
     if mask is None:
         mask = np.ones(z.shape, dtype=bool)
-    valid = np.zeros((rows + 1, cols + 1), dtype=bool)
-    valid[1:-1, 1:-1] = mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:]
+    valid = np.pad(valid_cells(mask), 1)
 
     r, c = np.nonzero(valid[1:-1, 1:-1])
     lt = r * cols + c
@@ -173,6 +185,28 @@ def create_solid_lithophane(x, y, z, mask=None) -> mesh.Mesh:
     faces.append(flat_back_faces(valid) + offset)
 
     return mesh_from_faces(vertices, np.concatenate(faces))
+
+
+def valid_cells(mask: np.ndarray) -> np.ndarray:
+    """Marks the cells (quads) that have all 4 corners inside the mask."""
+    return mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:]
+
+
+def fit_to_size(used: np.ndarray, size_mm: float) -> np.ndarray:
+    """Spaces grid lines so that the cells in use span exactly 0 to size_mm.
+
+    Args:
+        used (np.ndarray): For each cell along one axis, whether the outline covers it.
+        size_mm (float): Outer size along that axis.
+
+    Returns:
+        np.ndarray: Position of each grid line in mm.
+    """
+    cells = np.flatnonzero(used)
+    if not cells.size:
+        raise ValueError("The lithophane is too small for this resolution.")
+    first, last = cells[0], cells[-1] + 1
+    return (np.arange(len(used) + 1) - first) * size_mm / (last - first)
 
 
 def grid_points(x, y, z) -> np.ndarray:
@@ -224,6 +258,8 @@ def image_to_flat_stl(
     frame_height_mm: float = 0.0,
     resolution: int = 5,
     shape: str = "rect",
+    width_mm: float | None = None,
+    height_mm: float | None = None,
 ) -> Mesh:
     """Converts an image to an STL file path.
 
@@ -240,6 +276,8 @@ def image_to_flat_stl(
         frame_height_mm (float): Frame height in mm
         resolution (int): Image resolution in pixels per mm
         shape (str): Image shape
+        width_mm (float | None): Outer width, frame included. Follows from the number of pixels if omitted.
+        height_mm (float | None): Outer height, frame included. Follows from the number of pixels if omitted.
 
     Returns:
         Mesh
@@ -272,13 +310,7 @@ def image_to_flat_stl(
     z_max_allowed = max_th + frame_height_mm + eps
     z = np.clip(z, z_min_allowed, z_max_allowed)
 
-    # 3. Regenerate X, Y grids (since Z shape changed)
-    x1 = np.linspace(0, z.shape[1] / resolution, z.shape[1])
-    y1 = np.linspace(0, z.shape[0] / resolution, z.shape[0])
-    x, y = np.meshgrid(x1, y1)
-    x = np.fliplr(x)
-
-    # 4. Generate Mask and Fix Z-Levels
+    # 3. Generate Mask and Fix Z-Levels
 
     # Calculate dimensions of the inner content (Image + Backplane)
     # The frame padding was added to all sides.
@@ -332,6 +364,17 @@ def image_to_flat_stl(
 
         else:
             mask = full_mask_uint8.astype(bool)
+
+    # 4. Space the X, Y grid so the outline has the requested size. The border
+    # around the image adds pixels, so pixel counts alone come out too large.
+    if width_mm is None:
+        width_mm = w_total / resolution
+    if height_mm is None:
+        height_mm = h_total / resolution
+    cells = valid_cells(mask)
+    x1 = fit_to_size(cells.any(axis=0), width_mm)
+    y1 = fit_to_size(cells.any(axis=1), height_mm)
+    x, y = np.meshgrid(width_mm - x1, y1)
 
     stl = create_solid_lithophane(x, y, z, mask=mask)
     return stl

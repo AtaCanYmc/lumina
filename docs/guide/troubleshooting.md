@@ -29,7 +29,7 @@ You are looking at the relief side of a flat panel. Turn it round, or generate i
 
 ## The slicer struggles with the file
 
-Lower the resolution. `--resolution 3` makes a file about a third of the size, and a 0.4 mm nozzle prints it about as sharply.
+Lower the resolution. `--resolution 3` makes a file about a third of the size, and a 0.4 mm nozzle prints it about as sharply. Lumina warns you before it makes an STL above 250 MB.
 
 ## The model is thicker than `--max-thick`
 
@@ -41,7 +41,17 @@ The frame rises above the image. Use `--frame-height 0` for a level frame, or `-
 
 ## Transparent parts of a PNG come out thin
 
-Fully transparent pixels count as white, the thinnest part. Give the image a darker background if you want them thicker.
+Transparency counts as white, the thinnest part. A half transparent pixel ends up halfway to white. Give the image a darker background if you want these parts thicker.
+
+## A HEIC photo from an iPhone does not open
+
+The Mac app reads HEIC. The Python package needs an extra:
+
+```bash
+pip install "lumina-tools[heic]"
+```
+
+With Homebrew, export the photo as JPG first. On a Mac, Preview does this under **File > Export**.
 
 ## Something else
 

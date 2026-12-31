@@ -59,6 +59,7 @@
 | :--- | :--- |
 | Desktop app on a Mac | Download for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg), macOS 12 or later |
 | Desktop app, command line and library | `pipx install "lumina-tools[gui]"` |
+| The same, with HEIC photos from an iPhone | `pipx install "lumina-tools[gui,heic]"` |
 | Command line and library | `pip install lumina-tools` |
 | Command line, with Homebrew | `brew install AtaCanYmc/tap/lumina` |
 

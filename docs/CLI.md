@@ -86,6 +86,11 @@ lumina flat [OPTIONS] INPUT_PATH
 | `--enhance / --no-enhance` | | `False` | Apply contrast enhancement before meshing. |
 | `--normalize / --no-normalize` | | `False` | Normalize grayscale levels across dynamic range before processing. |
 | `--preview` | `-p` | `False` | Launch 3D WebGL viewport in browser upon completion. |
+| `--yes` | `-y` | `False` | Make files above 250 MB without asking. |
+
+`INPUT_PATH` can be a JPG, PNG, WebP, BMP or TIFF file. HEIC needs `pip install "lumina-tools[heic]"`.
+
+If the STL would be larger than 250 MB, the command shows the expected size and memory use, then asks before it continues. In a script, where nobody can answer, it prints the warning and carries on.
 
 ---
 
@@ -113,7 +118,7 @@ It takes every option of [`lumina flat`](#lumina-flat) except `--shape`, with th
 
 ### `lumina batch`
 
-Turns every JPG and PNG in a folder into a flat lithophane with shared settings. Subfolders are skipped.
+Turns every photo in a folder into a flat lithophane with shared settings. It picks up JPG, PNG, WebP, BMP, TIFF and HEIC files. Subfolders are skipped.
 
 ```bash
 lumina batch [OPTIONS] INPUT_DIR
