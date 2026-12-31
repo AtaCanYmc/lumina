@@ -155,7 +155,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           docker run --rm -v "$PWD:/work" -w /work -e PHOTO fedora:latest bash -c '
-            dnf install -qy xorg-x11-server-Xvfb mesa-libGL mesa-libEGL dejavu-sans-fonts > /dev/null 2>&1
+            dnf install -qy xorg-x11-server-Xvfb mesa-libGL mesa-libEGL dejavu-sans-fonts google-noto-color-emoji-fonts > /dev/null 2>&1
             Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
             sleep 2
             DISPLAY=:99 QT_QPA_PLATFORM=xcb dist/Lumina-linux.AppImage --appimage-extract-and-run \

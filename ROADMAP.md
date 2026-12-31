@@ -7,6 +7,7 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 | Stage | Focus | Status |
 | :--- | :--- | :--- |
 | [Next](#next) | Better looking prints, easier to start | Proposed |
+| [Desktop app](#desktop-app) | A download that opens without a warning on macOS, Windows and Linux | Step 1 done |
 | [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Step 1 done |
 | [Later](#later) | New audiences and kinds of lithophane | To explore |
 | [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
@@ -20,10 +21,19 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 | 3MF export | STL only: 38 MB for the default panel, with no units. A trial with the same mesh came to about 8 MB | `.3mf` files open at the right size in the slicers that have a Lumina preset |
 | Edit the photo in the app | Cropping is always centered, and brightness has to be fixed in another program | The crop can be moved, and brightness and contrast adjusted, with a live preview |
 | Complete desktop app | Batch export and lamp parts are command line only, and settings reset at each start. See [#40](https://github.com/AtaCanYmc/lumina/issues/40) | Everything the command line makes can be made in the app, which remembers the last settings |
-| Windows app | Windows users need Python to run Lumina Studio | An installer runs on a Windows PC without Python |
-| Signed Mac app | macOS blocks the first launch. The build can sign and notarize, but needs an Apple Developer certificate. See [#38](https://github.com/AtaCanYmc/lumina/issues/38) | A release opens without a warning on a Mac that has never run Lumina |
 
-The [contributing guide](docs/CONTRIBUTING.md#signing-the-mac-app) lists what the signed build needs.
+## Desktop App
+
+Lumina Studio is one Python and Qt program, so every system gets the same features. The work left is about how it is installed.
+
+| Step | Scope | Done when |
+| :--- | :--- | :--- |
+| 1. A download for each system (done) | Installer for Windows, AppImage for Linux and disk images for both kinds of Mac, all without Python. Each one makes a lithophane in the real window before it is released | The same release has a tested download for macOS, Windows and Linux |
+| 2. Signed downloads | macOS and Windows warn before the first launch. The Mac build can sign and notarize, but needs an Apple Developer certificate. Windows needs a code signing certificate. See [#38](https://github.com/AtaCanYmc/lumina/issues/38) | A release opens without a warning on a computer that has never run Lumina |
+| 3. App stores and package managers | Winget for Windows, Flathub for Linux and a Homebrew cask for the Mac app | Installing and updating takes one command or click |
+| 4. ARM computers | Windows and Linux downloads are for Intel and AMD processors. ARM Linux works through Python | A Raspberry Pi and an ARM laptop run the download |
+
+The [contributing guide](docs/CONTRIBUTING.md#packaging-the-desktop-app) explains how the packages are built and signed.
 
 ## AI Agents
 
@@ -62,6 +72,8 @@ Larger ideas that need a prototype before they are promised.
 - [x] Batch command for a folder of photos.
 - [x] [Slicer presets](presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura.
 - [x] Mac app for Intel.
+- [x] Windows installer and Linux AppImage of the desktop app.
+- [x] The desktop app opens the photo it is started with, for example from the file manager on Linux.
 - [x] [MCP server](docs/guide/ai-agents.md), so AI agents can make lithophanes.
 - [x] 16-bit photos, soft transparent edges and iPhone HEIC photos give a correct relief.
 - [x] Models measure exactly what was asked for, hearts included.

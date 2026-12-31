@@ -20,7 +20,7 @@
   <a href="https://atacanymc.com.tr/lumina/guide/">Guide</a> |
   <a href="https://atacanymc.com.tr/lumina/CLI/">Command line</a> |
   <a href="https://atacanymc.com.tr/lumina/API/">Python API</a> |
-  <a href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Mac</a>
+  <a href="#install">Download</a>
 </p>
 
 <p align="center">
@@ -59,15 +59,17 @@
 
 | You want | Install |
 | :--- | :--- |
-| Desktop app on a Mac | Download for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg), macOS 12 or later |
+| Desktop app for Mac | [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg), macOS 12 or later |
+| Desktop app for Windows | [Installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe), 64-bit Windows 10 or 11 |
+| Desktop app for Linux | [AppImage](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage), 64-bit Intel or AMD, Ubuntu 22.04 or newer |
 | Desktop app, command line and library | `pipx install "lumina-tools[gui]"` |
 | The same, with HEIC photos from an iPhone | `pipx install "lumina-tools[gui,heic]"` |
 | Command line and library | `pip install lumina-tools` |
 | Command line, with Homebrew | `brew install AtaCanYmc/tap/lumina` |
 
-The Python packages run on macOS, Linux and Windows with Python 3.10 or later.
+The desktop app downloads need no Python. The Python packages run on macOS, Linux and Windows with Python 3.10 or later.
 
-The Mac app is not signed with an Apple Developer certificate, so macOS blocks its first launch. [How to open it](https://atacanymc.com.tr/lumina/guide/troubleshooting/#macos-will-not-open-the-app).
+The apps are not signed yet, so macOS and Windows warn before the first launch. [How to open the app on a Mac](https://atacanymc.com.tr/lumina/guide/troubleshooting/#macos-will-not-open-the-app), [on Windows](https://atacanymc.com.tr/lumina/guide/troubleshooting/#windows-protected-your-pc) or [on Linux](https://atacanymc.com.tr/lumina/guide/troubleshooting/#the-linux-app-does-not-start).
 
 ## Quick Start
 

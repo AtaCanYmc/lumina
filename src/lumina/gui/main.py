@@ -2,17 +2,27 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QColor, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
 from lumina.gui.app import MainWindow
+
+
+def dark_palette() -> QPalette:
+    """Colors for what the stylesheet leaves to Qt, such as arrows and scroll bars."""
+    palette = QPalette(QColor("#21262d"), QColor("#0d1117"))
+    palette.setColor(QPalette.Base, QColor("#161b22"))
+    palette.setColor(QPalette.Highlight, QColor("#1f6feb"))
+    return palette
 
 
 def create_app() -> QApplication:
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("Lumina Studio")
     app.setDesktopFileName("lumina")
-    if sys.platform != "darwin":  # macOS uses the icon of the app bundle
+    if sys.platform != "darwin":  # macOS has its own style and app bundle icon
+        app.setStyle("Fusion")
+        app.setPalette(dark_palette())
         app.setWindowIcon(QIcon(str(Path(__file__).with_name("icon.png"))))
     return app
 

@@ -92,7 +92,7 @@ lumina/
 │   ├── MCP.md
 │   ├── CONTRIBUTING.md
 │   └── index.html             # Website, with app.js, styles.css and assets/
-├── packaging/                 # Mac app and Homebrew packaging
+├── packaging/                 # Desktop app for macOS, Windows and Linux, and Homebrew
 ├── mkdocs.yml                 # Documentation site configuration
 ├── presets/                   # Slicer profiles
 ├── src/lumina/
@@ -123,9 +123,29 @@ lumina/
 └── SECURITY.md                # Vulnerability disclosure policy
 ```
 
-## Signing the Mac App
+## Packaging the Desktop App
 
-The `desktop-app.yml` workflow builds one DMG for Apple Silicon and one for Intel. Without the secrets below, both are unsigned and macOS blocks their first launch.
+`packaging/Lumina.spec` builds the app with PyInstaller on every system, and a script turns it into a download. Each script has to run on its own system:
+
+| System | Command | Result in `dist/` |
+| :--- | :--- | :--- |
+| macOS | `make macos-app` | `Lumina-macos.dmg`, or `Lumina-macos-intel.dmg` on an Intel Mac |
+| Windows | `packaging\windows\build_installer.ps1`, needs [Inno Setup](https://jrsoftware.org/isinfo.php) | `Lumina-windows-setup.exe` |
+| Linux | `make linux-app` | `Lumina-linux.AppImage` |
+
+Install what they need with `pip install ".[gui,heic]" pyinstaller`.
+
+A package can miss a library that is there when Lumina runs from source. The packaged app can check itself: it makes a lithophane and a Spiral Betty in the real window, and writes screenshots and `result.txt` to a folder.
+
+```bash
+dist/Lumina-linux.AppImage --self-test photo.jpg self-test
+```
+
+The `desktop-app.yml` workflow builds all four downloads and runs this check on each. On `main` it then attaches them to the latest release.
+
+### Signing the Mac App
+
+Without the secrets below, both Mac downloads are unsigned and macOS blocks their first launch.
 
 | Repository secret | Value |
 | :--- | :--- |

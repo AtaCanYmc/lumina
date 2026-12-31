@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint format clean build _ensure_pip macos-app macos-dmg
+.PHONY: help install dev test lint format clean build _ensure_pip macos-app macos-dmg linux-app
 
 PYTHON ?= $(shell which python3 2>/dev/null || which python 2>/dev/null || echo python3)
 PIP ?= $(PYTHON) -m pip
@@ -14,6 +14,8 @@ help:
 	@echo "  format     Auto-format codebase (isort, black, ruff)"
 	@echo "  clean      Remove build artifacts, caches, and bytecode"
 	@echo "  build      Build source distribution and wheel"
+	@echo "  macos-app  Build the desktop app for macOS (on a Mac)"
+	@echo "  linux-app  Build the desktop app for Linux (on Linux)"
 
 _ensure_pip:
 	@$(PYTHON) -m pip --version >/dev/null 2>&1 || $(PYTHON) -m ensurepip --upgrade >/dev/null 2>&1 || true
@@ -52,3 +54,6 @@ macos-app:
 	@PYTHON="$(PYTHON)" bash packaging/macos/build_dmg.sh
 
 macos-dmg: macos-app
+
+linux-app:
+	@PYTHON="$(PYTHON)" bash packaging/linux/build_appimage.sh
