@@ -312,6 +312,7 @@
     let lightColor = new THREE.Color(1.0, 0.85, 0.65); // Warm white default
     let minZ = 0, maxZ = 3;
     let isCurved = false;
+    let thicknessMap = null;
 
     const embeddedBase64 = "__STL_B64__";
 
@@ -324,8 +325,9 @@
         uLightPos: { value: new THREE.Vector3(0, 0, -40) },
         uIntensity: { value: 1.5 },
         uContrast: { value: 1.8 },
-        uMinZ: { value: 0.0 },
-        uMaxZ: { value: 3.0 },
+        uMaxThickness: { value: 3.0 },
+        uThicknessMap: { value: null }, // Flat panels only, see renderThicknessMap
+        uPanelSize: { value: new THREE.Vector2(1, 1) },
         uInnerRadius: { value: 0.0 }, // 0 for flat panels
         uAxis: { value: new THREE.Vector2(0, 0) },
         uBaseColor: { value: new THREE.Color(0.95, 0.94, 0.91) } // White resin/PLA tone
@@ -333,13 +335,14 @@
       vertexShader: `
         uniform float uInnerRadius;
         uniform vec2 uAxis;
+        uniform vec2 uPanelSize;
         varying vec3 vWorldPosition;
-        varying vec3 vNormal;
-        varying float vLocalZ;
+        varying vec2 vPanelUv;
+        varying float vWallThickness;
 
         void main() {
-          vNormal = normalize(normalMatrix * normal);
-          vLocalZ = uInnerRadius > 0.0 ? length(position.xy - uAxis) - uInnerRadius : position.z;
+          vPanelUv = position.xy / uPanelSize + 0.5;
+          vWallThickness = length(position.xy - uAxis) - uInnerRadius;
           vec4 worldPos = modelMatrix * vec4(position, 1.0);
           vWorldPosition = worldPos.xyz;
           gl_Position = projectionMatrix * viewMatrix * worldPos;
@@ -350,34 +353,37 @@
         uniform vec3 uLightPos;
         uniform float uIntensity;
         uniform float uContrast;
-        uniform float uMinZ;
-        uniform float uMaxZ;
+        uniform float uMaxThickness;
+        uniform sampler2D uThicknessMap;
         uniform float uInnerRadius;
         uniform vec3 uBaseColor;
 
         varying vec3 vWorldPosition;
-        varying vec3 vNormal;
-        varying float vLocalZ;
+        varying vec2 vPanelUv;
+        varying float vWallThickness;
 
         void main() {
-          // Thickness calculation: normalize local relief depth
-          float rangeZ = max(0.001, uMaxZ - uMinZ);
-          float normThick = clamp((vLocalZ - uMinZ) / rangeZ, 0.0, 1.0);
+          bool curved = uInnerRadius > 0.0;
+
+          // Material the light crosses here, as a share of the thickest part.
+          // Both sides of a flat panel read it from the same map.
+          float normThick = curved
+            ? clamp(vWallThickness / max(0.001, uMaxThickness), 0.0, 1.0)
+            : texture2D(uThicknessMap, vPanelUv).r;
 
           // Beer-Lambert physical absorption: thinner areas glow brighter
           float transmission = exp(-normThick * uContrast * 2.5);
 
-          // Backlight directional falloff
-          vec3 lightDir = normalize(uLightPos - vWorldPosition);
+          // Backlight distance falloff
           float dist = length(uLightPos - vWorldPosition);
           float attenuation = 1.0 / (1.0 + 0.0005 * dist * dist);
 
-          // Face illuminated from behind: dot product with surface normal
-          // A lamp inside a curved shade lights every part of the wall head-on
-          float backFacing = uInnerRadius > 0.0 ? 1.0 : max(0.2, dot(-vNormal, lightDir));
+          // A flat panel stands further from its lamp than the wall of a curved
+          // shade, so it needs a stronger lamp to look equally bright
+          float lampPower = curved ? 1.0 : 2.0;
 
           // Combine transmitted light with gentle front ambient reflection
-          vec3 backlitCol = uLightColor * transmission * uIntensity * attenuation * backFacing;
+          vec3 backlitCol = uLightColor * transmission * uIntensity * attenuation * lampPower;
           vec3 ambientReflection = uBaseColor * 0.15;
 
           vec3 finalColor = backlitCol + ambientReflection;
@@ -385,6 +391,58 @@
         }
       `
     };
+
+    // The flat back of a panel has no relief of its own, so the shader looks up
+    // the thickness in a picture of the relief, taken straight from above.
+    function renderThicknessMap(geometry, bbox) {
+      const size = bbox.getSize(new THREE.Vector3());
+      const scale = Math.min(2048, renderer.capabilities.maxTextureSize) / Math.max(size.x, size.y, 0.001);
+      const target = new THREE.WebGLRenderTarget(
+        Math.max(1, Math.round(size.x * scale)),
+        Math.max(1, Math.round(size.y * scale)),
+        { type: THREE.HalfFloatType }
+      );
+      const material = new THREE.ShaderMaterial({
+        uniforms: { uMinZ: { value: bbox.min.z }, uRange: { value: Math.max(0.001, size.z) } },
+        vertexShader: `
+          uniform float uMinZ;
+          uniform float uRange;
+          varying float vThickness;
+          void main() {
+            vThickness = (position.z - uMinZ) / uRange;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying float vThickness;
+          void main() {
+            gl_FragColor = vec4(vec3(vThickness), 1.0);
+          }
+        `,
+        side: THREE.DoubleSide
+      });
+      const mapScene = new THREE.Scene();
+      mapScene.background = new THREE.Color(1, 1, 1); // Opaque outside the outline
+      mapScene.add(new THREE.Mesh(geometry, material));
+      const mapCamera = new THREE.OrthographicCamera(
+        bbox.min.x, bbox.max.x, bbox.max.y, bbox.min.y, 0.5, size.z + 2
+      );
+      mapCamera.position.z = bbox.max.z + 1;
+
+      renderer.setRenderTarget(target);
+      renderer.render(mapScene, mapCamera);
+      renderer.setRenderTarget(null);
+      material.dispose();
+      return target;
+    }
+
+    // A flat panel is lit from the side facing away from the viewer, like a real
+    // one held up to a lamp. A curved shade has the lamp on its axis.
+    function placeBacklight() {
+      if (isCurved) return;
+      const distance = parseFloat(document.getElementById('slider-distance').value);
+      backlight.position.set(0, 0, camera.position.z >= 0 ? minZ - distance : maxZ + distance);
+    }
 
     function init() {
       // Scene setup
@@ -474,10 +532,12 @@
       maxZ = isCurved ? maxThickness : bbox.max.z;
       LithophaneShader.uniforms.uInnerRadius.value = innerRadius;
       LithophaneShader.uniforms.uAxis.value.set(-center.x, -center.y);
+      LithophaneShader.uniforms.uMaxThickness.value = maxZ - minZ;
+      LithophaneShader.uniforms.uPanelSize.value.set(bbox.max.x - bbox.min.x, bbox.max.y - bbox.min.y);
 
-      // Update shader relief bounds
-      LithophaneShader.uniforms.uMinZ.value = minZ;
-      LithophaneShader.uniforms.uMaxZ.value = maxZ;
+      if (thicknessMap) thicknessMap.dispose();
+      thicknessMap = isCurved ? null : renderThicknessMap(geometry, bbox);
+      LithophaneShader.uniforms.uThicknessMap.value = thicknessMap ? thicknessMap.texture : null;
 
       if (currentMesh) {
         scene.remove(currentMesh);
@@ -496,13 +556,10 @@
       camera.lookAt(0, 0, 0);
       controls.target.set(0, 0, 0);
 
-      // Backlight placement behind model
       if (isCurved) {
         backlight.position.set(-center.x, 0, center.y);
-      } else {
-        const distance = parseFloat(document.getElementById('slider-distance').value);
-        backlight.position.set(0, 0, minZ - distance);
       }
+      placeBacklight();
       LithophaneShader.uniforms.uLightPos.value = backlight.position;
 
       setMode(currentMode);
@@ -564,7 +621,7 @@
       const facets = geometry.attributes.position.count / 3;
 
       document.getElementById('stat-dims').textContent = `${w} × ${h} × ${d} mm`;
-      document.getElementById('stat-thick').textContent = `${minZ.toFixed(2)} .. ${maxZ.toFixed(2)} mm`;
+      document.getElementById('stat-thick').textContent = `0.00 .. ${(maxZ - minZ).toFixed(2)} mm`;
       document.getElementById('stat-facets').textContent = facets.toLocaleString() + ' facets';
 
       if (initialStats && initialStats.weight_grams) {
@@ -618,8 +675,7 @@
       const distSlider = document.getElementById('slider-distance');
       distSlider.oninput = (e) => {
         const v = parseFloat(e.target.value);
-        backlight.position.z = minZ - v;
-        LithophaneShader.uniforms.uLightPos.value.z = minZ - v;
+        placeBacklight();
         document.getElementById('val-distance').textContent = `${v} mm`;
       };
 
@@ -695,6 +751,7 @@
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
+      placeBacklight();
       renderer.render(scene, camera);
     }
 
