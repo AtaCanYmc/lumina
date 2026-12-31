@@ -144,6 +144,18 @@ dist/Lumina-linux.AppImage --self-test photo.jpg self-test
 
 The `desktop-app.yml` workflow builds all four downloads and runs this check on each. On `main` it then attaches them to the latest release.
 
+### Extension for Claude Desktop
+
+`packaging/claude/build_extension.py` builds `dist/Lumina.mcpb`, which adds the MCP server to Claude Desktop. It holds the Lumina wheel, a lock file and a manifest whose tool list comes from the server. Claude Desktop installs the rest with [uv](https://docs.astral.sh/uv/). `check_extension.py` installs the file the same way and makes a model:
+
+```bash
+pip install ".[mcp]" uv
+python packaging/claude/build_extension.py
+python packaging/claude/check_extension.py
+```
+
+The same workflow runs both on macOS, Windows and Linux, and attaches the file to the release with the apps.
+
 ### Signing the Mac App
 
 Without the secrets below, both Mac downloads are unsigned and macOS blocks their first launch.

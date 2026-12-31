@@ -17,6 +17,7 @@ on:
     paths:
       - "packaging/**"
       - "src/lumina/gui/**"
+      - "src/lumina/mcp_server.py"
       - "assets/icons/**"
       - "pyproject.toml"
       - ".github/workflows/desktop-app.yml"
@@ -182,10 +183,53 @@ jobs:
             dist/*.AppImage
           if-no-files-found: error
 
+  extension:
+    name: Claude Desktop extension (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Build the extension
+        run: |
+          pip install ".[mcp]" uv
+          python packaging/claude/build_extension.py
+
+      - name: Install it like Claude Desktop and make a model
+        run: python packaging/claude/check_extension.py
+
+      # The same file works on every system, so one is enough.
+      - name: Validate the manifest
+        if: runner.os == 'Linux'
+        run: |
+          unzip -q dist/Lumina.mcpb -d extension
+          npx --yes @anthropic-ai/mcpb@2.1.2 validate extension/manifest.json
+
+      - name: Upload the extension
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Lumina-extension
+          path: dist/Lumina.mcpb
+          if-no-files-found: error
+
   release:
     name: Attach to the latest release
     if: github.event_name != 'pull_request'
-    needs: build
+    needs: [build, extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -202,5 +246,5 @@ jobs:
       - name: Attach the apps
         run: |
           TAG="${RELEASE_TAG:-$(gh release view --json tagName --jq .tagName)}"
-          find apps -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' \) -print0 |
+          find apps -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.mcpb' \) -print0 |
             xargs -0 gh release upload "$TAG" --clobber
