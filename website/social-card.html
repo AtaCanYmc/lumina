@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Source of docs/assets/social-card.jpg. Render at 1280 x 640. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Lumina social card</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1280px; height: 640px; overflow: hidden; position: relative;
+    background: radial-gradient(circle 520px at 1010px 330px, #6b533f, rgb(27 35 48 / 0) 100%), #1b2330;
+    color: #f3f5f7; font-family: Optima, Candara, "Noto Sans", sans-serif;
+  }
+  .words { position: absolute; left: 80px; top: 50%; width: 500px; translate: 0 -50%; }
+  h1 { font-size: 136px; font-weight: 500; line-height: 1; letter-spacing: -0.015em; }
+  p { margin-top: 28px; font-size: 42px; line-height: 1.25; color: #d5dce3; }
+  img { position: absolute; }
+  .off { left: 640px; top: 150px; height: 380px; }
+  .on { left: 860px; top: 50px; height: 540px; }
+</style>
+<div class="words">
+  <h1>Lumina</h1>
+  <p>Turn a photo into a <span style="white-space:nowrap">3D-printable</span> lithophane</p>
+</div>
+<img class="off" src="../docs/assets/panel-off.webp" alt="">
+<img class="on" src="curved-panel.webp" alt="">
+</html>

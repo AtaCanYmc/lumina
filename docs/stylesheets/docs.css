@@ -1,0 +1,48 @@
+/* Documentation theme. Colors and type match the landing page in styles.css. */
+
+:root {
+  --md-text-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --md-code-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --md-primary-fg-color: #1b2330;
+  --md-primary-fg-color--light: #263041;
+  --md-primary-fg-color--dark: #141b26;
+  --md-primary-bg-color: #f3f5f7;
+  --md-primary-bg-color--light: #b3bdc9;
+  --md-accent-bg-color: #1b2330;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-fg-color: #1b2330;
+  --md-default-fg-color--light: #4b5768;
+  --md-typeset-a-color: #1f5080;
+  --md-accent-fg-color: #1f5080;
+  --md-code-bg-color: #eef1f3;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #1b2330;
+  --md-default-fg-color: #e9edf0;
+  --md-default-fg-color--light: #b3bdc9;
+  --md-typeset-a-color: #a9cdf0;
+  --md-accent-fg-color: #ffc987;
+  --md-code-bg-color: #263041;
+  --md-code-fg-color: #e9edf0;
+  --md-footer-bg-color: #141b26;
+  --md-footer-bg-color--dark: #141b26;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-header__title {
+  font-family: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.md-typeset h1 { color: inherit; }
+.md-typeset a:not(.headerlink):not(.md-button) { text-decoration: underline; text-underline-offset: 0.2em; }
+.md-typeset img { max-height: 30rem; border-radius: 4px; }
+
+:focus-visible { outline: 3px solid var(--md-accent-fg-color); outline-offset: 2px; }
+.md-header :focus-visible { outline-color: #ffc987; }

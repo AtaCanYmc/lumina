@@ -120,7 +120,7 @@ class LithophaneTab(QWidget):
         left_layout.addWidget(dim_group)
 
         # 3. Thickness & Frame Group
-        thick_group = QGroupBox("Relief & Frame (mm)")
+        thick_group = QGroupBox("Relief && Frame (mm)")
         thick_layout = QGridLayout(thick_group)
         thick_layout.setSpacing(8)
 
@@ -163,7 +163,7 @@ class LithophaneTab(QWidget):
         self.spin_frame_w.valueChanged.connect(self.on_size_changed)
 
         # 4. Shape & Resolution
-        shape_group = QGroupBox("Geometry & Resolution")
+        shape_group = QGroupBox("Geometry && Resolution")
         shape_layout = QGridLayout(shape_group)
         shape_layout.setSpacing(8)
 
@@ -263,7 +263,7 @@ class LithophaneTab(QWidget):
         right_layout.setSpacing(12)
 
         # 2D Shape Boundary Preview
-        preview_group = QGroupBox("Shape Mask & Input Preview")
+        preview_group = QGroupBox("Shape Mask && Input Preview")
         preview_layout = QVBoxLayout(preview_group)
         self.label_preview = QLabel("Select an image to see boundary preview")
         self.label_preview.setAlignment(Qt.AlignCenter)

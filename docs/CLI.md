@@ -1,7 +1,5 @@
 # CLI Reference
 
-[README](../README.md) | [Website](https://atacanymc.com.tr/lumina/) | [Python API](API.md)
-
 | Command | Purpose |
 | :--- | :--- |
 | [`lumina flat`](#lumina-flat) | Turn an image into a lithophane STL |
@@ -13,22 +11,6 @@
 | [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
 | [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
 | [`lumina gui`](#lumina-gui) | Open the desktop app |
-
-## Table of Contents
-
-- [Invocation](#invocation)
-- [Interactive Wizard](#interactive-wizard)
-- [Commands](#commands)
-  - [`lumina flat`](#lumina-flat)
-  - [`lumina curved`](#lumina-curved)
-  - [`lumina batch`](#lumina-batch)
-  - [`lumina base`](#lumina-base)
-  - [`lumina mount`](#lumina-mount)
-  - [`lumina spiral`](#lumina-spiral)
-  - [`lumina view`](#lumina-view)
-  - [`lumina gui`](#lumina-gui)
-  - [`lumina interactive`](#interactive-wizard)
-- [Examples](#examples)
 
 ## Invocation
 

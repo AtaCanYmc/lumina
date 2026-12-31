@@ -32,7 +32,10 @@ dependencies = [
 gui = ["PySide6>=6.5.0"]
 
 [project.urls]
-"Homepage" = "https://github.com/AtaCanYmc/lumina"
+"Homepage" = "https://atacanymc.com.tr/lumina/"
+"Documentation" = "https://atacanymc.com.tr/lumina/guide/"
+"Source" = "https://github.com/AtaCanYmc/lumina"
+"Changelog" = "https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md"
 "Bug Tracker" = "https://github.com/AtaCanYmc/lumina/issues"
 
 [project.scripts]

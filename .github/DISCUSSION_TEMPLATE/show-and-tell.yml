@@ -1,0 +1,17 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Discussions are public. Only post photos that the people in them are happy to share.
+  - type: textarea
+    id: print
+    attributes:
+      label: What you made
+      description: A picture with the lamp on and one with it off show it best.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: How you made it
+      description: The Lumina command or settings, printer, layer height and filament, so others can repeat it.

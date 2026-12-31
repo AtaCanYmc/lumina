@@ -1,61 +1,70 @@
-<p align="center">
-  <img src="assets/images/readme/logo.svg" alt="Lumina logo" width="96" height="96">
-</p>
+<h1 align="center">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/assets/images/readme/logo.svg" alt="" width="72" height="72"><br>
+  Lumina
+</h1>
 
-<h1 align="center">Lumina</h1>
-
 <p align="center">
-  <strong>Turn a photo into a 3D-printable lithophane: a thin relief that shows the picture when lit from behind.</strong>
+  <strong>Turn a photo into a 3D-printable lithophane: a thin relief that shows the picture when lit from behind.</strong><br>
+  Desktop app, command line and Python library. Your photos stay on your computer.
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/lumina-tools/"><img src="https://img.shields.io/pypi/v/lumina-tools.svg" alt="PyPI version"></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="Python 3.10 or later"></a>
-  <a href="https://github.com/AtaCanYmc/lumina/actions/workflows/ci.yml"><img src="https://github.com/AtaCanYmc/lumina/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="https://pypi.org/project/lumina-tools/"><img src="https://img.shields.io/pypi/pyversions/lumina-tools.svg" alt="Supported Python versions"></a>
+  <a href="https://github.com/AtaCanYmc/lumina/actions/workflows/ci.yml"><img src="https://github.com/AtaCanYmc/lumina/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/AtaCanYmc/lumina/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
 <p align="center">
   <a href="https://atacanymc.com.tr/lumina/">Website</a> |
-  <a href="#installation">Install</a> |
-  <a href="docs/CLI.md">CLI reference</a> |
-  <a href="docs/API.md">Python API</a> |
-  <a href="ROADMAP.md">Roadmap</a>
+  <a href="https://atacanymc.com.tr/lumina/guide/">Guide</a> |
+  <a href="https://atacanymc.com.tr/lumina/CLI/">Command line</a> |
+  <a href="https://atacanymc.com.tr/lumina/API/">Python API</a> |
+  <a href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Mac</a>
 </p>
 
 <p align="center">
-  <img src="assets/images/readme/banner.jpg" alt="One lithophane shown twice: pale relief with the lamp off, a warm photograph with the lamp on" width="800">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/assets/images/readme/banner.jpg" alt="One lithophane shown twice: pale relief with the lamp off, a warm photograph with the lamp on" width="800">
 </p>
 
-<p align="center"><sub>One Lumina mesh, lamp off and lamp on. Simulated from the generated geometry.</sub></p>
+<p align="center"><sub>One Lumina mesh, lamp off and lamp on. Lithophane images are simulated from generated geometry.</sub></p>
 
-## Table of Contents
+<details>
+<summary>Table of contents</summary>
 
-- [Installation](#installation)
+- [Highlights](#highlights)
+- [Install](#install)
 - [Quick Start](#quick-start)
-- [What It Makes](#what-it-makes)
-- [Python API](#python-api)
+- [Shapes and Parts](#shapes-and-parts)
+- [Python Library](#python-library)
 - [Lumina Studio](#lumina-studio)
-- [3D Viewer](#3d-viewer)
 - [Printing](#printing)
 - [How It Works](#how-it-works)
-- [Technical FAQ](#technical-faq)
-- [Development](#development)
-- [Documentation](#documentation)
+- [Help and Contributing](#help-and-contributing)
 - [License](#license)
 
-## Installation
+</details>
 
-| Method | Command | Includes |
-| :--- | :--- | :--- |
-| Mac app | Download the DMG for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) | Desktop app. macOS 12 or later |
-| pipx | `pipx install "lumina-tools[gui]"` | Desktop app, CLI and library |
-| pip | `pip install lumina-tools` | CLI and library |
-| Homebrew | `brew install AtaCanYmc/tap/lumina` | CLI |
+## Highlights
 
-The Python packages need Python 3.10 or later and run on macOS, Linux and Windows.
+- **Ready to slice.** Every model is a closed mesh with a frame, sized in millimeters.
+- **More than rectangles.** Circles, hearts, curved panels, cylinder lampshades and Spiral Betty drawings.
+- **Parts for a lamp.** A base for an LED tea light and a clip for a nightlight, both with adjustable tolerance.
+- **See it lit before you print.** The 3D viewer simulates a lamp behind the mesh, in one HTML file that works offline.
+- **Made to automate.** Convert a folder with one command, or call the Python API.
 
-The Mac app is not signed with an Apple Developer certificate, so macOS blocks the first launch. Try to open it once, then choose **Open Anyway** under System Settings, Privacy & Security.
+## Install
+
+| You want | Install |
+| :--- | :--- |
+| Desktop app on a Mac | Download for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg), macOS 12 or later |
+| Desktop app, command line and library | `pipx install "lumina-tools[gui]"` |
+| Command line and library | `pip install lumina-tools` |
+| Command line, with Homebrew | `brew install AtaCanYmc/tap/lumina` |
+
+The Python packages run on macOS, Linux and Windows with Python 3.10 or later.
+
+The Mac app is not signed with an Apple Developer certificate, so macOS blocks its first launch. [How to open it](https://atacanymc.com.tr/lumina/guide/troubleshooting/#macos-will-not-open-the-app).
 
 ## Quick Start
 
@@ -63,119 +72,74 @@ The Mac app is not signed with an Apple Developer certificate, so macOS blocks t
 lumina flat photo.jpg --preview
 ```
 
-This writes `photo.stl`, at most 100 x 150 mm, and opens it in the 3D viewer. Prefer prompts to flags? Run `lumina interactive`.
+This writes `photo.stl` and opens it in the 3D viewer, lit from behind. The model fits within 100 x 150 mm and keeps the photo's proportions.
 
-Set `--width` or `--height` and the other follows the photo's proportions. With both set, the photo is stretched to fit. Add `--crop` to trim it around the center instead.
+Prefer prompts to flags? Run `lumina interactive`. Prefer a window? Install the `gui` extra and run `lumina gui`.
 
-## What It Makes
+## Shapes and Parts
 
 <p align="center">
-  <img src="assets/images/readme/shapes.jpg" alt="Lit lithophanes: a circle, a heart, and one made from a Spiral Betty drawing" width="800">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/assets/images/readme/shapes.jpg" alt="Five lit lithophanes: a circle, a heart, a Spiral Betty drawing, a curved panel and a cylinder lampshade" width="800">
 </p>
 
-| Output | Command | File |
-| :--- | :--- | :--- |
-| Rectangle | `lumina flat photo.jpg` | `.stl` |
-| Circle | `lumina flat photo.jpg --shape circle -w 100 -h 100 --crop` | `.stl` |
-| Heart | `lumina flat photo.jpg --shape heart -w 100 -h 100 --crop` | `.stl` |
-| Curved panel | `lumina curved photo.jpg -w 100` | `.stl` |
-| Cylinder lampshade | `lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop` | `.stl` |
-| Folder of photos | `lumina batch photos/ -o stl/` | `.stl` |
-| Tea-light base | `lumina base --diameter 80` | `.stl` |
-| Nightlight clip | `lumina mount --socket-diameter 30` | `.stl` |
-| Spiral Betty drawing | `lumina spiral photo.jpg --lines 45` | `.png` |
-| 3D viewer page | `lumina view photo.stl -o viewer.html` | `.html` |
+| Result | Command |
+| :--- | :--- |
+| Rectangle | `lumina flat photo.jpg` |
+| Circle | `lumina flat photo.jpg --shape circle -w 100 -h 100 --crop` |
+| Heart | `lumina flat photo.jpg --shape heart -w 100 -h 100 --crop` |
+| Curved panel | `lumina curved photo.jpg -w 100` |
+| Cylinder lampshade | `lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop` |
+| Tea-light base | `lumina base --diameter 80` |
+| Nightlight clip | `lumina mount --socket-diameter 30` |
+| Spiral Betty drawing (PNG) | `lumina spiral photo.jpg --lines 45` |
+| Every photo in a folder | `lumina batch photos/ -o stl/` |
 
-A Spiral Betty drawing is one continuous spiral that thickens in the shadows. Feed its PNG back into `lumina flat` to print it as a lithophane.
+`-w` is width and `-h` is height, in millimeters. For help, use `--help`. The [command reference](https://atacanymc.com.tr/lumina/CLI/) lists every option.
 
-Curved panels stand on their own. A cylinder has no gap where the photo's edges meet, and slides over a tea-light base made with the same `--diameter`. Measure your nightlight's lamp holder before printing the clip, and raise `--tolerance` if a part fits too tightly. Use LED lights only: a flame or a hot bulb melts PLA.
+**Use LED lights only.** A flame or a hot bulb melts PLA. The base and clip have not been test printed yet, so print one and check the fit first. The [lamp guide](https://atacanymc.com.tr/lumina/guide/lamps/) covers measuring and tolerance.
 
-In the lithophane commands, `-h` means height. Use `--help` for help. The [CLI reference](docs/CLI.md) lists every option.
-
-## Python API
+## Python Library
 
 ```python
 from lumina import flat_lithophane, get_mesh_stats
 
-mesh = flat_lithophane(
-    "photo.jpg",
-    shape="heart",
-    width_mm=100,
-    height_mm=100,
-    crop=True,
-    max_thickness=3.0,
-    min_thickness=0.5,
-)
+mesh = flat_lithophane("photo.jpg", shape="heart", width_mm=100, height_mm=100, crop=True)
 mesh.save("heart.stl")
+
 print(get_mesh_stats(mesh)["weight_grams"])
 ```
 
-Chain a spiral drawing into a lithophane:
-
-```python
-import cv2
-from lumina import flat_lithophane, generate_spiral_betty_png
-
-spiral = generate_spiral_betty_png("portrait.jpg", radius_mm=50, lines=45)
-cv2.imwrite("spiral.png", spiral)
-
-mesh = flat_lithophane("spiral.png", shape="circle", width_mm=100, height_mm=100)
-mesh.save("spiral.stl")
-```
-
-See the [API reference](docs/API.md) for every public function.
+`flat_lithophane`, `curved_lithophane`, `tealight_base` and `nightlight_mount` return a [numpy-stl](https://pypi.org/project/numpy-stl/) mesh. The [API reference](https://atacanymc.com.tr/lumina/API/) documents every public function.
 
 ## Lumina Studio
 
-The desktop app has drag-and-drop import, flat and curved shapes, a live preview, mesh statistics and a second tab for Spiral Betty drawings. Open the Mac app, or run `lumina gui` after installing the `gui` extra.
+The desktop app shows the crop before you generate, then reports the model's size, triangle count and estimated PLA weight. A second tab makes Spiral Betty drawings and sends them to the lithophane tab.
 
 <p align="center">
-  <img src="docs/assets/desktop.webp" alt="Lumina Studio with size, thickness, frame and shape controls beside a photo preview" width="800">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/desktop.webp" alt="Lumina Studio with size, thickness, frame and shape controls beside a photo preview and mesh statistics" width="800">
 </p>
 
-## 3D Viewer
-
-`lumina view model.stl` opens any STL in the browser and simulates a lamp behind it. You can change the light's color temperature, intensity and distance, or switch to solid and wireframe views.
-
-The mesh and Three.js are embedded in the HTML file. A saved page opens without an internet connection, and nothing is uploaded.
-
-<p align="center">
-  <img src="docs/assets/viewport.webp" alt="A backlit lithophane in the viewer with light and camera controls" width="800">
-</p>
+Open any STL in the 3D viewer from the app, or with `lumina view model.stl`. You can change the lamp's color temperature, brightness and distance.
 
 ## Printing
 
 | Setting | Start with |
 | :--- | :--- |
-| Orientation | Vertical, aligned with the Y axis |
+| Orientation | Upright, aligned with the Y axis |
 | Infill | 100%, so no infill pattern shows when lit |
 | Layer height | 0.12 mm or finer |
 | Filament | White or natural PLA |
 
-The [slicer presets](presets/README.md) set the infill and layer height in Bambu Studio, PrusaSlicer and Cura.
-
-A flat panel reads the right way round from its flat side. Add `--mirror` if you want the relief facing the viewer. Curved shapes have the relief on the outside and read correctly from there.
+[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, PrusaSlicer and Cura set the infill and layer height. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    A["Photo"] --> B["Grayscale, optional contrast"]
-    B --> C["Resize to mm x px/mm"]
-    C --> D["Dark = thick, bright = thin"]
-    D --> E["Add frame, cut or curve the shape"]
-    E --> F["Closed STL mesh"]
-    B --> G["Spiral Betty drawing (PNG)"]
-    G -.-> A
-```
+1. The photo becomes grayscale and is resized to the model's size in millimeters times the resolution.
+2. Brightness becomes thickness: white is 0.5 mm and lets light through, black is 3 mm and blocks most of it.
+3. Lumina adds the frame, then cuts the outline or bends the panel around a cylinder.
+4. A flat or smooth back and side walls close the mesh, so a slicer sees a solid.
 
-Brightness maps linearly to thickness, from `min_thickness` for white to `max_thickness` for black. Each grid cell gets two triangles on the relief side. The smooth side needs only a few long triangles, and walls close the mesh along the outline.
-
-## Technical FAQ
-
-### Which resolution should I use?
-
-Resolution is in pixels per millimeter, and mesh size grows with its square. These are results for a 100 x 150 mm rectangle:
+File size grows with the square of the resolution. For a 100 x 150 mm panel:
 
 | Resolution | Triangles | STL size |
 | ---: | ---: | ---: |
@@ -183,21 +147,14 @@ Resolution is in pixels per millimeter, and mesh size grows with its square. The
 | 3 px/mm | 276,012 | 14 MB |
 | 5 px/mm (default) | 760,012 | 38 MB |
 
-Lower the resolution if your slicer struggles with the file.
+## Help and Contributing
 
-### Why is the model thicker than `--max-thick`?
+- **Something wrong?** Check [Troubleshooting](https://atacanymc.com.tr/lumina/guide/troubleshooting/), then [open an issue](https://github.com/AtaCanYmc/lumina/issues/new/choose).
+- **Have a question or a print to show?** Post it in [Discussions](https://github.com/AtaCanYmc/lumina/discussions).
+- **Want to contribute?** Start with the [contributing guide](https://github.com/AtaCanYmc/lumina/blob/main/docs/CONTRIBUTING.md). The [roadmap](https://github.com/AtaCanYmc/lumina/blob/main/ROADMAP.md) shows what is planned, and the [changelog](https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md) what has shipped.
+- **Found a vulnerability?** Report it privately, as the [security policy](https://github.com/AtaCanYmc/lumina/blob/main/SECURITY.md) describes.
 
-`--frame-height` is added on top of the thickest part of the image. With the defaults, the frame reaches about 5 mm: 3 mm of image plus 2 mm of frame. Set `--frame-height 0` for a frame level with the thickest part, or `--frame-thick 0` for no frame.
-
-### When should I use `--normalize` or `--enhance`?
-
-`--normalize` stretches a flat photo to the full brightness range. `--enhance` raises local contrast with CLAHE. If you set both, normalization runs first.
-
-### Are my photos uploaded?
-
-No. Images are read and meshed on your computer.
-
-## Development
+To work on the code:
 
 ```bash
 git clone https://github.com/AtaCanYmc/lumina.git
@@ -206,21 +163,8 @@ python -m venv .venv
 source .venv/bin/activate
 make dev
 make test
-make lint
 ```
-
-Read the [contributing guide](docs/CONTRIBUTING.md) before opening a pull request.
-
-## Documentation
-
-- [CLI reference](docs/CLI.md): commands, options and examples.
-- [Python API](docs/API.md): signatures, return values and errors.
-- [Contributing](docs/CONTRIBUTING.md): setup, commit format and pull request checklist.
-- [Slicer presets](presets/README.md): starting profiles for three slicers.
-- [Roadmap](ROADMAP.md): what has shipped and what is planned.
-- [Security policy](SECURITY.md): how to report a vulnerability.
-- [Changelog](CHANGELOG.md): changes in each release.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/AtaCanYmc/lumina/blob/main/LICENSE)

@@ -17,6 +17,10 @@
 - [ ] `ci`: CI workflows, GitHub Actions, or release tooling
 - [ ] `chore`: Maintenance, dependencies, or repository files
 
+## Related Issue
+
+<!-- For example: Closes #123 -->
+
 ## Verification
 
 <!-- Detail the steps taken to verify the changes locally or in CI. -->

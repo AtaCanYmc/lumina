@@ -1,7 +1,5 @@
 # Python API Reference
 
-[README](../README.md) | [Website](https://atacanymc.com.tr/lumina/) | [CLI reference](CLI.md)
-
 Everything below is importable from `lumina`. Install it with `pip install lumina-tools`.
 
 | Function | Purpose |
@@ -14,35 +12,6 @@ Everything below is importable from `lumina`. Install it with `pip install lumin
 | [`open_viewer`](#luminaopen_viewer) | Write a 3D viewer page and open it |
 | [`generate_viewer_html`](#luminagenerate_viewer_html) | Build the viewer page as a string |
 | [`get_mesh_stats`](#luminaget_mesh_stats) | Measure a mesh and estimate its weight |
-
-## Table of Contents
-
-- [`lumina.flat_lithophane`](#luminaflat_lithophane)
-  - [Function Signature](#function-signature)
-  - [Parameters](#parameters)
-  - [Returns](#returns)
-  - [Example](#example)
-- [`lumina.curved_lithophane`](#luminacurved_lithophane)
-- [`lumina.tealight_base`](#luminatealight_base)
-- [`lumina.nightlight_mount`](#luminanightlight_mount)
-- [`lumina.generate_spiral_betty_png`](#luminagenerate_spiral_betty_png)
-  - [Function Signature](#function-signature-1)
-  - [Parameters](#parameters-1)
-  - [Returns](#returns-1)
-  - [Example](#example-1)
-- [`lumina.open_viewer`](#luminaopen_viewer)
-  - [Function Signature](#function-signature-2)
-  - [Parameters](#parameters-2)
-  - [Returns](#returns-2)
-  - [Example](#example-2)
-- [`lumina.generate_viewer_html`](#luminagenerate_viewer_html)
-  - [Function Signature](#function-signature-3)
-  - [Parameters](#parameters-3)
-  - [Returns](#returns-3)
-- [`lumina.get_mesh_stats`](#luminaget_mesh_stats)
-  - [Function Signature](#function-signature-4)
-  - [Parameters](#parameters-4)
-  - [Returns](#returns-4)
 
 ---
 

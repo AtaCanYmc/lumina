@@ -1,19 +1,6 @@
 # Contributing to Lumina
 
-[README](../README.md) | [Website](https://atacanymc.com.tr/lumina/) | [Roadmap](../ROADMAP.md)
-
 Thank you for contributing to Lumina. This document outlines the development workflow, code standards, and pull request verification requirements.
-
-## Table of Contents
-
-- [Getting Started](#getting-started)
-- [Development Setup](#development-setup)
-- [Code Quality and Style](#code-quality-and-style)
-- [Project Architecture](#project-architecture)
-- [Signing the Mac App](#signing-the-mac-app)
-- [Working on the Website](#working-on-the-website)
-- [Commit Message Specification](#commit-message-specification)
-- [Pull Request Checklist](#pull-request-checklist)
 
 ## Getting Started
 
@@ -100,6 +87,7 @@ lumina/
 │   ├── CONTRIBUTING.md
 │   └── index.html             # Website, with app.js, styles.css and assets/
 ├── packaging/                 # Mac app and Homebrew packaging
+├── mkdocs.yml                 # Documentation site configuration
 ├── presets/                   # Slicer profiles
 ├── src/lumina/
 │   ├── __init__.py            # Public package exports
@@ -145,13 +133,18 @@ The certificate needs a paid Apple Developer account. To sign a local build, set
 
 ## Working on the Website
 
-The site in `docs/` is plain HTML, CSS and JavaScript with no build step. Serve it locally:
+The landing page is `docs/index.html`, plain HTML, CSS and JavaScript. The documentation pages are the Markdown files in `docs/`, built with [Zensical](https://zensical.org/) from `mkdocs.yml`. Preview both:
 
 ```bash
-python -m http.server 8000 --directory docs
+pip install -r requirements-docs.txt
+zensical serve
 ```
 
-Pushing a change under `docs/` to `main` deploys it.
+Open `http://localhost:8000/lumina/guide/` for the documentation. New pages go in `docs/guide/` and in the `nav` list in `mkdocs.yml`. Link to files outside `docs/` with their full GitHub address, because they are not part of the site.
+
+`zensical build --clean --strict` fails on broken links. Pull requests run it, and pushing to `main` deploys the site.
+
+The social card is `docs/assets/social-card.jpg`, rendered from `website/social-card.html` at 1280 x 640 pixels.
 
 ## Commit Message Specification
 
