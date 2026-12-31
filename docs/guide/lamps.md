@@ -33,6 +33,8 @@ If the left and right edges of the photo differ in brightness, you see a line wh
 
 ## Tea-light Base
 
+The base and the clip below can also be made [in the browser](https://atacanymc.com.tr/lumina/app/parts/).
+
 The base holds an LED tea light and fits inside the cylinder. Give it the same diameter:
 
 ```bash

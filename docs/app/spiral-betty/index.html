@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free Spiral Betty generator, no upload - Lumina</title>
+  <meta name="description" content="Turn a photo into a Spiral Betty drawing in your browser: one spiral line that gets thicker in the shadows. Free PNG download, and the photo is not uploaded.">
+  <link rel="canonical" href="https://atacanymc.com.tr/lumina/app/spiral-betty/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumina">
+  <meta property="og:url" content="https://atacanymc.com.tr/lumina/app/spiral-betty/">
+  <meta property="og:title" content="Free Spiral Betty generator, no upload">
+  <meta property="og:description" content="Turn a photo into one spiral line and download the PNG. The photo stays on your device.">
+  <meta property="og:image" content="https://atacanymc.com.tr/lumina/assets/social-card.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="A pale, unlit lithophane of a cat beside a glowing cylinder lampshade">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("color-scheme");
+        if (stored === "light" || stored === "dark") {
+          document.querySelector('meta[name="color-scheme"]').setAttribute("content", stored);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="../../" class="brand">
+        <img src="../../assets/logo.svg" alt="" width="32" height="32">
+        <span>Lumina</span>
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav-links">
+          <li><a href="../../guide/browser/">Guide</a></li>
+          <li><a href="../../guide/printing/">Printing</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina">GitHub</a></li>
+        </ul>
+      </nav>
+      <a href="../../#install" class="button button-small">Get the desktop app</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <nav class="pages" aria-label="Browser app">
+      <a href="../">Lithophane</a>
+      <a href="../spiral-betty/" aria-current="page">Spiral Betty</a>
+      <a href="../parts/">Lamp parts and filament</a>
+    </nav>
+    <h1>Make a Spiral Betty</h1>
+    <p class="intro">One spiral line that gets thicker in the shadows. Your photo is not uploaded.</p>
+
+    <div class="maker">
+      <section class="stage paper" id="stage" aria-label="Drawing">
+        <div class="empty" id="empty">
+          <p class="drop-hint">Drop a photo here</p>
+          <button type="button" class="button" id="choose">Choose a photo</button>
+          <button type="button" class="link-button" id="sample">Try a sample photo</button>
+        </div>
+        <img id="preview" alt="Your photo drawn as one spiral line" hidden>
+        <button type="button" class="link-button" id="change" hidden>Choose another photo</button>
+      </section>
+      <p id="status" class="status" role="status"></p>
+
+      <input type="file" id="photo" accept="image/*,.heic,.heif" hidden>
+      <form id="settings" class="settings">
+        <fieldset id="fields" disabled>
+          <legend class="visually-hidden">Settings</legend>
+          <div class="field">
+            <label for="lines">Turns of the spiral: <output id="lines-value" for="lines">45</output></label>
+            <input type="range" id="lines" min="15" max="80" value="45">
+          </div>
+          <div class="field" id="crop-field" hidden>
+            <label for="crop" id="crop-label">Move the photo</label>
+            <input type="range" id="crop" min="0" max="100" value="50">
+          </div>
+          <div class="field">
+            <label for="brightness">Brightness</label>
+            <input type="range" id="brightness" min="-100" max="100" value="0">
+          </div>
+          <div class="field">
+            <label for="contrast">Contrast</label>
+            <input type="range" id="contrast" min="-100" max="100" value="0">
+          </div>
+          <button type="submit" class="button">Download PNG</button>
+          <p class="hint">
+            The background is transparent. Print it on paper, or open the PNG as a photo on the
+            <a href="../">lithophane page</a> and choose the circle.
+          </p>
+        </fieldset>
+      </form>
+    </div>
+
+    <noscript><p>This page needs JavaScript. The <a href="../../#install">desktop app</a> does not.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        Lumina is open source under the MIT License. This page runs its Python code with
+        <a href="https://pyodide.org/">Pyodide</a> (<a href="https://github.com/pyodide/pyodide">source</a>, MPL 2.0)
+        and <a href="https://opencv.org/">OpenCV</a> (Apache 2.0).
+        The first photo loads about 20 MB.
+      </p>
+    </div>
+  </footer>
+
+  <script src="spiral.js" type="module"></script>
+</body>
+</html>

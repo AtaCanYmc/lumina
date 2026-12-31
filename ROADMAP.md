@@ -49,7 +49,7 @@ Larger ideas that need a prototype before they are promised.
 
 | Item | Why | First step |
 | :--- | :--- | :--- |
-| The rest of Lumina in the browser | The browser app has no captions, lamp parts, filament matching or Spiral Betty yet | Captions wait for OpenCV 5 in Pyodide. The others can follow what people ask for |
+| Captions in the browser | The browser app does everything else that the desktop app does, except whole folders | Waits for OpenCV 5 in Pyodide |
 | Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Can build on 3MF export and the filament test tile | Print a small color test tile |
 
 ## Shipped
@@ -61,6 +61,7 @@ Larger ideas that need a prototype before they are promised.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.
 - [x] Folder export, lamp parts and remembered settings in the desktop app.
 - [x] An extension that adds Lumina to Claude Desktop with one file.
+- [x] Spiral Betty, lamp parts and filament matching in the browser app.
 - [x] A browser app that makes flat and curved lithophanes without an installation. The mesh engine runs in WebAssembly, and photos stay on the device.
 - [x] Outlines from a picture, such as a star or a logo.
 - [x] Captions below the photo, and a loop to hang flat shapes from.

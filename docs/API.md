@@ -34,7 +34,7 @@ from stl import mesh
 from lumina import flat_lithophane
 
 def flat_lithophane(
-    image_path: str,
+    image_path: str | np.ndarray,
     width_mm: float | None = None,
     height_mm: float | None = None,
     max_thickness: float = 3.0,
@@ -63,7 +63,7 @@ def flat_lithophane(
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `image_path` | `str` | *required* | Path to the photo: JPG, PNG, WebP, BMP or TIFF, or HEIC with the `heic` extra. Transparent pixels blend into white. |
+| `image_path` | `str \| np.ndarray` | *required* | Path to the photo: JPG, PNG, WebP, BMP or TIFF, or HEIC with the `heic` extra. Transparent pixels blend into white. Also takes a grayscale image that was already read. |
 | `width_mm` | `float \| None` | `None` | Target width in millimeters, frame included. |
 | `height_mm` | `float \| None` | `None` | Target height in millimeters, frame included. |
 | `max_thickness` | `float` | `3.0` | Maximum thickness in millimeters, mapped to black pixels. |

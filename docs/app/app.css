@@ -1,6 +1,11 @@
 /* The maker page. Colors and buttons come from ../styles.css. */
 
 h1 { margin-top: clamp(1.5rem, 4vw, 3rem); font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem); line-height: 1.1; }
+.pages { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1.25rem; }
+.pages a { padding-block: 0.4rem; color: var(--text-soft); text-decoration: none; }
+.pages a:hover { text-decoration: underline; }
+.pages a[aria-current] { color: var(--text); font-weight: 600; box-shadow: 0 2px var(--lamplight); }
+.pages + h1 { margin-top: 1.25rem; }
 .intro { margin-top: 0.5rem; color: var(--text-soft); }
 
 .maker {
@@ -20,6 +25,7 @@ h1 { margin-top: clamp(1.5rem, 4vw, 3rem); font-size: clamp(2rem, 1.4rem + 2.6vw
   border-radius: 8px; background: rgb(26 31 40); color: #e9edf0;
   --focus: #ffc987; --link: #ffc987;
 }
+.stage.paper { background: #ffffff; color: #1b2330; --focus: #1f5080; --link: #1f5080; border: 1px solid var(--line); }
 .stage.over { outline: 3px dashed var(--lamplight); outline-offset: -0.75rem; }
 .stage img { max-height: min(40rem, 70vh); width: auto; }
 .stage[aria-busy="true"] img { opacity: 0.6; }
@@ -58,6 +64,13 @@ h1 { margin-top: clamp(1.5rem, 4vw, 3rem); font-size: clamp(2rem, 1.4rem + 2.6vw
 .result { padding: 1.5rem; border-radius: 8px; background: var(--raised); }
 .result h2 { font-size: 1.5rem; }
 .downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+
+.warning { margin-top: 1.5rem; padding: 0.75rem 1rem; border-left: 4px solid var(--lamplight); background: var(--raised); }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 3rem clamp(2rem, 5vw, 4rem); margin-block: 1rem 4rem; }
+.part h2 { font-size: 1.5rem; }
+.part p { margin-top: 0.5rem; }
+.part .pair { margin-block: 1.25rem; }
+#measured { padding: 1rem; background: var(--raised); }
 
 @media (max-width: 56rem) {
   .maker { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }

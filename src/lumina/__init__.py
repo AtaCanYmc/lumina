@@ -255,7 +255,7 @@ def curved_lithophane(
 
 
 def generate_spiral_betty_png(
-    image_path: str,
+    image_path: str | np.ndarray,
     radius_mm: float = 100.0,
     resolution: int = 5,
     lines: int = 30,
@@ -264,7 +264,8 @@ def generate_spiral_betty_png(
     """Generates a spiral betty from an image.
 
     Args:
-        image_path (str): Path to the input image.
+        image_path (str | np.ndarray): Path to the input image, or a grayscale image
+            that was already read.
         radius_mm (float, optional): Target radius in mm. Defaults to 100.0.
         resolution (int, optional): Image resolution in pixels per mm. Defaults to 5.
         lines (int, optional): Number of lines. Defaults to 30.
@@ -282,7 +283,11 @@ def generate_spiral_betty_png(
     if angle_step <= 0:
         raise ValueError("angle_step must be a positive number.")
 
-    img = read_image(image_path, is_grayscale=True)
+    img = (
+        image_path
+        if isinstance(image_path, np.ndarray)
+        else read_image(image_path, is_grayscale=True)
+    )
 
     img = resize_image(
         img=img, width=radius_mm * 2, height=radius_mm * 2, resolution=resolution

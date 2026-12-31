@@ -8,7 +8,12 @@ import numpy as np
 import pytest
 from stl import mesh
 
-from lumina import curved_lithophane, flat_lithophane
+from lumina import (
+    curved_lithophane,
+    flat_lithophane,
+    generate_spiral_betty_png,
+    tealight_base,
+)
 from tests.helpers import is_closed
 
 PHOTO = "assets/images/example_input.jpg"
@@ -29,6 +34,7 @@ SETTINGS = {
     "resolution": 2,
     "mirror": False,
     "outline_path": None,
+    "absorption_per_mm": None,
 }
 
 
@@ -84,6 +90,11 @@ def outline(tmp_path):
             },
         ),
         ({"shape": "curved"}, curved_lithophane, {"width_mm": 60}),
+        (
+            {"absorption_per_mm": 1.4},
+            flat_lithophane,
+            {"width_mm": 60, "absorption_per_mm": 1.4},
+        ),
         (
             {"shape": "cylinder", "height_mm": 40},
             curved_lithophane,
@@ -151,3 +162,35 @@ def test_unreadable_photo(bridge, tmp_path):
     path.write_bytes(b"not a photo")
     answer = json.loads(bridge.call("load_photo", json.dumps([str(path)])))
     assert "unsupported format" in answer["error"]
+
+
+def test_spiral_uses_the_chosen_part_of_the_photo(bridge, tmp_path):
+    # Black on the left, white on the right
+    photo = np.repeat([[0, 255]], 300, axis=1).astype(np.uint8).repeat(300, axis=0)
+    cv2.imwrite(str(tmp_path / "photo.png"), photo)
+    call(bridge, "load_photo", str(tmp_path / "photo.png"))
+    settings = {"lines": 20, "brightness": 0, "contrast": 0, "crop_y": 0.5}
+    ink = []
+    for crop_x in (0, 1):
+        path = str(tmp_path / "spiral.png")
+        call(bridge, "draw_spiral", {**settings, "crop_x": crop_x}, path)
+        picture = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+        same = generate_spiral_betty_png(
+            np.full((300, 300), 255 * crop_x, np.uint8), lines=20
+        )
+        np.testing.assert_array_equal(picture, same)
+        ink.append(picture[:, :, 3].mean())
+    assert ink[0] > 2 * ink[1]
+
+
+def test_parts_and_filament(bridge, tmp_path):
+    path = str(tmp_path / "part.stl")
+    sizes = {"shade_diameter_mm": 90, "light_diameter_mm": 38, "tolerance_mm": 0.3}
+    call(bridge, "save_part", "base", sizes, path)
+    np.testing.assert_array_equal(
+        mesh.Mesh.from_file(path).vectors, tealight_base(90).vectors
+    )
+    call(bridge, "save_part", "tile", {}, path)
+    assert is_closed(mesh.Mesh.from_file(path))
+    wrong = json.dumps(["base", {**sizes, "light_diameter_mm": 100}, path])
+    assert "error" in json.loads(bridge.call("save_part", wrong))

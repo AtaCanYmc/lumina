@@ -7,6 +7,12 @@
   <url>
     <loc>{{ config.site_url }}app/</loc>
   </url>
+  <url>
+    <loc>{{ config.site_url }}app/spiral-betty/</loc>
+  </url>
+  <url>
+    <loc>{{ config.site_url }}app/parts/</loc>
+  </url>
   {%- for page in pages -%}
     {%- if page.canonical_url %}
   <url>

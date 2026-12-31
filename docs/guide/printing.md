@@ -35,7 +35,7 @@ lumina read-tile tile.jpg
 lumina flat photo.jpg --absorption 1.4
 ```
 
-In the desktop app, **Measure Photo** does the same and fills in **Match filament** for you. The number is an estimate, because phones adjust photos. This method has been checked with simulated tiles, not yet with printed ones.
+The [browser app](https://atacanymc.com.tr/lumina/app/parts/#filament) makes and measures the tile too. In the desktop app, **Measure Photo** does the same and fills in **Match filament** for you. The number is an estimate, because phones adjust photos. This method has been checked with simulated tiles, not yet with printed ones.
 
 ## Check Before You Print
 

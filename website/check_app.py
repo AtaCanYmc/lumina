@@ -1,4 +1,4 @@
-"""Makes a model with the browser app in a real browser.
+"""Uses every page of the browser app in a real browser.
 
 python website/check_app.py site            # Google Chrome
 python website/check_app.py site webkit     # or firefox, chromium
@@ -20,6 +20,8 @@ from stl import mesh
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from lumina.core.filament_service import TILE_STEPS_MM  # noqa: E402
+from lumina.core.image_service import GAMMA  # noqa: E402
 from tests.helpers import is_closed  # noqa: E402
 
 LOADING_MS = 60_000
@@ -120,6 +122,54 @@ def check(page: Page, folder: Path) -> None:
     expect(status).to_contain_text("too large for a browser")
 
 
+def check_spiral(page: Page, folder: Path) -> None:
+    preview = page.locator("#preview")
+    page.locator("#photo").set_input_files(ROOT / "assets/images/example_input.jpg")
+    expect(preview).to_be_visible(timeout=LOADING_MS)
+    drawn = preview.get_attribute("src")
+    page.get_by_label("Turns of the spiral").fill("20")
+    # Pressed at once, it still saves the drawing with the new setting.
+    path = str(download(page, "Download PNG", folder))
+    expect(preview).not_to_have_attribute("src", drawn)
+    picture = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    assert picture.shape == (1000, 1000, 4), picture.shape
+    # The line crosses the way from the middle to the edge once per turn.
+    line = picture[500, 500:, 3] > 127
+    assert abs(np.count_nonzero(np.diff(line.astype(int)) == 1) - 20) <= 1
+
+
+def check_parts(page: Page, folder: Path) -> None:
+    status = page.locator("#status")
+    page.get_by_label("Inside diameter of the shade").fill("90")
+    with page.expect_download(timeout=LOADING_MS) as event:
+        page.get_by_role("button", name="Download base").click()
+    event.value.save_as(folder / "base.stl")
+    model = mesh.Mesh.from_file(str(folder / "base.stl"))
+    assert is_closed(model) and np.ptp(model.x) > 90
+    for button in ("Download clip", "Download tile"):
+        assert is_closed(mesh.Mesh.from_file(str(download(page, button, folder))))
+
+    # Light fades by exp(-1.2) per mm in this photo of the tile.
+    light = 0.9 * np.exp(-1.2 * np.array(TILE_STEPS_MM))
+    levels = np.repeat(255 * light ** (1 / GAMMA), 60).astype(np.uint8)
+    cv2.imwrite(str(folder / "tile.png"), np.tile(levels, (120, 1)))
+    page.locator("#tile-photo").set_input_files(folder / "tile.png")
+    expect(page.locator("#measured")).to_contain_text("1.2 per mm")
+    page.locator("#tile-photo").set_input_files(
+        ROOT / "assets/images/example_input.jpg"
+    )
+    expect(status).to_contain_text("steps")
+    expect(page.locator("#measured")).to_be_hidden()
+
+    # The number is filled in on the lithophane page.
+    page.locator("#tile-photo").set_input_files(folder / "tile.png")
+    page.get_by_role("link", name="Make a lithophane with it").click()
+    expect(page.get_by_label("Filament (per mm)")).to_have_value("1.2")
+
+
+CHECKS = {"app/": check, "app/spiral-betty/": check_spiral, "app/parts/": check_parts}
+
+
 def main(site: str, browser_name: str = "chrome") -> None:
     handler = partial(QuietHandler, directory=site)
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -146,14 +196,17 @@ def main(site: str, browser_name: str = "chrome") -> None:
             window.Worker = class extends Worker {
                 constructor(...args) { super(...args); workers.push(this); }
             };""")
-        page = context.new_page()
-        page.on("pageerror", lambda error: problems.append(str(error)))
-        page.goto(address + "app/")
         try:
-            check(page, Path(folder))
-        except Exception:
-            print("Status line:", page.locator("#status").text_content())
-            raise
+            for path, check_page in CHECKS.items():
+                page = context.new_page()
+                page.on("pageerror", lambda error: problems.append(str(error)))
+                page.goto(address + path)
+                try:
+                    check_page(page, Path(folder))
+                except Exception:
+                    print("Status line:", page.locator("#status").text_content())
+                    raise
+                page.close()
         finally:
             print("\n".join(problems))
             browser.close()
