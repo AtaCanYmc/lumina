@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.4.0](https://github.com/AtaCanYmc/lumina/compare/lumina-tools-v1.3.0...lumina-tools-v1.4.0) (2026-12-31)
+
+
+### Features
+
+* add agent skills and a preview command ([#49](https://github.com/AtaCanYmc/lumina/issues/49)) ([684972b](https://github.com/AtaCanYmc/lumina/commit/684972b8a4efabc9f2f416a30c63e6ec44e3a7c6))
+* add an MCP server for AI agents ([#48](https://github.com/AtaCanYmc/lumina/issues/48)) ([fd5e062](https://github.com/AtaCanYmc/lumina/commit/fd5e06244ed85e4b61d54a214a6581a73284ced0))
+* add Anycubic Slicer Next presets for Kobra printers ([#44](https://github.com/AtaCanYmc/lumina/issues/44)) ([7122fd2](https://github.com/AtaCanYmc/lumina/commit/7122fd276cfeeece230906a309eb0b80bcb5a8e1))
+* add curved lithophanes, lamp parts, batch export and mirror option ([#34](https://github.com/AtaCanYmc/lumina/issues/34)) ([68c5c8c](https://github.com/AtaCanYmc/lumina/commit/68c5c8c9823060d1176ff20cb68d146fd51f5407))
+* desktop app for Windows and Linux ([#50](https://github.com/AtaCanYmc/lumina/issues/50)) ([fd6ce6f](https://github.com/AtaCanYmc/lumina/commit/fd6ce6f0845b6c16de430d3865003dc183e5994d))
+* **docs:** add homebrew tap install command and hero package switcher ([fcabc42](https://github.com/AtaCanYmc/lumina/commit/fcabc42361fca9a4db77fedd04042cb7fc2c90e1))
+* keep photo proportions when sizing lithophanes ([#32](https://github.com/AtaCanYmc/lumina/issues/32)) ([50f29d5](https://github.com/AtaCanYmc/lumina/commit/50f29d51d2667d654715ece739732befcb9fec14))
+* read every photo correctly and make models the exact size ([#47](https://github.com/AtaCanYmc/lumina/issues/47)) ([f022e37](https://github.com/AtaCanYmc/lumina/commit/f022e378037b74a07fce1352974c8bd66809890d))
+
+
+### Bug Fixes
+
+* **release:** keep __version__ in sync with releases ([#29](https://github.com/AtaCanYmc/lumina/issues/29)) ([2f8644a](https://github.com/AtaCanYmc/lumina/commit/2f8644a277c0298c5d567ada7bdafc2efc688eaf))
+* show the picture on both sides of flat panels in the viewer ([#43](https://github.com/AtaCanYmc/lumina/issues/43)) ([8b0f4de](https://github.com/AtaCanYmc/lumina/commit/8b0f4dedfe77638c4fef45731badc288f66408ae))
+
+
+### Documentation
+
+* add AGENTS.md for project overview and setup instructions ([5e90be3](https://github.com/AtaCanYmc/lumina/commit/5e90be3617d5d3db54e7cdb353866101efcc0749))
+* add searchable documentation site and rework README ([#35](https://github.com/AtaCanYmc/lumina/issues/35)) ([1fa0f1d](https://github.com/AtaCanYmc/lumina/commit/1fa0f1d700876184d861ad547f6e0fe865b6530a))
+* fix package name to lumina-tools and document pipx installation ([37754fb](https://github.com/AtaCanYmc/lumina/commit/37754fb37e07495b5dd8f9968f1f388b6b6f61b4))
+* improve search visibility of the website and package ([#45](https://github.com/AtaCanYmc/lumina/issues/45)) ([f6c5aea](https://github.com/AtaCanYmc/lumina/commit/f6c5aea2c55fad9ce02e251693456c3fba9b1ed3))
+* point website links at the custom domain ([#30](https://github.com/AtaCanYmc/lumina/issues/30)) ([fe062dd](https://github.com/AtaCanYmc/lumina/commit/fe062dd247349146484706b5fdf45c3b51a08843))
+* rebuild website and README, correct inaccurate claims ([#28](https://github.com/AtaCanYmc/lumina/issues/28)) ([84785aa](https://github.com/AtaCanYmc/lumina/commit/84785aaf6f79decd3dc41748f0d99457981dfd3f))
+* refresh website and README with new example gallery ([#42](https://github.com/AtaCanYmc/lumina/issues/42)) ([d27db80](https://github.com/AtaCanYmc/lumina/commit/d27db80fced1d8b19f71fa5e75a82dfd96ebca4f))
+* **roadmap:** add reliability, print quality and reach goals ([#46](https://github.com/AtaCanYmc/lumina/issues/46)) ([f976f83](https://github.com/AtaCanYmc/lumina/commit/f976f83eaabe9a88a37228b563c3c47db40c2f5c))
+* **roadmap:** reorganize by priority and correct release history ([#31](https://github.com/AtaCanYmc/lumina/issues/31)) ([b8add5d](https://github.com/AtaCanYmc/lumina/commit/b8add5df69f492c438225963915c00133342ff32))
+
 ## [1.3.0](https://github.com/AtaCanYmc/lumina/compare/lumina-tools-v1.2.0...lumina-tools-v1.3.0) (2026-11-15)
 
 
