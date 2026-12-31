@@ -1,3 +1,8 @@
+---
+title: Photo credits
+description: Authors, licenses and sources of the photos behind the lithophane examples on the Lumina website and README.
+---
+
 # Photo credits
 
 Most examples on this site and in the README start from free photos found on Wikimedia Commons with

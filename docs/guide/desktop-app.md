@@ -1,5 +1,6 @@
 ---
-description: Use Lumina Studio, the desktop app for lithophanes and Spiral Betty drawings.
+title: Lithophane desktop app for Mac, Windows and Linux
+description: Use Lumina Studio to turn a photo into a lithophane STL without the command line. Set size and thickness, preview the light and export.
 ---
 
 # Desktop App

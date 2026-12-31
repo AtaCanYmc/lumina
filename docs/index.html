@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lumina: turn a photo into a 3D-printable lithophane</title>
-  <meta name="description" content="Lumina turns a photo into a closed STL mesh that shows the picture when lit from behind. Free, open source, with a desktop app, a command line and a Python API.">
+  <title>Lumina: free lithophane generator, photo to STL</title>
+  <meta name="description" content="Free, open source lithophane maker. Turn a photo into a 3D-printable STL panel, heart or lampshade on your own computer, with an app, a command line or Python.">
   <link rel="canonical" href="https://atacanymc.com.tr/lumina/">
 
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumina">
   <meta property="og:url" content="https://atacanymc.com.tr/lumina/">
-  <meta property="og:title" content="Lumina: turn a photo into a 3D-printable lithophane">
+  <meta property="og:title" content="Lumina: free lithophane generator, photo to STL">
   <meta property="og:description" content="A closed STL mesh that shows your picture when lit from behind. Free and open source.">
   <meta property="og:image" content="https://atacanymc.com.tr/lumina/assets/social-card.jpg">
   <meta property="og:image:width" content="1280">
@@ -34,13 +35,31 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Lumina",
-    "applicationCategory": "DesignApplication",
-    "operatingSystem": "macOS, Linux, Windows",
-    "url": "https://atacanymc.com.tr/lumina/",
-    "license": "https://opensource.org/licenses/MIT",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Lumina",
+        "url": "https://atacanymc.com.tr/lumina/"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Lumina",
+        "alternateName": ["Lumina Studio", "lumina-tools"],
+        "description": "Lithophane generator that turns a photo into a 3D-printable STL file.",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "macOS, Linux, Windows",
+        "url": "https://atacanymc.com.tr/lumina/",
+        "image": "https://atacanymc.com.tr/lumina/assets/social-card.jpg",
+        "screenshot": "https://atacanymc.com.tr/lumina/assets/desktop.webp",
+        "downloadUrl": "https://github.com/AtaCanYmc/lumina/releases/latest",
+        "softwareHelp": "https://atacanymc.com.tr/lumina/guide/",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "author": { "@type": "Person", "name": "Ata Can Yaymacı", "url": "https://atacanymc.com.tr/" },
+        "sameAs": ["https://github.com/AtaCanYmc/lumina", "https://pypi.org/project/lumina-tools/"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
   }
   </script>
 </head>
@@ -71,7 +90,7 @@
     <section class="hero" aria-labelledby="hero-heading">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1 id="hero-heading">Blank until you light it.</h1>
+          <h1 id="hero-heading">Photo lithophanes, blank until lit.</h1>
           <p class="lede">
             Lumina turns a photo into a lithophane: a thin 3D-printed relief that
             shows the picture when a lamp shines through it.
@@ -120,7 +139,7 @@
             thin plastic that lets it through. By default the image runs from 0.5&nbsp;mm
             to 3&nbsp;mm, with a raised frame around it.
           </p>
-          <p>Move the cut to see a slice through the mesh.</p>
+          <p>Move the cut to see a slice through the mesh, or read <a href="guide/what-is-a-lithophane/">what a lithophane is</a>.</p>
           <div class="cut-control">
             <label for="cut-range">Cut height</label>
             <input type="range" id="cut-range" min="2" max="148" value="104">
@@ -329,6 +348,8 @@
         <h2>Documentation</h2>
         <ul>
           <li><a href="guide/">Get started</a></li>
+          <li><a href="guide/what-is-a-lithophane/">What is a lithophane?</a></li>
+          <li><a href="guide/printing/">Print settings</a></li>
           <li><a href="guide/lamps/">Lamps and curved panels</a></li>
           <li><a href="CLI/">Command line</a></li>
           <li><a href="API/">Python API</a></li>

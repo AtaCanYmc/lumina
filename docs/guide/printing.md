@@ -1,5 +1,6 @@
 ---
-description: Slicer settings, orientation and presets for printing lithophanes.
+title: Lithophane print settings and slicer presets
+description: The infill, layer height, filament and orientation to use for 3D printing lithophanes, with presets for Bambu Studio, Anycubic, PrusaSlicer and Cura.
 ---
 
 # Printing

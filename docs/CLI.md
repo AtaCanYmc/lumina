@@ -1,3 +1,8 @@
+---
+title: Command line reference
+description: Every lumina command and option for flat, curved and batch lithophanes, tea-light bases, nightlight clips, Spiral Betty drawings and the 3D viewer.
+---
+
 # CLI Reference
 
 | Command | Purpose |

@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
-  {% set page_title = page.title ~ " - " ~ config.site_name if page else config.site_name %}
+  {% if page and page.meta and page.meta.title %}
+    {% set page_title = page.meta.title ~ " - " ~ config.site_name %}
+  {% elif page and page.title %}
+    {% set page_title = page.title ~ " - " ~ config.site_name %}
+  {% else %}
+    {% set page_title = config.site_name %}
+  {% endif %}
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="{{ config.site_name }}">
   <meta property="og:title" content="{{ page_title }}">
@@ -12,4 +18,16 @@
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="A pale, unlit lithophane of a cat beside a glowing cylinder lampshade">
   <meta name="twitter:card" content="summary_large_image">
+  {% if page and page.canonical_url %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Lumina", "item": "{{ config.site_url }}" },
+      { "@type": "ListItem", "position": 2, "name": "{{ page.title | striptags }}", "item": "{{ page.canonical_url }}" }
+    ]
+  }
+  </script>
+  {% endif %}
 {% endblock %}

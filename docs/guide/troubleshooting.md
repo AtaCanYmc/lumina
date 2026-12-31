@@ -1,5 +1,6 @@
 ---
-description: Fix common problems with Lumina, its files and its prints.
+title: Fix common lithophane problems
+description: Fix stretched or mirrored lithophanes, large STL files, and problems installing or opening Lumina.
 ---
 
 # Troubleshooting

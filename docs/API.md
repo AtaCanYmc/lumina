@@ -1,3 +1,8 @@
+---
+title: Python lithophane library
+description: Generate lithophane STL meshes and Spiral Betty images in Python with lumina-tools. Functions, parameters, defaults and examples.
+---
+
 # Python API Reference
 
 Everything below is importable from `lumina`. Install it with `pip install lumina-tools`.

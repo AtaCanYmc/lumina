@@ -1,5 +1,6 @@
 ---
-description: Make curved panels, cylinder lampshades, tea-light bases and nightlight clips.
+title: Make a lithophane lamp or curved panel
+description: Turn a photo into a curved lithophane or a cylinder lampshade, and print a base for an LED tea light or a clip for a nightlight.
 ---
 
 # Lamps and Curved Panels
