@@ -5,7 +5,7 @@
 
 <p align="center">
   <strong>Free lithophane generator: turn a photo into a 3D-printable STL that shows the picture when lit from behind.</strong><br>
-  Desktop app, command line and Python library. Your photos stay on your computer.
+  Browser app, desktop app, command line and Python library. Your photos stay on your computer.
 </p>
 
 <p align="center">
@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://atacanymc.com.tr/lumina/app/"><strong>Try it in your browser</strong></a> |
   <a href="https://atacanymc.com.tr/lumina/">Website</a> |
   <a href="https://atacanymc.com.tr/lumina/guide/">Guide</a> |
   <a href="https://atacanymc.com.tr/lumina/CLI/">Command line</a> |
@@ -61,6 +62,7 @@
 
 | You want | Install |
 | :--- | :--- |
+| To try it without installing | [Browser app](https://atacanymc.com.tr/lumina/app/). The photo stays on your device |
 | Desktop app for Mac | [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg), macOS 12 or later |
 | Desktop app for Windows | [Installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe), 64-bit Windows 10 or 11 |
 | Desktop app for Linux | [AppImage](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage), 64-bit Intel or AMD, Ubuntu 22.04 or newer |

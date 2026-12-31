@@ -171,6 +171,20 @@ Open `http://localhost:8000/lumina/guide/` for the documentation. New pages go i
 
 `zensical build --clean --strict` fails on broken links. Pull requests run it, and pushing to `main` deploys the site.
 
+### Browser App
+
+The page in `docs/app/` runs the Python package in the browser with [Pyodide](https://pyodide.org/). `bridge.py` connects the form to the public API, and `tests/test_browser_app.py` tests it without a browser. To try the whole page, add the engine to a built site and serve it:
+
+```bash
+zensical build --clean --strict
+python website/build_app.py site
+python -m http.server -d site
+```
+
+Open `http://localhost:8000/app/`. `python website/check_app.py site` makes models with it in Google Chrome and needs `pip install playwright`. Pull requests that change the package or the website run the same check.
+
+`website/build_app.py` pins Pyodide and its packages by SHA-256. A change to the package on `main` reaches the browser app at once, before the next release.
+
 The social card is `docs/assets/social-card.jpg`, rendered from `website/social-card.html` at 1280 x 640 pixels.
 
 ## Commit Message Specification

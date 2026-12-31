@@ -112,6 +112,8 @@ def render_backlit(
         picture, *[margin] * 4, cv2.BORDER_CONSTANT, value=BACKGROUND_BGR
     )
     if loop_mm:
-        loop = make_loop(outline, loop_mm * resolution, LOOP_WALL_MM * resolution)
+        # A hole too small for the picture can still fit the finer grid of the mesh.
+        hole_px = max(2, loop_mm * resolution)
+        loop = make_loop(outline, hole_px, LOOP_WALL_MM * resolution)
         picture[np.flipud(loop)] = LOOP_BGR
     return picture

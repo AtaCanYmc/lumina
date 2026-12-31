@@ -39,8 +39,11 @@ def estimate_stl_bytes(
     return int(width_mm * height_mm * resolution**2 * filled * 100)
 
 
-def expected_stl_bytes(photo_path: str, settings: dict) -> int:
-    """Estimates the STL size for the arguments of a lithophane function."""
+def expected_stl_bytes(photo: str | np.ndarray, settings: dict) -> int:
+    """Estimates the STL size for the arguments of a lithophane function.
+
+    The photo is a path, or a grayscale image that was already read.
+    """
     width, height = settings["width_mm"], settings["height_mm"]
     angle = settings.get("angle")
     if settings.get("diameter_mm") is not None:
@@ -52,7 +55,8 @@ def expected_stl_bytes(photo_path: str, settings: dict) -> int:
         if isinstance(shape, ImageShape):
             photo_width, photo_height = shape.size
         else:
-            photo_height, photo_width = read_image(photo_path, True).shape
+            image = photo if isinstance(photo, np.ndarray) else read_image(photo, True)
+            photo_height, photo_width = image.shape
         width, height = fit_dimensions(
             photo_width,
             photo_height,

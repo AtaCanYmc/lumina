@@ -11,6 +11,7 @@ Lumina turns a photo into a lithophane: a thin relief that shows the picture whe
 
 | You want | Install |
 | :--- | :--- |
+| To try it first | Nothing. Open the [browser app](https://atacanymc.com.tr/lumina/app/) |
 | The desktop app on a Mac | Download for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) |
 | The desktop app on Windows | Download the [installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe) |
 | The desktop app on Linux | Download the [AppImage](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage) and [make it executable](troubleshooting.md#the-linux-app-does-not-start) |
@@ -30,6 +31,8 @@ lumina flat photo.jpg --preview
 ```
 
 This writes `photo.stl` next to the photo and opens it in the 3D viewer, lit from behind. The result fits within 100 x 150 mm and keeps the photo's proportions.
+
+In the [browser app](browser.md), choose a photo, press **Make the model**, then **Download STL**.
 
 In the [desktop app](desktop-app.md), drop a photo on the window, press **Generate Lithophane**, then **Save STL or 3MF**.
 

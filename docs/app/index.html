@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free online lithophane maker, no upload - Lumina</title>
+  <meta name="description" content="Make a lithophane in your browser. Pick a photo, see it lit from behind and download an STL or 3MF. Nothing to install, and the photo stays on your device.">
+  <link rel="canonical" href="https://atacanymc.com.tr/lumina/app/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumina">
+  <meta property="og:url" content="https://atacanymc.com.tr/lumina/app/">
+  <meta property="og:title" content="Free online lithophane maker, no upload">
+  <meta property="og:description" content="Pick a photo, see it lit from behind and download a printable model. The photo stays on your device.">
+  <meta property="og:image" content="https://atacanymc.com.tr/lumina/assets/social-card.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="A pale, unlit lithophane of a cat beside a glowing cylinder lampshade">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("color-scheme");
+        if (stored === "light" || stored === "dark") {
+          document.querySelector('meta[name="color-scheme"]').setAttribute("content", stored);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="../" class="brand">
+        <img src="../assets/logo.svg" alt="" width="32" height="32">
+        <span>Lumina</span>
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav-links">
+          <li><a href="../guide/browser/">Guide</a></li>
+          <li><a href="../guide/printing/">Printing</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina">GitHub</a></li>
+        </ul>
+      </nav>
+      <a href="../#install" class="button button-small">Get the desktop app</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <h1>Make a lithophane</h1>
+    <p class="intro">Everything runs in this browser tab. Your photo is not uploaded.</p>
+
+    <div class="maker">
+      <section class="stage" id="stage" aria-label="Preview">
+        <div class="empty" id="empty">
+          <p class="drop-hint">Drop a photo here</p>
+          <button type="button" class="button" id="choose">Choose a photo</button>
+          <button type="button" class="link-button" id="sample">Try a sample photo</button>
+        </div>
+        <img id="preview" alt="Your lithophane, lit from behind" hidden>
+        <button type="button" class="link-button" id="change" hidden>Choose another photo</button>
+      </section>
+      <p id="status" class="status" role="status"></p>
+
+      <input type="file" id="photo" accept="image/*,.heic,.heif" hidden>
+      <form id="settings" class="settings" novalidate>
+        <fieldset id="fields" disabled>
+          <legend class="visually-hidden">Settings</legend>
+
+          <div class="field">
+            <label for="shape">Shape</label>
+            <select id="shape">
+              <option value="rect">Rectangle</option>
+              <option value="circle">Circle</option>
+              <option value="heart">Heart</option>
+              <option value="outline">From a picture</option>
+              <option value="curved">Curved panel</option>
+              <option value="cylinder">Cylinder lampshade</option>
+            </select>
+          </div>
+          <div data-for="outline">
+            <label for="outline">Picture of the shape</label>
+            <input type="file" id="outline" accept="image/*">
+            <p class="hint">Black on white, or a PNG with a transparent background.</p>
+          </div>
+
+          <div class="pair">
+            <div class="field">
+              <label for="width" id="width-label">Width (mm)</label>
+              <input type="number" id="width" min="10" max="500" step="1" value="100" inputmode="decimal">
+            </div>
+            <div class="field" data-for="rect outline curved cylinder">
+              <label for="height">Height (mm)</label>
+              <input type="number" id="height" min="10" max="500" step="1" placeholder="Automatic" inputmode="decimal">
+            </div>
+          </div>
+          <div class="field" data-for="curved">
+            <label for="angle">Arc (degrees)</label>
+            <input type="number" id="angle" min="10" max="350" step="1" value="120" inputmode="decimal">
+          </div>
+          <div class="field" id="crop-field" hidden>
+            <label for="crop" id="crop-label">Move the photo</label>
+            <input type="range" id="crop" min="0" max="100" value="50">
+          </div>
+
+          <div class="field">
+            <label for="brightness">Brightness</label>
+            <input type="range" id="brightness" min="-100" max="100" value="0">
+          </div>
+          <div class="field">
+            <label for="contrast">Contrast</label>
+            <input type="range" id="contrast" min="-100" max="100" value="0">
+          </div>
+
+          <details>
+            <summary>Thickness, frame and detail</summary>
+            <div class="pair">
+              <div class="field">
+                <label for="min-thick">White parts (mm)</label>
+                <input type="number" id="min-thick" min="0.2" max="10" step="0.1" value="0.5" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="max-thick">Black parts (mm)</label>
+                <input type="number" id="max-thick" min="0.4" max="20" step="0.1" value="3" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="frame-width">Frame width (mm)</label>
+                <input type="number" id="frame-width" min="0" max="50" step="0.5" value="1" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="frame-height">Frame height (mm)</label>
+                <input type="number" id="frame-height" min="0" max="50" step="0.5" value="2" inputmode="decimal">
+              </div>
+              <div class="field" data-for="rect circle heart outline">
+                <label for="loop">Loop hole (mm)</label>
+                <input type="number" id="loop" min="0" max="50" step="0.5" value="0" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="resolution">Detail (pixels per mm)</label>
+                <input type="number" id="resolution" min="1" max="10" step="1" value="5" inputmode="numeric">
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="mirror"> Mirror the photo</label>
+            <p class="hint">Set the loop hole to 4 to hang the lithophane from a string.</p>
+          </details>
+
+          <button type="submit" class="button" id="make">Make the model</button>
+        </fieldset>
+      </form>
+
+      <section class="result" id="result" aria-labelledby="result-heading" tabindex="-1" hidden>
+        <h2 id="result-heading">Your model is ready</h2>
+        <p id="facts"></p>
+        <div class="downloads">
+          <button type="button" class="button" id="save-stl">Download STL</button>
+          <button type="button" class="button" id="save-3mf">Download 3MF</button>
+          <button type="button" class="link-button" id="view">View in 3D</button>
+        </div>
+        <p class="hint">Next: <a href="../guide/printing/">print settings and slicer presets</a>. Use an LED light only.</p>
+      </section>
+    </div>
+
+    <noscript><p>This page needs JavaScript. The <a href="../#install">desktop app</a> does not.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        Lumina is open source under the MIT License. This page runs its Python code with
+        <a href="https://pyodide.org/">Pyodide</a> (<a href="https://github.com/pyodide/pyodide">source</a>, MPL 2.0)
+        and <a href="https://opencv.org/">OpenCV</a> (Apache 2.0).
+        The first photo loads about 20 MB.
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

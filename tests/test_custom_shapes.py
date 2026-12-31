@@ -160,6 +160,12 @@ def test_unusable_outlines_are_refused(photo, save_outline):
             build(photo, outline_path=path, shape="heart")
 
 
+def test_preview_draws_a_hole_that_only_the_mesh_can_resolve(photo):
+    options = {"width_mm": 250, "height_mm": 250, "loop_mm": 0.5}
+    render_backlit(photo, **options)
+    assert is_closed(flat_lithophane(photo, resolution=4, **options))
+
+
 @pytest.mark.parametrize("bridge_px", range(2, 40, 3))
 def test_thin_bridges_never_leave_a_gap(photo, save_outline, bridge_px):
     """The model is in one piece, or refused if the bridge is too thin to print."""

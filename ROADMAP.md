@@ -49,7 +49,7 @@ Larger ideas that need a prototype before they are promised.
 
 | Item | Why | First step |
 | :--- | :--- | :--- |
-| Lumina in the browser | Most lithophane tools run on a web page. This would remove the install step, and photos would still stay on the device | Check that the mesh engine runs in WebAssembly at a usable speed |
+| The rest of Lumina in the browser | The browser app has no captions, lamp parts, filament matching or Spiral Betty yet | Captions wait for OpenCV 5 in Pyodide. The others can follow what people ask for |
 | Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Can build on 3MF export and the filament test tile | Print a small color test tile |
 
 ## Shipped
@@ -60,6 +60,7 @@ Larger ideas that need a prototype before they are promised.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.
 - [x] Folder export, lamp parts and remembered settings in the desktop app.
+- [x] A browser app that makes flat and curved lithophanes without an installation. The mesh engine runs in WebAssembly, and photos stay on the device.
 - [x] Outlines from a picture, such as a star or a logo.
 - [x] Captions below the photo, and a loop to hang flat shapes from.
 

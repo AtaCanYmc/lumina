@@ -7,6 +7,8 @@ on:
     paths:
       - "docs/**"
       - "website/**"
+      - "src/lumina/**"
+      - "pyproject.toml"
       - "mkdocs.yml"
       - "requirements-docs.txt"
       - ".github/workflows/pages.yml"
@@ -14,6 +16,8 @@ on:
     paths:
       - "docs/**"
       - "website/**"
+      - "src/lumina/**"
+      - "pyproject.toml"
       - "mkdocs.yml"
       - "requirements-docs.txt"
       - ".github/workflows/pages.yml"
@@ -39,6 +43,12 @@ jobs:
         run: |
           pip install -r requirements-docs.txt
           zensical build --clean --strict
+          python website/build_app.py site
+
+      - name: Make a model with the browser app
+        run: |
+          pip install -e . playwright==1.66.1
+          python website/check_app.py site
 
       - name: Upload artifact
         if: github.event_name != 'pull_request'
