@@ -1,0 +1,15 @@
+{
+  "name": "lumina",
+  "description": "Agent skills for Lumina, the lithophane generator.",
+  "owner": {
+    "name": "AtaCanYmc",
+    "url": "https://github.com/AtaCanYmc"
+  },
+  "plugins": [
+    {
+      "name": "lumina",
+      "source": "./",
+      "description": "Skills that teach an agent to turn photos into 3D-printable lithophanes, lamps and Spiral Betty drawings with Lumina."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "lumina",
+  "description": "Skills that teach an agent to turn photos into 3D-printable lithophanes, lamps and Spiral Betty drawings with Lumina.",
+  "version": "1.3.0",
+  "author": {
+    "name": "AtaCanYmc",
+    "url": "https://github.com/AtaCanYmc"
+  },
+  "homepage": "https://atacanymc.com.tr/lumina/guide/ai-agents/",
+  "repository": "https://github.com/AtaCanYmc/lumina",
+  "license": "MIT",
+  "keywords": ["lithophane", "3d-printing", "stl", "spiral-betty", "photo"]
+}

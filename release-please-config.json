@@ -12,7 +12,12 @@
       "extra-files": [
         "src/lumina/__init__.py",
         "README.md",
-        "docs/index.html"
+        "docs/index.html",
+        {
+          "type": "json",
+          "path": ".claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
       ]
     }
   }

@@ -10,6 +10,7 @@ description: Every lumina command and option for flat, curved and batch lithopha
 | [`lumina flat`](#lumina-flat) | Turn an image into a lithophane STL |
 | [`lumina curved`](#lumina-curved) | Turn an image into a curved panel or cylinder lampshade |
 | [`lumina batch`](#lumina-batch) | Turn a folder of photos into flat lithophanes |
+| [`lumina preview`](#lumina-preview) | Save a picture of the lit result without making an STL |
 | [`lumina base`](#lumina-base) | Make a tea-light base for a cylinder |
 | [`lumina mount`](#lumina-mount) | Make a clip that holds a panel in front of a nightlight |
 | [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
@@ -128,6 +129,18 @@ lumina batch [OPTIONS] INPUT_DIR
 It takes every option of [`lumina flat`](#lumina-flat) except `--preview`. `--output` is a folder and defaults to the input folder. Existing STL files with the same name are replaced.
 
 A photo that fails does not stop the others, but the command then exits with an error. If two photos differ only in their extension, the STL names keep it, as in `photo.jpg.stl`.
+
+---
+
+### `lumina preview`
+
+Saves a picture of the lithophane with a simulated lamp behind it. It makes no STL, so it is a quick way to check the crop and the contrast.
+
+```bash
+lumina preview [OPTIONS] INPUT_PATH
+```
+
+It takes every option of [`lumina flat`](#lumina-flat) except `--preview` and `--yes`, plus `--angle` and `--diameter` from [`lumina curved`](#lumina-curved). `--resolution` and `--frame-height` make no difference to the picture. Curved shapes are shown unrolled. `--output` defaults to `[input]_preview.png`.
 
 ---
 

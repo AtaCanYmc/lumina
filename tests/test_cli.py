@@ -3,6 +3,7 @@ import tempfile
 
 import cv2
 import numpy as np
+import pytest
 from click.testing import CliRunner
 
 from lumina.cli import cli, format_bytes, format_duration, render_box
@@ -199,3 +200,52 @@ class TestInteractiveCommand:
             assert result.exit_code == 0
             assert "Cancelled." in result.output
             assert not os.path.exists(os.path.join(tmpdir, "cancel.stl"))
+
+
+def test_preview_takes_the_options_of_flat_and_curved(tmp_path):
+    output = tmp_path / "new" / "lamp.png"
+    options = ["--angle", "360", "--diameter", "30", "--height", "40", "--crop"]
+    result = CliRunner().invoke(
+        cli, ["preview", "assets/images/example_input.jpg", "-o", str(output)] + options
+    )
+    assert result.exit_code == 0, result.output
+    height, width = cv2.imread(str(output)).shape[:2]
+    assert width / height == pytest.approx(3.14159 * 30 / 40, rel=0.05)
+
+
+def test_preview_refuses_a_shaped_curve():
+    result = CliRunner().invoke(
+        cli,
+        [
+            "preview",
+            "assets/images/example_input.jpg",
+            "--shape",
+            "heart",
+            "--angle",
+            "90",
+        ],
+    )
+    assert result.exit_code != 0
+    assert "--shape cannot be combined" in result.output
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--angle", "90", "--width", "80", "--diameter", "50"],
+        ["--angle", "90", "--diameter", "-5"],
+        ["--angle", "90", "--min-thick", "0"],
+    ],
+)
+def test_preview_refuses_what_curved_refuses(tmp_path, options):
+    photo = "assets/images/example_input.jpg"
+    preview = tmp_path / "p.png"
+    results = [
+        CliRunner().invoke(cli, [command, photo, "-o", str(path)] + options)
+        for command, path in (("preview", preview), ("curved", tmp_path / "c.stl"))
+    ]
+    assert all(result.exit_code != 0 for result in results)
+    errors = [result.output.splitlines()[-1] for result in results]
+    assert errors[0].startswith("Error: ")
+    assert errors[0] == errors[1]
+    assert not preview.exists()
