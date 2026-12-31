@@ -185,7 +185,7 @@ Open `http://localhost:8000/lumina/guide/` for the documentation. New pages go i
 
 ### Browser App
 
-The page in `docs/app/` runs the Python package in the browser with [Pyodide](https://pyodide.org/). `bridge.py` connects the form to the public API, and `tests/test_browser_app.py` tests it without a browser. To try the whole page, add the engine to a built site and serve it:
+The three pages in `docs/app/` run the Python package in the browser with [Pyodide](https://pyodide.org/). `bridge.py` connects the forms to the public API, and `tests/test_browser_app.py` tests it without a browser. To try the whole app, add the engine to a built site and serve it:
 
 ```bash
 zensical build --clean --strict

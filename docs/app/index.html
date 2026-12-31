@@ -55,6 +55,11 @@
   </header>
 
   <main id="main" class="wrap">
+    <nav class="pages" aria-label="Browser app">
+      <a href="./" aria-current="page">Lithophane</a>
+      <a href="./spiral-betty/">Spiral Betty</a>
+      <a href="./parts/">Lamp parts and filament</a>
+    </nav>
     <h1>Make a lithophane</h1>
     <p class="intro">Everything runs in this browser tab. Your photo is not uploaded.</p>
 
@@ -147,9 +152,13 @@
                 <label for="resolution">Detail (pixels per mm)</label>
                 <input type="number" id="resolution" min="1" max="10" step="1" value="5" inputmode="numeric">
               </div>
+              <div class="field">
+                <label for="absorption">Filament (per mm)</label>
+                <input type="number" id="absorption" min="0.1" max="10" step="any" placeholder="Not measured" inputmode="decimal">
+              </div>
             </div>
             <label class="check"><input type="checkbox" id="mirror"> Mirror the photo</label>
-            <p class="hint">Set the loop hole to 4 to hang the lithophane from a string.</p>
+            <p class="hint">Set the loop hole to 4 to hang the lithophane from a string. <a href="parts/#filament">Measure your filament</a> to match its tones to the photo.</p>
           </details>
 
           <button type="submit" class="button" id="make">Make the model</button>

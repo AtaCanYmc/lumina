@@ -8,7 +8,7 @@ async function start() {
   const [python, wheels, code] = await Promise.all([
     loadPyodide({ indexURL: base }),
     fetch(base + "wheels.json").then((response) => response.json()),
-    fetch("bridge.py").then((response) => response.text()),
+    fetch(new URL("bridge.py", self.location.href)).then((response) => response.text()),
   ]);
   await python.loadPackage([
     "numpy",

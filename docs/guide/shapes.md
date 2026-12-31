@@ -79,7 +79,7 @@ The loop comes on top of the height you set. It works on every flat shape. Hang 
 
 ## Spiral Betty
 
-A Spiral Betty drawing is one continuous spiral that thickens in the shadows. Print it on paper, or turn it into a lithophane:
+A Spiral Betty drawing is one continuous spiral that thickens in the shadows. Make one [in the browser](https://atacanymc.com.tr/lumina/app/spiral-betty/), or on the command line. Print it on paper, or turn it into a lithophane:
 
 ```bash
 lumina spiral photo.jpg --lines 45

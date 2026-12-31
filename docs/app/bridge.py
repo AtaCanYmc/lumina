@@ -7,11 +7,21 @@ import cv2
 import numpy as np
 
 import lumina
-from lumina.core.image_service import read_image, read_outline
+from lumina.core.image_service import (
+    adjust_tones,
+    crop_to_aspect,
+    read_image,
+    read_outline,
+)
 from lumina.core.preview_service import render_backlit
 from lumina.core.stl_service import expected_stl_bytes
 
 # WebAssembly has at most 4 GB, and building takes about seven times the file size.
+PARTS = {
+    "base": lumina.tealight_base,
+    "clip": lumina.nightlight_mount,
+    "tile": lumina.filament_test_tile,
+}
 MAX_STL_BYTES = 150_000_000
 PREVIEW_PHOTO_PX = 1600
 
@@ -56,6 +66,7 @@ def lithophane_options(settings: dict) -> dict:
         "brightness",
         "contrast",
         "mirror",
+        "absorption_per_mm",
     ):
         options[name] = settings[name]
     if shape == "curved":
@@ -111,6 +122,23 @@ def save_viewer(path: str) -> dict:
     with open(path, "w", encoding="utf-8") as file:
         file.write(html)
     return {}
+
+
+def draw_spiral(settings: dict, path: str) -> dict:
+    """Draws the middle or the chosen part of the photo, cropped to a square."""
+    photo = crop_to_aspect(state["small"], 1, 1, settings["crop_x"], settings["crop_y"])
+    photo = adjust_tones(photo, settings["brightness"], settings["contrast"])
+    cv2.imwrite(path, lumina.generate_spiral_betty_png(photo, lines=settings["lines"]))
+    return {}
+
+
+def save_part(name: str, sizes: dict, path: str) -> dict:
+    lumina.save_mesh(PARTS[name](**sizes), path)
+    return {}
+
+
+def measure_filament(path: str) -> dict:
+    return {"absorption_per_mm": round(lumina.measure_absorption(path), 2)}
 
 
 def call(name: str, arguments: str) -> str:

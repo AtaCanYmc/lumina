@@ -1,94 +1,24 @@
-const $ = (id) => document.getElementById(id);
+import { $, ask, download, engineRunning, loadImage, onEngineLost, say, sendFile, useSample } from "./engine.js";
+
 const fields = $("fields");
-const statusLine = $("status");
 
 let photo = null; // { file, name, width, height }
 let outline = null; // { file, width, height }
 let photoInWorker = false;
 let outlineInWorker = false;
 
-function say(message, isError = false) {
-  statusLine.textContent = message;
-  statusLine.classList.toggle("error", isError);
-}
-
-// Worker requests
-
-let worker = null;
-let lastId = 0;
-const waiting = new Map();
-
-function dropWorker() {
-  worker?.terminate();
-  worker = null;
+onEngineLost(() => {
   photoInWorker = false;
   outlineInWorker = false;
-  for (const { reject } of waiting.values()) {
-    reject(new Error("Something went wrong in the mesh engine. Check your connection and try again."));
-  }
-  waiting.clear();
-}
-
-function ask(name, request = {}) {
-  if (!worker) {
-    worker = new Worker("worker.js", { type: "module" });
-    worker.onerror = dropWorker;
-    worker.onmessage = ({ data }) => {
-      if (data.crashed) return dropWorker();
-      const { resolve, reject } = waiting.get(data.id);
-      waiting.delete(data.id);
-      if (data.error) reject(new Error(data.error));
-      else resolve(data);
-    };
-  }
-  return new Promise((resolve, reject) => {
-    const id = ++lastId;
-    waiting.set(id, { resolve, reject });
-    worker.postMessage({ id, name, ...request });
-  });
-}
-
-async function sendFile(name, path, file) {
-  const input = { path, bytes: await file.arrayBuffer() };
-  return (await ask(name, { args: [path], input })).result;
-}
+});
 
 // Photos
-
-/** Lets the browser decode formats that Lumina cannot, such as HEIC in Safari. */
-async function convert(file) {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext("2d").drawImage(bitmap, 0, 0);
-  const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!png) throw new Error("too large");
-  return png;
-}
-
-async function loadImage(name, path, file) {
-  try {
-    return { file, ...(await sendFile(name, path, file)) };
-  } catch (error) {
-    if (!worker) throw error;
-    let png;
-    try {
-      png = await convert(file);
-    } catch {
-      throw new Error(
-        "This browser cannot open that file. Save it as JPG or PNG, or use the desktop app, which also opens HEIC."
-      );
-    }
-    return { file: png, ...(await sendFile(name, path, png)) };
-  }
-}
 
 async function openPhoto(file) {
   if (!file) return;
   clearResult();
   $("stage").setAttribute("aria-busy", "true");
-  say(worker && photoInWorker ? "Opening the photo..." : "Loading the mesh engine. The first time takes a moment...");
+  say(engineRunning() && photoInWorker ? "Opening the photo..." : "Loading the mesh engine. The first time takes a moment...");
   try {
     const opened = await loadImage("load_photo", "/tmp/photo", file);
     photo = { ...opened, name: (file.name || "lithophane").replace(/\.[^.]*$/, "") };
@@ -162,6 +92,7 @@ function readSettings() {
     frame_height_mm: number("frame-height"),
     loop_mm: number("loop"),
     resolution: number("resolution"),
+    absorption_per_mm: number("absorption"),
     mirror: $("mirror").checked,
     outline_path: "/tmp/outline",
   };
@@ -172,7 +103,8 @@ function findProblem() {
   if ($("shape").value === "outline" && !outline) return "Choose a picture of the shape.";
   for (const input of fields.querySelectorAll('input[type="number"]')) {
     if (input.closest("[hidden]")) continue;
-    const optional = input.id === "height" && $("shape").value !== "cylinder";
+    const optional =
+      input.id === "absorption" || (input.id === "height" && $("shape").value !== "cylinder");
     if (input.validity.badInput || !input.checkValidity() || (!optional && input.value === "")) {
       const label = input.labels[0].textContent;
       const step = input.id === "resolution" ? "a whole number" : "a number";
@@ -272,11 +204,7 @@ $("settings").addEventListener("submit", (event) => {
 async function save(extension, type) {
   const path = `/tmp/model.${extension}`;
   const { bytes } = await ask("save", { args: [path], output: path });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([bytes], { type }));
-  link.download = `${photo.name}.${extension}`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  download(bytes, `${photo.name}.${extension}`, type);
 }
 
 $("save-stl").addEventListener("click", () => busy("Preparing the STL...", () => save("stl", "model/stl")));
@@ -309,10 +237,7 @@ $("photo").addEventListener("change", (event) => {
   openPhoto(event.target.files[0]);
   event.target.value = ""; // The same file can be chosen again
 });
-$("sample").addEventListener("click", async () => {
-  const response = await fetch("../assets/example_input_1200.jpg");
-  openPhoto(new File([await response.blob()], "sample.jpg"));
-});
+$("sample").addEventListener("click", async () => openPhoto(await useSample()));
 
 $("stage").addEventListener("dragover", (event) => {
   event.preventDefault();
@@ -352,3 +277,10 @@ $("settings").addEventListener("input", () => {
 });
 
 showShapeFields();
+
+// The filament page links here with the number it measured.
+const absorption = new URLSearchParams(location.search).get("absorption");
+if (absorption) {
+  $("absorption").value = absorption;
+  $("absorption").closest("details").open = true;
+}
