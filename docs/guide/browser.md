@@ -28,6 +28,10 @@ Then set up your slicer with the [print settings](printing.md).
 
 The page downloads the program, and your browser does the work. The photo and the model are never sent anywhere. The page contacts no other website, and the [source code](https://github.com/AtaCanYmc/lumina/tree/main/docs/app) is public.
 
+## In Color
+
+Choose **Rectangle in color** as the shape to make a [color lithophane](color.md) for a printer that changes between four filaments. It downloads as a 3MF. The parts page also has the color test chart, and measures your filaments from a photo of it.
+
 ## What It Can Do
 
 | | Browser app | [Desktop app](desktop-app.md) |
@@ -36,6 +40,7 @@ The page downloads the program, and your browser does the work. The photo and th
 | [Curved panel and cylinder](lamps.md) | Yes | Yes |
 | STL, 3MF and 3D view | Yes | Yes |
 | HEIC photos from an iPhone | Only if the browser can open them, as Safari does | Yes |
+| [Color lithophane](color.md) | Yes | No, use the command line |
 | [Lamp parts](lamps.md#tea-light-base) and Spiral Betty | Yes | Yes |
 | [Filament matching](printing.md#match-your-filament) | Yes | Yes |
 | [Caption](shapes.md#caption) | No | Yes |

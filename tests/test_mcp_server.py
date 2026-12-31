@@ -58,6 +58,8 @@ def test_tools_are_described(folder):
         "inspect_photo",
         "preview_lithophane",
         "create_lithophane",
+        "preview_color_lithophane",
+        "create_color_lithophane",
         "create_spiral_betty",
         "create_tealight_base",
         "create_nightlight_clip",
@@ -79,10 +81,45 @@ def test_reference_lists_every_parameter(folder):
     reference = (Path(__file__).parents[1] / "docs" / "MCP.md").read_text("utf-8")
     for tool in asyncio.run(run()):
         section = reference.split(f"### `{tool.name}`\n")[1].split("\n##")[0]
-        if tool.name == "preview_lithophane":
-            continue  # Refers to create_lithophane
+        if tool.name.startswith("preview"):
+            continue  # Refers to the tool that creates it
         for name in tool.input_schema["properties"]:
             assert f"| `{name}` |" in section, (tool.name, name)
+
+
+def test_color(folder):
+    photo = np.zeros((60, 80, 3), dtype=np.uint8)
+    photo[:, :40, 2] = photo[:, 40:, 0] = 255
+    cv2.imwrite(str(folder / "color.png"), photo)
+    server = create_server([folder])
+    arguments = {"photo_path": "color.png", "width_mm": 30}
+
+    shown = call(server, "preview_color_lithophane", **arguments)
+    assert not shown.is_error, text(shown)
+    assert base64.b64decode(shown.content[0].data).startswith(b"\x89PNG")
+
+    result = call(
+        server,
+        "create_color_lithophane",
+        output_path="a.3mf",
+        color_absorption=[3, 4, 5],
+        **arguments,
+    )
+    assert not result.is_error, text(result)
+    report = result.structured_content
+    assert report["filaments"] == ["white", "yellow", "magenta", "cyan"]
+    assert report["width_mm"] == 30 and os.path.getsize(report["path"])
+
+    for bad in (
+        {"output_path": "a.stl"},
+        {"output_path": "a.3mf"},
+        {"output_path": "../b.3mf"},
+        {"output_path": "b.3mf", "width_mm": 400, "resolution": 10},
+        {"output_path": "b.3mf", "color_absorption": [3, 4]},
+        {"output_path": "b.3mf", "color_absorption": [3, 0, 4]},
+    ):
+        refused = call(server, "create_color_lithophane", **{**arguments, **bad})
+        assert refused.is_error, bad
 
 
 def test_photo_to_viewer_page(folder):

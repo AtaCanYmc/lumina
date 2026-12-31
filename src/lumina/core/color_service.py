@@ -5,7 +5,9 @@ ordinary white relief on top of it sets the brightness:
 
     white relief
     cyan layers       the rest of each layer is filled with white
+    white layer       keeps the white parts of two colors from touching at an edge
     magenta layers
+    white layer
     yellow layers
     white base        printed first, this is the smooth side
 """
@@ -18,19 +20,21 @@ from stl import Mesh, mesh
 
 from .image_service import (
     GAMMA,
+    fit_dimensions,
     match_filament,
     prepare_photo,
     read_image,
     to_unit_range,
 )
 from .preview_service import ABSORPTION_PER_MM, BACKGROUND_BGR, LAMP_BGR
-from .stl_service import image_to_flat_stl, mesh_from_faces
+from .stl_service import estimate_stl_bytes, image_to_flat_stl, mesh_from_faces
 
 # The channel of a BGR image that each filament blocks, in printing order.
 FILAMENTS = {"yellow": 0, "magenta": 1, "cyan": 2}
 
-# How strongly a colored filament dims the light it should block, per mm. An
-# estimate, not measured. Real filaments also dim the other two channels a bit.
+# How much more a colored filament dims the light it should block than white does,
+# per mm. Every colored layer takes the place of a white one, so only the difference
+# shows. An estimate, not measured. The other two channels are dimmed a bit too.
 COLOR_ABSORPTION_PER_MM = 4.0
 SIDE_ABSORPTION = 0.1
 
@@ -40,13 +44,17 @@ BASE_MM = 0.2
 CELL_MM = 0.5
 
 TILE_CELL_MM = 10.0
-TILE_WHITE_MM = 0.4
+# White layers on top of the test tile, which spread the light
+TILE_COVER_LAYERS = 3
+
+# Bytes of STL per cell for the color layers of a detailed photo, about 20 triangles
+STACK_BYTES_PER_CELL = 1000
 
 ColorAbsorption = float | tuple[float, float, float]
 
 
 def absorption_matrix(color_absorption: ColorAbsorption) -> np.ndarray:
-    """Absorption per mm of each filament (columns) for each BGR channel (rows).
+    """Extra absorption per mm of each filament (columns) for each BGR channel (rows).
 
     The setting is one number, or one each for cyan, magenta and yellow.
     """
@@ -87,14 +95,37 @@ def plan_colors(
     """
     density = -np.log(darkest + (1 - darkest) * photo**GAMMA)
     amount = density @ np.linalg.inv(absorption).T
-    amount = (amount - amount.min(axis=2, keepdims=True)) / layer_mm
+    # The mix of filaments that dims every channel the same. The filaments differ in
+    # strength, so it is not the same amount of each.
+    neutral = np.linalg.inv(absorption).sum(axis=1)
+    amount -= neutral * (amount / neutral).min(axis=2, keepdims=True)
+    amount /= layer_mm
     # A single cell of another color would hardly show and is hard to print.
     amount = cv2.medianBlur(amount.astype(np.float32), 3)
     # Alternate rows round up and down between two numbers of layers. The eye mixes
     # them, which halves the steps, and rows print better than single dots.
     amount[::2] += 0.25
     amount[1::2] -= 0.25
-    return np.clip(np.rint(amount), 0, color_layers).astype(np.uint8)
+    layers = np.clip(np.rint(amount), 0, color_layers).astype(np.uint8)
+    return join_corner_contacts(layers)
+
+
+def join_corner_contacts(layers: np.ndarray) -> np.ndarray:
+    """Adds color where two cells of the same height only touch at a corner.
+
+    Such a part would have edges that belong to four walls, which slicers may refuse.
+    """
+    layers = layers.copy()
+    # Views of the four cells around every inner corner
+    a, b = layers[:-1, :-1], layers[:-1, 1:]
+    c, d = layers[1:, :-1], layers[1:, 1:]
+    while True:
+        down, up = np.minimum(a, d), np.minimum(b, c)
+        first, second = down > np.maximum(b, c), up > np.maximum(a, d)
+        if not first.any() and not second.any():
+            return layers
+        b[first] = down[first]
+        a[second] = up[second]
 
 
 def color_light(
@@ -183,6 +214,23 @@ def split_photo(
     return layers, light, relief, width_mm, height_mm
 
 
+def expected_color_bytes(photo: str | np.ndarray, settings: dict) -> int:
+    """Estimates the size as STL for the arguments of color_lithophane.
+
+    The memory it takes to build follows from this, as for other lithophanes.
+    """
+    image = photo if isinstance(photo, np.ndarray) else read_image(photo, True)
+    width, height = fit_dimensions(
+        image.shape[1],
+        image.shape[0],
+        settings["width_mm"],
+        settings["height_mm"],
+        frame_mm=settings["frame_thick_mm"],
+    )
+    relief = estimate_stl_bytes(width, height, settings["resolution"])
+    return relief + int(width * height / CELL_MM**2 * STACK_BYTES_PER_CELL)
+
+
 def color_lithophane(
     image_path: str,
     width_mm: float | None = None,
@@ -216,16 +264,17 @@ def color_lithophane(
         min_thickness (float, optional): Smallest thickness of the relief. Defaults to 0.4.
         absorption_per_mm (float, optional): How strongly the white filament dims
             light. Defaults to 1.2, typical for white PLA.
-        color_absorption (float | tuple, optional): How strongly the colored filaments
-            dim the light they block, per mm. One number, or one each for cyan, magenta
+        color_absorption (float | tuple, optional): How much more the colored filaments
+            dim the light they block than the white one, per mm. One number, or one each for cyan, magenta
             and yellow, as measure_color_absorption returns. Defaults to 4.0, an estimate.
         color_layers (int, optional): Most layers of each color. Defaults to 5.
         layer_mm (float, optional): Layer height to print with. The first layer must
             be 0.2 mm. Defaults to 0.12.
 
     Returns:
-        dict[str, mesh.Mesh]: Closed meshes for white, yellow, magenta and cyan. A
-            color that the photo does not need is left out.
+        dict[str, mesh.Mesh]: Closed meshes for the white filling, yellow, magenta, cyan
+            and the relief, which is white too. A color that the photo does not need is
+            left out.
     """
     layers, _, relief, width_mm, height_mm = split_photo(
         photo=image_path,
@@ -259,9 +308,18 @@ def color_lithophane(
     parts = color_stack(
         layers, width_mm, height_mm, frame_thick_mm, color_layers, layer_mm
     )
-    top.vectors[:, :, 2] += BASE_MM + 3 * color_layers * layer_mm
-    parts["white"] = mesh.Mesh(np.concatenate([parts["white"].data, top.data]))
+    top.vectors[:, :, 2] += stack_height(color_layers, layer_mm)
+    parts["relief"] = top
     return parts
+
+
+def stack_layers(color_layers: int) -> int:
+    """Printed layers below the relief: the base, three colors and white between them."""
+    return 1 + 3 * color_layers + 2
+
+
+def stack_height(color_layers: int, layer_mm: float) -> float:
+    return BASE_MM + layer_mm * (stack_layers(color_layers) - 1)
 
 
 def color_stack(
@@ -271,20 +329,22 @@ def color_stack(
     frame_mm: float,
     color_layers: int,
     layer_mm: float,
+    cover_layers: int = 0,
 ) -> dict[str, mesh.Mesh]:
     """Builds the flat block of color layers, with white wherever there is no color."""
     rows, cols = layers.shape[:2]
-    # The first layer is the base. 0 is white, the rest are the filaments in order.
-    parts = np.zeros((1 + 3 * color_layers, rows, cols), dtype=np.uint8)
+    # 0 is white, the rest are the filaments in order.
+    parts = np.zeros((stack_layers(color_layers), rows, cols), dtype=np.uint8)
     for number in range(3):
         for step in range(color_layers):
             colored = layers[:, :, number] > step
-            parts[1 + number * color_layers + step][colored] = number + 1
+            parts[1 + number * (color_layers + 1) + step][colored] = number + 1
     # Seen from the smooth side, x runs to the left. Photos start at the top.
     parts = parts[:, ::-1, ::-1]
 
     x = np.linspace(frame_mm, width_mm - frame_mm, cols + 1)
     y = np.linspace(frame_mm, height_mm - frame_mm, rows + 1)
+    parts = np.pad(parts, ((0, cover_layers), (0, 0), (0, 0)))
     if frame_mm:
         parts = np.pad(parts, ((0, 0), (1, 1), (1, 1)))
         x = np.concatenate([[0], x, [width_mm]])
@@ -395,14 +455,9 @@ def color_test_tile(
     for row, name in enumerate(["cyan", "magenta", "yellow"]):
         layers[row, :, list(FILAMENTS).index(name)] = np.arange(color_layers + 1)
     width, height = (color_layers + 1) * TILE_CELL_MM, 3 * TILE_CELL_MM
-    parts = color_stack(layers, width, height, 0.0, color_layers, layer_mm)
-    top = BASE_MM + 3 * color_layers * layer_mm
-    cover = block_mesh(
-        np.ones((1, 1, 1), dtype=bool), [0, width], [0, height], [0, TILE_WHITE_MM]
+    return color_stack(
+        layers, width, height, 0.0, color_layers, layer_mm, TILE_COVER_LAYERS
     )
-    cover.vectors[:, :, 2] += top
-    parts["white"] = mesh.Mesh(np.concatenate([parts["white"].data, cover.data]))
-    return parts
 
 
 def measure_color_absorption(
@@ -417,8 +472,9 @@ def measure_color_absorption(
         layer_mm (float, optional): As the tile was made. Defaults to 0.12.
 
     Returns:
-        tuple[float, float, float]: Absorption per mm of cyan, magenta and yellow, for
-            the color_absorption setting.
+        tuple[float, float, float]: How much more cyan, magenta and yellow dim the light
+            than white, per mm, for the color_absorption setting. The fields differ only
+            in how much white the color replaces, so this is what their steps show.
     """
     check_layers(color_layers, layer_mm)
     if color_layers < 2:

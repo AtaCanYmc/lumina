@@ -250,14 +250,15 @@ lumina color [OPTIONS] INPUT_PATH
 | Option | Short | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `--output` | `-o` | `<input>_color.3mf` | Path of the model. It has to be a `.3mf` file, because STL has no colors. |
-| `--max-thick` | | `2.4` | Largest thickness of the white relief in millimeters. The color layers, 2 mm by default, come on top of that. |
+| `--max-thick` | | `2.4` | Largest thickness of the white relief in millimeters. The color layers, 2.24 mm by default, come on top of that. |
 | `--min-thick` | | `0.4` | Smallest thickness of the white relief in millimeters. |
 | `--frame-thick` | | `2.0` | Width of the white frame in millimeters. |
 | `--absorption` | | `1.2` | How strongly the white filament dims light per mm. Measure it with [`lumina read-tile`](#lumina-read-tile). |
-| `--color-absorption` | | `4.0 4.0 4.0` | The same for cyan, magenta and yellow, in that order. Measure it with [`lumina read-color-tile`](#lumina-read-color-tile). |
+| `--color-absorption` | | `4.0 4.0 4.0` | How much more cyan, magenta and yellow filament dim light than white, per mm and in that order. Measure it with [`lumina read-color-tile`](#lumina-read-color-tile). |
 | `--color-layers` | | `5` | Most layers of each color, from 1 to 20. |
 | `--layer-height` | | `0.12` | Layer height you print with, in millimeters. The first layer must be 0.2 mm. |
 | `--picture` | | none | Also saves a PNG of the simulated result, lit from behind. |
+| `--yes` | `-y` | off | Make very large models without asking. |
 
 ---
 

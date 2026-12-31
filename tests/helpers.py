@@ -19,6 +19,16 @@ def is_closed(mesh) -> bool:
     return np.array_equal(forward, backward)
 
 
+def is_manifold(mesh) -> bool:
+    """True if the mesh is closed and every edge belongs to exactly two triangles."""
+    points = np.round(mesh.vectors.reshape(-1, 3).astype(float), 3)
+    _, index = np.unique(points, axis=0, return_inverse=True)
+    faces = index.reshape(-1, 3)
+    edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    _, counts = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+    return is_closed(mesh) and bool((counts == 2).all())
+
+
 def volume(mesh) -> float:
     return float(mesh.get_mass_properties()[0])
 

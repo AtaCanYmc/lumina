@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import zipfile
 
 import cv2
 import numpy as np
@@ -9,9 +10,11 @@ import pytest
 from stl import mesh
 
 from lumina import (
+    color_lithophane,
     curved_lithophane,
     flat_lithophane,
     generate_spiral_betty_png,
+    save_color_3mf,
     tealight_base,
 )
 from tests.helpers import is_closed
@@ -35,6 +38,8 @@ SETTINGS = {
     "mirror": False,
     "outline_path": None,
     "absorption_per_mm": None,
+    "color_absorption": [None, None, None],
+    "layer_mm": 0.12,
 }
 
 
@@ -116,6 +121,35 @@ def test_form_makes_the_same_model_as_the_library(
     )
     assert facts["stl_bytes"] == (tmp_path / "model.stl").stat().st_size
     assert facts["grams"] > 0
+
+
+def test_color(bridge, tmp_path):
+    settings = {
+        **SETTINGS,
+        "shape": "color",
+        "width_mm": 30,
+        "min_thickness": 0.4,
+        "max_thickness": 2.4,
+        "frame_thick_mm": 2,
+        "color_absorption": [3, None, 2],
+    }
+    call(bridge, "load_photo", PHOTO)
+    facts = call(bridge, "build", settings)
+    assert facts["filaments"] == ["white", "yellow", "magenta", "cyan"]
+    made, expected = tmp_path / "made.3mf", tmp_path / "expected.3mf"
+    call(bridge, "save", str(made))
+    parts = color_lithophane(
+        PHOTO, width_mm=30, resolution=2, color_absorption=(3, 4, 2)
+    )
+    save_color_3mf(parts, expected)
+    with zipfile.ZipFile(made) as a, zipfile.ZipFile(expected) as b:
+        assert a.read("3D/3dmodel.model") == b.read("3D/3dmodel.model")
+
+    call(bridge, "preview", settings, str(tmp_path / "preview.png"))
+    assert np.ptp(cv2.imread(str(tmp_path / "preview.png")).astype(int), axis=2).max()
+    chart = tmp_path / "chart.3mf"
+    call(bridge, "save_part", "color-tile", {}, str(chart))
+    assert chart.exists()
 
 
 def test_outline(bridge, tmp_path, outline):

@@ -61,7 +61,7 @@
       <a href="../parts/" aria-current="page">Lamp parts and filament</a>
     </nav>
     <h1>Lamp parts and filament</h1>
-    <p class="intro">Parts made to your measurements, as STL files. Nothing is uploaded.</p>
+    <p class="intro">Parts made to your measurements, ready to print. Nothing is uploaded.</p>
 
     <p class="warning">Use LED lights only. A flame or a hot bulb melts PLA. Print one part first to check the fit, and raise the gap if it is too tight.</p>
     <p id="status" class="status" role="status"></p>
@@ -124,6 +124,22 @@
         </div>
         <input type="file" id="tile-photo" accept="image/*,.heic,.heif" hidden>
         <p id="measured" hidden></p>
+      </form>
+
+      <form class="part" data-part="color-tile" id="colors">
+        <h2>Color test chart</h2>
+        <p>
+          Shows how strongly cyan, magenta and yellow filament color the light, for
+          <a href="../../guide/color/">color lithophanes</a>. Print it lying flat, with 0.2 mm for the first layer and
+          0.12 mm for the others. Photograph the smooth side against an even light, with cyan at the top and the clear
+          fields on the left, and crop the photo to the edges of the chart.
+        </p>
+        <div class="downloads">
+          <button type="submit" class="button">Download chart</button>
+          <button type="button" class="button" id="measure-colors">Measure the chart</button>
+        </div>
+        <input type="file" id="chart-photo" accept="image/*,.heic,.heif" hidden>
+        <p id="measured-colors" hidden></p>
       </form>
     </div>
 

@@ -41,6 +41,16 @@ def download(page: Page, button: str, folder: Path) -> Path:
     return path
 
 
+def shown_picture(page: Page, folder: Path) -> Path:
+    data = page.evaluate("""async () => {
+        const response = await fetch(document.getElementById("preview").src);
+        return [...new Uint8Array(await response.arrayBuffer())];
+    }""")
+    path = folder / "shown.png"
+    path.write_bytes(bytes(data))
+    return path
+
+
 def check(page: Page, folder: Path) -> None:
     status = page.locator("#status")
     preview = page.locator("#preview")
@@ -95,6 +105,21 @@ def check(page: Page, folder: Path) -> None:
     model = mesh.Mesh.from_file(str(download(page, "Download STL", folder)))
     assert is_closed(model)
     assert abs(np.ptp(model.x) - 100) < 0.01
+
+    # In color, with four filaments in one 3MF
+    page.get_by_label("Shape", exact=True).select_option("color")
+    expect(status).to_have_text("")
+    expect(page.get_by_label("Black parts (mm)")).to_have_value("2.4")
+    page.get_by_role("button", name="Make the model").click()
+    expect(page.locator("#facts")).to_contain_text("white, yellow, magenta, cyan")
+    expect(page.locator("#save-stl")).to_be_hidden()
+    with zipfile.ZipFile(download(page, "Download 3MF", folder)) as package:
+        assert package.read("3D/3dmodel.model").count(b"<component ") == 5
+    colorful = cv2.imread(str(shown_picture(page, folder)))
+    assert np.ptp(colorful.astype(int), axis=2).max() > 100
+    page.get_by_label("Shape", exact=True).select_option("outline")
+    expect(page.get_by_label("Black parts (mm)")).to_have_value("3")
+    expect(status).to_have_text("")
 
     # A crashed engine is replaced and gets both files again
     page.evaluate("workers.at(-1).dispatchEvent(new Event('error'))")
@@ -170,6 +195,23 @@ def check_parts(page: Page, folder: Path) -> None:
     page.locator("#tile-photo").set_input_files(folder / "tile.png")
     page.get_by_role("link", name="Make a lithophane with it").click()
     expect(page.get_by_label("Filament (per mm)")).to_have_value("1.2")
+
+    # The same for the color chart
+    page.go_back()
+    with page.expect_download(timeout=LOADING_MS) as event:
+        page.get_by_role("button", name="Download chart").click()
+    assert event.value.suggested_filename.endswith(".3mf")
+    chart = np.full((3, 6, 3), 0.9)
+    for row, channel in enumerate([2, 1, 0]):
+        chart[row, :, channel] *= np.exp(-3 * 0.12 * np.arange(6))
+    chart = np.rint(255 * chart ** (1 / GAMMA)).astype(np.uint8)
+    chart = cv2.resize(chart, (600, 300), interpolation=cv2.INTER_NEAREST)
+    cv2.imwrite(str(folder / "chart.png"), chart)
+    page.locator("#chart-photo").set_input_files(folder / "chart.png")
+    expect(page.locator("#measured-colors")).to_contain_text("Cyan 3")
+    page.locator("#measured-colors a").click()
+    expect(page.get_by_label("Shape", exact=True)).to_have_value("color")
+    assert abs(float(page.get_by_label("Yellow (per mm)").input_value()) - 3) < 0.1
 
 
 CHECKS = {"app/": check, "app/spiral-betty/": check_spiral, "app/parts/": check_parts}

@@ -80,6 +80,7 @@ If you installed Lumina with `pip install "lumina-tools[mcp]"`, the command is `
 | `inspect_photo` | Size, brightness and advice on settings |
 | `preview_lithophane` | A picture of the lithophane with a simulated lamp behind it |
 | `create_lithophane` | An STL or 3MF model: rectangle, circle, heart, curved panel or cylinder |
+| `preview_color_lithophane`, `create_color_lithophane` | The same in [color](color.md), for printers with four filaments |
 | `create_spiral_betty` | A PNG drawn as one spiral line |
 | `create_tealight_base` | A base for a cylinder lampshade |
 | `create_nightlight_clip` | A clip that holds a panel in front of a nightlight |

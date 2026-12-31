@@ -29,7 +29,12 @@ from lumina.core.batch_service import (
     run_batch,
 )
 from lumina.core.caption_service import DEFAULT_CAPTION_MM
-from lumina.core.color_service import BASE_MM, COLOR_ABSORPTION_PER_MM, render_color
+from lumina.core.color_service import (
+    BASE_MM,
+    COLOR_ABSORPTION_PER_MM,
+    expected_color_bytes,
+    render_color,
+)
 from lumina.core.image_service import write_image
 from lumina.core.mesh_file import MESH_SUFFIXES
 from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
@@ -738,7 +743,7 @@ def tile_options(command):
     default=(COLOR_ABSORPTION_PER_MM,) * 3,
     show_default=True,
     metavar="CYAN MAGENTA YELLOW",
-    help="How strongly each colored filament dims light per mm. Measure it with "
+    help="How much more each colored filament dims light than white, per mm. Measure it with "
     "color-tile and read-color-tile.",
 )
 @tile_options
@@ -748,6 +753,7 @@ def tile_options(command):
     default=None,
     help="Also save a PNG of the simulated result, lit from behind.",
 )
+@yes_option
 def color(
     input_path: str,
     output: str | None,
@@ -759,6 +765,7 @@ def color(
     color_layers: int,
     layer_height: float,
     picture: str | None,
+    yes: bool,
     **options,
 ):
     """Turns a photo into a color lithophane of white, cyan, magenta and yellow.
@@ -791,16 +798,19 @@ def color(
             os.makedirs(os.path.dirname(os.path.abspath(picture)), exist_ok=True)
             write_image(picture, render_color(input_path, **drawing))
             click.secho(f"Picture saved to: {picture}", fg="green")
+        confirm_large_file(expected_color_bytes(input_path, settings), yes)
         parts = color_lithophane(input_path, **settings)
         save_color_3mf(parts, output)
+    except click.Abort:
+        raise
     except Exception as e:
         raise click.ClickException(str(e)) from e
-    width, height, depth = parts["white"].vectors.max(axis=(0, 1))
+    width, height, depth = parts["relief"].vectors.max(axis=(0, 1))
     click.secho(f"\nSuccess! 3MF saved to: {output}", fg="green", bold=True)
     rows = [
         ("Output File", os.path.abspath(output)),
         ("Dimensions", f"{width:.1f} × {height:.1f} × {depth:.1f} mm"),
-        ("Filaments", ", ".join(parts)),
+        ("Filaments", ", ".join(name for name in parts if name != "relief")),
         ("Layer Height", f"{layer_height:g} mm, first layer {BASE_MM:g} mm"),
         ("Triangles", f"{sum(len(part) for part in parts.values()):,} facets"),
         ("File Size", format_bytes(os.path.getsize(output))),

@@ -89,6 +89,7 @@
               <option value="outline">From a picture</option>
               <option value="curved">Curved panel</option>
               <option value="cylinder">Cylinder lampshade</option>
+              <option value="color">Rectangle in color</option>
             </select>
           </div>
           <div data-for="outline">
@@ -102,11 +103,12 @@
               <label for="width" id="width-label">Width (mm)</label>
               <input type="number" id="width" min="10" max="500" step="1" value="100" inputmode="decimal">
             </div>
-            <div class="field" data-for="rect outline curved cylinder">
+            <div class="field" data-for="rect outline curved cylinder color">
               <label for="height">Height (mm)</label>
               <input type="number" id="height" min="10" max="500" step="1" placeholder="Automatic" inputmode="decimal">
             </div>
           </div>
+          <p class="hint" data-for="color">For printers that change between white, yellow, magenta and cyan by themselves. Colors are simulated and not test printed yet, so start small.</p>
           <div class="field" data-for="curved">
             <label for="angle">Arc (degrees)</label>
             <input type="number" id="angle" min="10" max="350" step="1" value="120" inputmode="decimal">
@@ -140,7 +142,7 @@
                 <label for="frame-width">Frame width (mm)</label>
                 <input type="number" id="frame-width" min="0" max="50" step="0.5" value="1" inputmode="decimal">
               </div>
-              <div class="field">
+              <div class="field" data-for="rect circle heart outline curved cylinder">
                 <label for="frame-height">Frame height (mm)</label>
                 <input type="number" id="frame-height" min="0" max="50" step="0.5" value="2" inputmode="decimal">
               </div>
@@ -156,9 +158,26 @@
                 <label for="absorption">Filament (per mm)</label>
                 <input type="number" id="absorption" min="0.1" max="10" step="any" placeholder="Not measured" inputmode="decimal">
               </div>
+              <div class="field" data-for="color">
+                <label for="layer">Layer height (mm)</label>
+                <input type="number" id="layer" min="0.04" max="0.4" step="0.01" value="0.12" inputmode="decimal">
+              </div>
+              <div class="field" data-for="color">
+                <label for="cyan">Cyan (per mm)</label>
+                <input type="number" id="cyan" min="0.1" max="50" step="any" placeholder="Not measured" inputmode="decimal">
+              </div>
+              <div class="field" data-for="color">
+                <label for="magenta">Magenta (per mm)</label>
+                <input type="number" id="magenta" min="0.1" max="50" step="any" placeholder="Not measured" inputmode="decimal">
+              </div>
+              <div class="field" data-for="color">
+                <label for="yellow">Yellow (per mm)</label>
+                <input type="number" id="yellow" min="0.1" max="50" step="any" placeholder="Not measured" inputmode="decimal">
+              </div>
             </div>
             <label class="check"><input type="checkbox" id="mirror"> Mirror the photo</label>
-            <p class="hint">Set the loop hole to 4 to hang the lithophane from a string. <a href="parts/#filament">Measure your filament</a> to match its tones to the photo.</p>
+            <p class="hint" data-for="color"><a href="parts/#colors">Measure your colored filaments</a> to get the colors right.</p>
+            <p class="hint"><span data-for="rect circle heart outline">Set the loop hole to 4 to hang the lithophane from a string.</span> <a href="parts/#filament">Measure your filament</a> to match its tones to the photo.</p>
           </details>
 
           <button type="submit" class="button" id="make">Make the model</button>
@@ -173,7 +192,8 @@
           <button type="button" class="button" id="save-3mf">Download 3MF</button>
           <button type="button" class="link-button" id="view">View in 3D</button>
         </div>
-        <p class="hint">Next: <a href="../guide/printing/">print settings and slicer presets</a>. Use an LED light only.</p>
+        <p class="hint" id="next-color" hidden>Print it lying flat, with a first layer of 0.2 mm. Next: <a href="../guide/color/">how to print in color</a>. Use an LED light only.</p>
+        <p class="hint" id="next">Next: <a href="../guide/printing/">print settings and slicer presets</a>. Use an LED light only.</p>
       </section>
     </div>
 

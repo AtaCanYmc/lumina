@@ -19,7 +19,9 @@ You need a printer that changes between four filaments by itself, such as one wi
 lumina color photo.jpg --width 80 --picture result.png
 ```
 
-This writes `photo_color.3mf`, and `result.png` with the simulated result. Color lithophanes are flat rectangles for now. The size, crop, brightness and contrast options work as for [other shapes](shapes.md).
+This writes `photo_color.3mf`, and `result.png` with the simulated result. You can also choose **Rectangle in color** in the [browser app](https://atacanymc.com.tr/lumina/app/), or ask an [AI agent](ai-agents.md).
+
+Color lithophanes are flat rectangles for now. The size, crop, brightness and contrast options work as for [other shapes](shapes.md).
 
 Strong colors and simple shapes work best. Each spot of color is 0.5 mm wide, while the relief keeps its full detail. Colors between two steps are mixed from alternating rows, which you can see as fine lines from close up.
 
@@ -38,17 +40,17 @@ Strong colors and simple shapes work best. Each spot of color is 0.5 mm wide, wh
 
 The layer heights matter, because the colors are a whole number of layers thick. The [slicer presets](printing.md) already use 0.12 mm layers. Check that the first layer is 0.2 mm.
 
-Anycubic Slicer Next assigns the four filaments to the parts when it opens the file. In other slicers, check it first. If everything is white, choose the filament for each part yourself: they are named after their colors.
+Anycubic Slicer Next assigns the four filaments to the parts when it opens the file. In other slicers, check it first. If everything is white, choose the filament for each part yourself: they are named after their colors. The part called `relief` is white too.
 
 Pick filaments sold as translucent or for color lithophanes. Ordinary colored PLA can be too opaque.
 
-An 80 x 118 mm test file needed 11 filament changes and about 43 g of filament in the slicer, purging included.
+An 80 x 118 mm test file needed 12 filament changes and about 46 g of filament in the slicer, purging included.
 
 ## Match Your Filaments
 
 Lumina assumes how strongly each filament colors the light. A test chart measures yours:
 
-1. Make the chart with `lumina color-tile`. It has 0 to 5 layers of each color.
+1. Make the chart with `lumina color-tile`, or download it [in the browser](https://atacanymc.com.tr/lumina/app/parts/#colors). It has 0 to 5 layers of each color.
 2. Print it lying flat, with the same filaments and layer heights.
 3. Hold it in front of an even white light in a dark room, with the smooth side towards you. Turn it so that cyan is at the top and the clear fields are on the left. Take a photo without flash.
 4. Crop the photo to the edges of the chart.
@@ -59,7 +61,7 @@ lumina read-color-tile chart.jpg
 lumina color photo.jpg --color-absorption 3.2 4.1 2.6
 ```
 
-The numbers are for cyan, magenta and yellow, in that order. They are estimates, because phones adjust photos, and this method has only been checked with simulated charts. For the white filament, use the [ordinary test tile](printing.md#match-your-filament) and `--absorption`.
+The browser page measures the photo too. The numbers are for cyan, magenta and yellow, in that order. They say how much more light each color blocks than white filament does. They are estimates, because phones adjust photos, and this method has only been checked with simulated charts. For the white filament, use the [ordinary test tile](printing.md#match-your-filament) and `--absorption`.
 
 ## If the Colors Look Wrong
 
