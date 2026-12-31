@@ -89,6 +89,7 @@ lumina/
 ├── docs/                      # Documentation and the GitHub Pages site
 │   ├── API.md
 │   ├── CLI.md
+│   ├── MCP.md
 │   ├── CONTRIBUTING.md
 │   └── index.html             # Website, with app.js, styles.css and assets/
 ├── packaging/                 # Mac app and Homebrew packaging

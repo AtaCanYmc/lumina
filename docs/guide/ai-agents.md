@@ -48,6 +48,8 @@ If you installed Lumina with `pip install "lumina-tools[mcp]"`, the command is `
 | `create_nightlight_clip` | An STL clip that holds a panel in front of a nightlight |
 | `create_viewer_page` | An HTML file that shows an STL in 3D |
 
+The [MCP reference](../MCP.md) lists every parameter.
+
 ## Files and Privacy
 
 - **Only the folders you name.** The agent cannot read or write anywhere else through Lumina, and links that lead outside are refused. You can name several folders.

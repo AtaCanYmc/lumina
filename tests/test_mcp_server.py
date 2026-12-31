@@ -5,6 +5,7 @@ import base64
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -65,6 +66,20 @@ def test_tools_are_described(folder):
         assert tool.annotations.read_only_hint == (not tool.name.startswith("create"))
         for name, schema in tool.input_schema["properties"].items():
             assert name == "shape" or "description" in schema, (tool.name, name)
+
+
+def test_reference_lists_every_parameter(folder):
+    async def run():
+        async with Client(create_server([folder])) as client:
+            return (await client.list_tools()).tools
+
+    reference = (Path(__file__).parents[1] / "docs" / "MCP.md").read_text("utf-8")
+    for tool in asyncio.run(run()):
+        section = reference.split(f"### `{tool.name}`\n")[1].split("\n##")[0]
+        if tool.name == "preview_lithophane":
+            continue  # Refers to create_lithophane
+        for name in tool.input_schema["properties"]:
+            assert f"| `{name}` |" in section, (tool.name, name)
 
 
 def test_photo_to_viewer_page(folder):

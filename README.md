@@ -140,7 +140,7 @@ Lumina has an [MCP](https://modelcontextprotocol.io) server. Add it to Claude Co
 claude mcp add lumina -- uvx --from "lumina-tools[mcp]" lumina mcp ~/Pictures
 ```
 
-Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The agent only reaches the folders you name. [Setup for other clients, tools and privacy](https://atacanymc.com.tr/lumina/guide/ai-agents/).
+Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The agent only reaches the folders you name. [Setup for other clients and privacy](https://atacanymc.com.tr/lumina/guide/ai-agents/), [every tool and parameter](https://atacanymc.com.tr/lumina/MCP/).
 
 ## Lumina Studio
 

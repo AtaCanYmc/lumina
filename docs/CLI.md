@@ -15,6 +15,7 @@ description: Every lumina command and option for flat, curved and batch lithopha
 | [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
 | [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
 | [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
+| [`lumina mcp`](#lumina-mcp) | Let AI agents use Lumina |
 | [`lumina gui`](#lumina-gui) | Open the desktop app |
 
 ## Invocation
@@ -132,7 +133,7 @@ A photo that fails does not stop the others, but the command then exits with an 
 
 ### `lumina mcp`
 
-Runs an MCP server, so AI agents can use Lumina on this computer. The agent's app starts this command itself. See [AI agents](guide/ai-agents.md) for the setup.
+Runs an MCP server, so AI agents can use Lumina on this computer. The agent's app starts this command itself. See [AI agents](guide/ai-agents.md) for the setup and the [MCP reference](MCP.md) for its tools.
 
 ```bash
 lumina mcp [FOLDER]...

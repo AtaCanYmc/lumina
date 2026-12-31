@@ -84,6 +84,7 @@ nav:
   - Reference:
       - Command line: CLI.md
       - Python API: API.md
+      - MCP server: MCP.md
   - Project:
       - Contributing: CONTRIBUTING.md
       - Photo credits: credits.md
