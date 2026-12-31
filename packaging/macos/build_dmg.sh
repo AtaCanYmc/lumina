@@ -64,14 +64,36 @@ cp -R "${APP_PATH}" "${DMG_STAGING}/"
 ln -s /Applications "${DMG_STAGING}/Applications"
 
 VERSION="$("${PYTHON_BIN}" -c "import sys; sys.path.insert(0, 'src'); from lumina import __version__; print(__version__)")"
-DMG_OUTPUT="${ROOT_DIR}/dist/Lumina-${VERSION}-macos.dmg"
-DMG_EVERGREEN="${ROOT_DIR}/dist/Lumina-macos.dmg"
+# The Apple Silicon file keeps its original name, because download links point to it.
+SUFFIX="macos"
+if [[ "$(uname -m)" == "x86_64" ]]; then
+    SUFFIX="macos-intel"
+fi
+DMG_OUTPUT="${ROOT_DIR}/dist/Lumina-${VERSION}-${SUFFIX}.dmg"
+DMG_EVERGREEN="${ROOT_DIR}/dist/Lumina-${SUFFIX}.dmg"
 rm -f "${DMG_OUTPUT}" "${DMG_EVERGREEN}"
 
 hdiutil create -volname "Lumina Studio" \
     -srcfolder "${DMG_STAGING}" \
     -ov -format UDZO \
     "${DMG_OUTPUT}"
+
+# 4. Sign and notarize the DMG when credentials are set
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
+    echo "→ Signing DMG..."
+    codesign --verify --deep --strict "${APP_PATH}"
+    codesign --sign "${MACOS_SIGN_IDENTITY}" --timestamp "${DMG_OUTPUT}"
+    if [[ -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
+        echo "→ Notarizing DMG..."
+        xcrun notarytool submit "${DMG_OUTPUT}" --wait \
+            --apple-id "${APPLE_ID}" --team-id "${APPLE_TEAM_ID}" --password "${APPLE_APP_PASSWORD}"
+        xcrun stapler staple "${DMG_OUTPUT}"
+    else
+        echo "Warning: APPLE_ID, APPLE_TEAM_ID or APPLE_APP_PASSWORD is not set. The DMG is signed but not notarized."
+    fi
+else
+    echo "MACOS_SIGN_IDENTITY is not set. The app is not signed with a Developer ID."
+fi
 
 cp "${DMG_OUTPUT}" "${DMG_EVERGREEN}"
 rm -rf "${DMG_STAGING}"

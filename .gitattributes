@@ -29,3 +29,6 @@ Makefile text eol=lf
 .pre-commit-config.yaml export-ignore
 .editorconfig export-ignore
 tests export-ignore
+
+# Vendored code
+src/lumina/templates/vendor/** linguist-vendored

@@ -10,6 +10,7 @@ Thank you for contributing to Lumina. This document outlines the development wor
 - [Development Setup](#development-setup)
 - [Code Quality and Style](#code-quality-and-style)
 - [Project Architecture](#project-architecture)
+- [Signing the Mac App](#signing-the-mac-app)
 - [Working on the Website](#working-on-the-website)
 - [Commit Message Specification](#commit-message-specification)
 - [Pull Request Checklist](#pull-request-checklist)
@@ -98,10 +99,14 @@ lumina/
 │   ├── CLI.md
 │   ├── CONTRIBUTING.md
 │   └── index.html             # Website, with app.js, styles.css and assets/
+├── packaging/                 # Mac app and Homebrew packaging
+├── presets/                   # Slicer profiles
 ├── src/lumina/
 │   ├── __init__.py            # Public package exports
 │   ├── cli.py                 # Click CLI commands and entry points
 │   ├── core/
+│   │   ├── accessory_service.py # Tea-light base and nightlight clip
+│   │   ├── curved_service.py  # Curved panel and cylinder meshing
 │   │   ├── image_service.py   # Resizing, contrast enhancement, spiral algorithms
 │   │   ├── shapes.py          # Boundary masking strategies (rect, circle, heart)
 │   │   ├── stl_service.py     # Heightmap meshing and STL generation
@@ -111,6 +116,7 @@ lumina/
 │   │   ├── main.py            # GUI entry point launcher
 │   │   └── widgets/           # Dropzone, LithophaneTab, SpiralTab
 │   ├── templates/
+│   │   ├── vendor/            # Three.js files embedded in the viewer page
 │   │   └── viewer.html        # Standalone Three.js 3D viewer template
 │   └── utils/
 │       └── common_utils.py    # Shared geometry and array utilities
@@ -122,6 +128,20 @@ lumina/
 ├── ROADMAP.md                 # Project milestones and feature pipeline
 └── SECURITY.md                # Vulnerability disclosure policy
 ```
+
+## Signing the Mac App
+
+The `macos-app.yml` workflow builds one DMG for Apple Silicon and one for Intel. Without the secrets below, both are unsigned and macOS blocks their first launch.
+
+| Repository secret | Value |
+| :--- | :--- |
+| `MACOS_CERTIFICATE_P12` | Developer ID Application certificate with its private key, exported as `.p12` and base64 encoded |
+| `MACOS_CERTIFICATE_PASSWORD` | Password of the `.p12` file |
+| `APPLE_ID` | Apple Account email used for notarization |
+| `APPLE_TEAM_ID` | Team ID of the developer account |
+| `APPLE_APP_PASSWORD` | App-specific password for that Apple Account |
+
+The certificate needs a paid Apple Developer account. To sign a local build, set `MACOS_SIGN_IDENTITY` to the certificate's name before running `make macos-app`.
 
 ## Working on the Website
 

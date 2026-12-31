@@ -48,7 +48,7 @@
 
 | Method | Command | Includes |
 | :--- | :--- | :--- |
-| Mac app | [Download the DMG](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) | Desktop app. Apple Silicon, macOS 12 or later |
+| Mac app | Download the DMG for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) | Desktop app. macOS 12 or later |
 | pipx | `pipx install "lumina-tools[gui]"` | Desktop app, CLI and library |
 | pip | `pip install lumina-tools` | CLI and library |
 | Homebrew | `brew install AtaCanYmc/tap/lumina` | CLI |
@@ -78,12 +78,19 @@ Set `--width` or `--height` and the other follows the photo's proportions. With 
 | Rectangle | `lumina flat photo.jpg` | `.stl` |
 | Circle | `lumina flat photo.jpg --shape circle -w 100 -h 100 --crop` | `.stl` |
 | Heart | `lumina flat photo.jpg --shape heart -w 100 -h 100 --crop` | `.stl` |
+| Curved panel | `lumina curved photo.jpg -w 100` | `.stl` |
+| Cylinder lampshade | `lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop` | `.stl` |
+| Folder of photos | `lumina batch photos/ -o stl/` | `.stl` |
+| Tea-light base | `lumina base --diameter 80` | `.stl` |
+| Nightlight clip | `lumina mount --socket-diameter 30` | `.stl` |
 | Spiral Betty drawing | `lumina spiral photo.jpg --lines 45` | `.png` |
 | 3D viewer page | `lumina view photo.stl -o viewer.html` | `.html` |
 
 A Spiral Betty drawing is one continuous spiral that thickens in the shadows. Feed its PNG back into `lumina flat` to print it as a lithophane.
 
-In `lumina flat`, `-h` means height. Use `--help` for help. The [CLI reference](docs/CLI.md) lists every option.
+Curved panels stand on their own. A cylinder has no gap where the photo's edges meet, and slides over a tea-light base made with the same `--diameter`. Measure your nightlight's lamp holder before printing the clip, and raise `--tolerance` if a part fits too tightly. Use LED lights only: a flame or a hot bulb melts PLA.
+
+In the lithophane commands, `-h` means height. Use `--help` for help. The [CLI reference](docs/CLI.md) lists every option.
 
 ## Python API
 
@@ -116,11 +123,11 @@ mesh = flat_lithophane("spiral.png", shape="circle", width_mm=100, height_mm=100
 mesh.save("spiral.stl")
 ```
 
-See the [API reference](docs/API.md) for all five public functions.
+See the [API reference](docs/API.md) for every public function.
 
 ## Lumina Studio
 
-The desktop app has drag-and-drop import, a live shape preview, mesh statistics and a second tab for Spiral Betty drawings. Open the Mac app, or run `lumina gui` after installing the `gui` extra.
+The desktop app has drag-and-drop import, flat and curved shapes, a live preview, mesh statistics and a second tab for Spiral Betty drawings. Open the Mac app, or run `lumina gui` after installing the `gui` extra.
 
 <p align="center">
   <img src="docs/assets/desktop.webp" alt="Lumina Studio with size, thickness, frame and shape controls beside a photo preview" width="800">
@@ -130,7 +137,7 @@ The desktop app has drag-and-drop import, a live shape preview, mesh statistics 
 
 `lumina view model.stl` opens any STL in the browser and simulates a lamp behind it. You can change the light's color temperature, intensity and distance, or switch to solid and wireframe views.
 
-The mesh is embedded in the HTML file and is not uploaded. The page loads Three.js from a CDN, so viewing it requires an internet connection.
+The mesh and Three.js are embedded in the HTML file. A saved page opens without an internet connection, and nothing is uploaded.
 
 <p align="center">
   <img src="docs/assets/viewport.webp" alt="A backlit lithophane in the viewer with light and camera controls" width="800">
@@ -145,7 +152,9 @@ The mesh is embedded in the HTML file and is not uploaded. The page loads Three.
 | Layer height | 0.12 mm or finer |
 | Filament | White or natural PLA |
 
-The picture reads the right way round from the flat side. The relief side is mirrored, so mirror the model in your slicer if you want the relief facing the viewer.
+The [slicer presets](presets/README.md) set the infill and layer height in Bambu Studio, PrusaSlicer and Cura.
+
+A flat panel reads the right way round from its flat side. Add `--mirror` if you want the relief facing the viewer. Curved shapes have the relief on the outside and read correctly from there.
 
 ## How It Works
 
@@ -154,13 +163,13 @@ flowchart LR
     A["Photo"] --> B["Grayscale, optional contrast"]
     B --> C["Resize to mm x px/mm"]
     C --> D["Dark = thick, bright = thin"]
-    D --> E["Add frame, cut shape"]
+    D --> E["Add frame, cut or curve the shape"]
     E --> F["Closed STL mesh"]
     B --> G["Spiral Betty drawing (PNG)"]
     G -.-> A
 ```
 
-Brightness maps linearly to thickness, from `min_thickness` for white to `max_thickness` for black. Each grid cell gets front and back faces, and walls close the mesh along the outline.
+Brightness maps linearly to thickness, from `min_thickness` for white to `max_thickness` for black. Each grid cell gets two triangles on the relief side. The smooth side needs only a few long triangles, and walls close the mesh along the outline.
 
 ## Technical FAQ
 
@@ -170,9 +179,9 @@ Resolution is in pixels per millimeter, and mesh size grows with its square. The
 
 | Resolution | Triangles | STL size |
 | ---: | ---: | ---: |
-| 2 px/mm | 244,012 | 12 MB |
-| 3 px/mm | 546,012 | 27 MB |
-| 5 px/mm (default) | 1,510,012 | 76 MB |
+| 2 px/mm | 124,012 | 6 MB |
+| 3 px/mm | 276,012 | 14 MB |
+| 5 px/mm (default) | 760,012 | 38 MB |
 
 Lower the resolution if your slicer struggles with the file.
 
@@ -207,6 +216,7 @@ Read the [contributing guide](docs/CONTRIBUTING.md) before opening a pull reques
 - [CLI reference](docs/CLI.md): commands, options and examples.
 - [Python API](docs/API.md): signatures, return values and errors.
 - [Contributing](docs/CONTRIBUTING.md): setup, commit format and pull request checklist.
+- [Slicer presets](presets/README.md): starting profiles for three slicers.
 - [Roadmap](ROADMAP.md): what has shipped and what is planned.
 - [Security policy](SECURITY.md): how to report a vulnerability.
 - [Changelog](CHANGELOG.md): changes in each release.

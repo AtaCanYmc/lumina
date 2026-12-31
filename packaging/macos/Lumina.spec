@@ -13,6 +13,9 @@ PROJECT_ROOT = os.path.abspath(os.path.join(SPEC_DIR, "..", ".."))
 sys.path.insert(0, os.path.join(PROJECT_ROOT, "src"))
 from lumina import __version__ as APP_VERSION
 
+# Set by build_dmg.sh users who have a Developer ID certificate. Unsigned without it.
+SIGN_IDENTITY = os.environ.get("MACOS_SIGN_IDENTITY") or None
+
 datas = [
     (os.path.join(PROJECT_ROOT, "src", "lumina", "templates"), os.path.join("lumina", "templates")),
 ]
@@ -59,8 +62,8 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=True,
     target_arch=None,  # Native arch (arm64 on Apple Silicon, x86_64 on Intel)
-    codesign_identity=None,
-    entitlements_file=None,
+    codesign_identity=SIGN_IDENTITY,
+    entitlements_file=os.path.join(SPEC_DIR, "entitlements.plist") if SIGN_IDENTITY else None,
 )
 
 coll = COLLECT(

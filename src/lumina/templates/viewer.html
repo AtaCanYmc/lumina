@@ -192,8 +192,9 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        "three": "data:text/javascript;base64,__THREE_B64__",
+        "three/addons/controls/OrbitControls.js": "data:text/javascript;base64,__ORBIT_CONTROLS_B64__",
+        "three/addons/loaders/STLLoader.js": "data:text/javascript;base64,__STL_LOADER_B64__"
       }
     }
   </script>
@@ -310,6 +311,7 @@
     let currentMode = 'backlit';
     let lightColor = new THREE.Color(1.0, 0.85, 0.65); // Warm white default
     let minZ = 0, maxZ = 3;
+    let isCurved = false;
 
     const embeddedBase64 = "__STL_B64__";
 
@@ -324,16 +326,20 @@
         uContrast: { value: 1.8 },
         uMinZ: { value: 0.0 },
         uMaxZ: { value: 3.0 },
+        uInnerRadius: { value: 0.0 }, // 0 for flat panels
+        uAxis: { value: new THREE.Vector2(0, 0) },
         uBaseColor: { value: new THREE.Color(0.95, 0.94, 0.91) } // White resin/PLA tone
       },
       vertexShader: `
+        uniform float uInnerRadius;
+        uniform vec2 uAxis;
         varying vec3 vWorldPosition;
         varying vec3 vNormal;
         varying float vLocalZ;
 
         void main() {
           vNormal = normalize(normalMatrix * normal);
-          vLocalZ = position.z;
+          vLocalZ = uInnerRadius > 0.0 ? length(position.xy - uAxis) - uInnerRadius : position.z;
           vec4 worldPos = modelMatrix * vec4(position, 1.0);
           vWorldPosition = worldPos.xyz;
           gl_Position = projectionMatrix * viewMatrix * worldPos;
@@ -346,6 +352,7 @@
         uniform float uContrast;
         uniform float uMinZ;
         uniform float uMaxZ;
+        uniform float uInnerRadius;
         uniform vec3 uBaseColor;
 
         varying vec3 vWorldPosition;
@@ -366,7 +373,8 @@
           float attenuation = 1.0 / (1.0 + 0.0005 * dist * dist);
 
           // Face illuminated from behind: dot product with surface normal
-          float backFacing = max(0.2, dot(-vNormal, lightDir));
+          // A lamp inside a curved shade lights every part of the wall head-on
+          float backFacing = uInnerRadius > 0.0 ? 1.0 : max(0.2, dot(-vNormal, lightDir));
 
           // Combine transmitted light with gentle front ambient reflection
           vec3 backlitCol = uLightColor * transmission * uIntensity * attenuation * backFacing;
@@ -442,12 +450,30 @@
       const loader = new STLLoader();
       const geometry = loader.parse(arrayBuffer);
       geometry.computeVertexNormals();
+
+      // Lumina writes the inner radius of curved shapes into the STL header.
+      // Their axis is at x = y = 0 until the geometry is centered.
+      const header = new TextDecoder().decode(new Uint8Array(arrayBuffer, 0, Math.min(80, arrayBuffer.byteLength)));
+      const curved = header.match(/lumina-curved r=([\d.]+)/);
+      const innerRadius = curved ? parseFloat(curved[1]) : 0;
+      isCurved = innerRadius > 0;
+      let maxThickness = 0;
+      if (isCurved) {
+        const points = geometry.attributes.position;
+        for (let i = 0; i < points.count; i++) {
+          maxThickness = Math.max(maxThickness, Math.hypot(points.getX(i), points.getY(i)) - innerRadius);
+        }
+      }
+      geometry.computeBoundingBox();
+      const center = geometry.boundingBox.getCenter(new THREE.Vector3());
       geometry.center();
 
       geometry.computeBoundingBox();
       const bbox = geometry.boundingBox;
-      minZ = bbox.min.z;
-      maxZ = bbox.max.z;
+      minZ = isCurved ? 0 : bbox.min.z;
+      maxZ = isCurved ? maxThickness : bbox.max.z;
+      LithophaneShader.uniforms.uInnerRadius.value = innerRadius;
+      LithophaneShader.uniforms.uAxis.value.set(-center.x, -center.y);
 
       // Update shader relief bounds
       LithophaneShader.uniforms.uMinZ.value = minZ;
@@ -460,6 +486,8 @@
 
       const material = createMaterial(currentMode);
       currentMesh = new THREE.Mesh(geometry, material);
+      // Curved shapes stand upright, with the middle of the photo facing the camera
+      currentMesh.rotation.x = isCurved ? -Math.PI / 2 : 0;
       scene.add(currentMesh);
 
       // Fit camera
@@ -469,9 +497,15 @@
       controls.target.set(0, 0, 0);
 
       // Backlight placement behind model
-      backlight.position.set(0, 0, minZ - 40);
+      if (isCurved) {
+        backlight.position.set(-center.x, 0, center.y);
+      } else {
+        const distance = parseFloat(document.getElementById('slider-distance').value);
+        backlight.position.set(0, 0, minZ - distance);
+      }
       LithophaneShader.uniforms.uLightPos.value = backlight.position;
 
+      setMode(currentMode);
       updateStatsUI(geometry, bbox);
     }
 
@@ -516,7 +550,7 @@
       document.getElementById('group-light-temp').style.display = isBacklit ? 'flex' : 'none';
       document.getElementById('slider-intensity').parentElement.parentElement.style.display = isBacklit ? 'flex' : 'none';
       document.getElementById('slider-contrast').parentElement.parentElement.style.display = isBacklit ? 'flex' : 'none';
-      document.getElementById('slider-distance').parentElement.parentElement.style.display = isBacklit ? 'flex' : 'none';
+      document.getElementById('slider-distance').parentElement.parentElement.style.display = isBacklit && !isCurved ? 'flex' : 'none';
 
       if (currentMesh) {
         currentMesh.material = createMaterial(mode);
@@ -530,7 +564,7 @@
       const facets = geometry.attributes.position.count / 3;
 
       document.getElementById('stat-dims').textContent = `${w} × ${h} × ${d} mm`;
-      document.getElementById('stat-thick').textContent = `${bbox.min.z.toFixed(2)} .. ${bbox.max.z.toFixed(2)} mm`;
+      document.getElementById('stat-thick').textContent = `${minZ.toFixed(2)} .. ${maxZ.toFixed(2)} mm`;
       document.getElementById('stat-facets').textContent = facets.toLocaleString() + ' facets';
 
       if (initialStats && initialStats.weight_grams) {

@@ -7,6 +7,9 @@ Everything below is importable from `lumina`. Install it with `pip install lumin
 | Function | Purpose |
 | :--- | :--- |
 | [`flat_lithophane`](#luminaflat_lithophane) | Turn an image into an STL mesh |
+| [`curved_lithophane`](#luminacurved_lithophane) | Turn an image into a curved panel or cylinder |
+| [`tealight_base`](#luminatealight_base) | Make a base for a cylinder and an LED tea light |
+| [`nightlight_mount`](#luminanightlight_mount) | Make a clip that holds a panel in front of a nightlight |
 | [`generate_spiral_betty_png`](#luminagenerate_spiral_betty_png) | Draw an image as one spiral line |
 | [`open_viewer`](#luminaopen_viewer) | Write a 3D viewer page and open it |
 | [`generate_viewer_html`](#luminagenerate_viewer_html) | Build the viewer page as a string |
@@ -19,6 +22,9 @@ Everything below is importable from `lumina`. Install it with `pip install lumin
   - [Parameters](#parameters)
   - [Returns](#returns)
   - [Example](#example)
+- [`lumina.curved_lithophane`](#luminacurved_lithophane)
+- [`lumina.tealight_base`](#luminatealight_base)
+- [`lumina.nightlight_mount`](#luminanightlight_mount)
 - [`lumina.generate_spiral_betty_png`](#luminagenerate_spiral_betty_png)
   - [Function Signature](#function-signature-1)
   - [Parameters](#parameters-1)
@@ -63,6 +69,7 @@ def flat_lithophane(
     normalize: bool = False,
     shape: str = "rect",
     crop: bool = False,
+    mirror: bool = False,
 ) -> mesh.Mesh:
 ```
 
@@ -82,6 +89,7 @@ def flat_lithophane(
 | `normalize` | `bool` | `False` | Normalize grayscale dynamic range before processing. |
 | `shape` | `str` | `"rect"` | Boundary geometry: `"rect"`, `"circle"`, `"heart"`. |
 | `crop` | `bool` | `False` | With both dimensions set, crop the photo around its center instead of stretching it. |
+| `mirror` | `bool` | `False` | Mirror the image, so it reads correctly from the relief side instead of the flat side. |
 
 The size depends on which dimensions you pass:
 
@@ -95,7 +103,7 @@ The size depends on which dimensions you pass:
 
 - `stl.mesh.Mesh`: A `numpy-stl` mesh. Call `.save(path)` to write a binary STL.
 
-The image reads correctly from the flat side of the mesh. The relief side is mirrored.
+The image reads correctly from the flat side of the mesh. With `mirror=True` it reads correctly from the relief side.
 
 ### Errors
 
@@ -122,6 +130,102 @@ mesh_obj = flat_lithophane(
 # Save binary STL file
 mesh_obj.save("portrait_heart.stl")
 ```
+
+---
+
+## `lumina.curved_lithophane`
+
+Generates a curved panel that stands on its own, or a closed cylinder lampshade. The relief is on the outside and the image reads correctly from there.
+
+```python
+def curved_lithophane(
+    image_path: str,
+    width_mm: float | None = None,
+    height_mm: float | None = None,
+    angle: float = 120.0,
+    diameter_mm: float | None = None,
+    max_thickness: float = 3.0,
+    min_thickness: float = 0.5,
+    frame_thick_mm: float = 1.0,
+    frame_height_mm: float = 2.0,
+    resolution: int = 5,
+    enhance: bool = False,
+    normalize: bool = False,
+    crop: bool = False,
+    mirror: bool = False,
+) -> mesh.Mesh:
+```
+
+Parameters not listed here work as in [`flat_lithophane`](#luminaflat_lithophane), including the size rules.
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `width_mm` | `float \| None` | `None` | Width along the smooth inner wall in millimeters, frame included. |
+| `diameter_mm` | `float \| None` | `None` | Inner diameter in millimeters. Use it instead of `width_mm`. |
+| `angle` | `float` | `120.0` | Arc in degrees, from 10 to 360. At 360 the first and last columns share an edge, so the seam has no gap, and only the top and bottom have a frame. |
+| `mirror` | `bool` | `False` | Mirror the image, so it reads correctly from the inside. |
+
+The mesh stands on `z = 0` with the cylinder axis at `x = y = 0`. The middle of the photo faces `-y`. In [`get_mesh_stats`](#luminaget_mesh_stats), `depth_mm` is therefore the height.
+
+`ValueError` is raised for the same reasons as in `flat_lithophane`, and if `angle` is out of range, `min_thickness` is 0, `frame_height_mm` is negative, or both `width_mm` and `diameter_mm` are set.
+
+```python
+from lumina import curved_lithophane, tealight_base
+
+shade = curved_lithophane(
+    "panorama.jpg", angle=360, diameter_mm=80, height_mm=120, crop=True
+)
+shade.save("shade.stl")
+tealight_base(80).save("base.stl")
+```
+
+---
+
+## `lumina.tealight_base`
+
+Builds a base that holds an LED tea light inside a cylinder. The cylinder slides over a raised plug and rests on the lip around it.
+
+```python
+def tealight_base(
+    shade_diameter_mm: float,
+    light_diameter_mm: float = 38.0,
+    tolerance_mm: float = 0.3,
+    lip_mm: float = 6.0,
+) -> mesh.Mesh:
+```
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `shade_diameter_mm` | `float` | *required* | Inner diameter of the cylinder. |
+| `light_diameter_mm` | `float` | `38.0` | Diameter of the tea light. |
+| `tolerance_mm` | `float` | `0.3` | Gap on each side of the shade and the light. |
+| `lip_mm` | `float` | `6.0` | How far the base reaches past the inside of the shade. |
+
+`ValueError` is raised if a size is not positive or the light does not fit inside the shade.
+
+---
+
+## `lumina.nightlight_mount`
+
+Builds a clip that snaps around a nightlight's round lamp holder and holds a flat panel in a slot in front of it.
+
+```python
+def nightlight_mount(
+    socket_diameter_mm: float,
+    panel_thickness_mm: float = 5.0,
+    width_mm: float = 40.0,
+    tolerance_mm: float = 0.3,
+) -> mesh.Mesh:
+```
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `socket_diameter_mm` | `float` | *required* | Outer diameter of the lamp holder. Nightlights differ, so measure yours. |
+| `panel_thickness_mm` | `float` | `5.0` | Panel thickness at its bottom edge, frame included. |
+| `width_mm` | `float` | `40.0` | Width of the slot. |
+| `tolerance_mm` | `float` | `0.3` | Gap on each side of the lamp holder and the panel. |
+
+`ValueError` is raised if a size is not positive or `width_mm` is too small for the lamp holder.
 
 ---
 
@@ -225,7 +329,7 @@ print(f"Viewport launched: {html_path}")
 
 ## `lumina.generate_viewer_html`
 
-Builds the viewer page as an HTML string with the STL embedded in it. The page loads Three.js from a CDN, so viewing it requires an internet connection.
+Builds the viewer page as an HTML string with the STL embedded in it. Three.js is embedded too, so the page opens without an internet connection.
 
 ### Function Signature
 

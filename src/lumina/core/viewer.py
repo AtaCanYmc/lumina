@@ -8,21 +8,36 @@ from typing import Any
 
 from stl import mesh
 
+# Three.js files embedded in the page, so it works without a connection.
+# See templates/vendor/README.md for their version and license.
+VENDOR_SCRIPTS = {
+    "__THREE_B64__": "three.module.min.js",
+    "__ORBIT_CONTROLS_B64__": "OrbitControls.js",
+    "__STL_LOADER_B64__": "STLLoader.js",
+}
 
-def get_viewer_template() -> str:
-    """Loads the HTML template from package resources with local filesystem fallback."""
+
+def read_template(*path: str) -> str:
+    """Reads a file from lumina/templates with local filesystem fallback."""
     try:
-        return (
-            files("lumina")
-            .joinpath("templates", "viewer.html")
-            .read_text(encoding="utf-8")
-        )
+        return files("lumina").joinpath("templates", *path).read_text(encoding="utf-8")
     except Exception:
         template_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "templates", "viewer.html")
+            os.path.join(os.path.dirname(__file__), "..", "templates", *path)
         )
         with open(template_path, encoding="utf-8") as f:
             return f.read()
+
+
+def get_viewer_template() -> str:
+    """Loads the HTML template with the Three.js files embedded in it."""
+    template = read_template("viewer.html")
+    for placeholder, name in VENDOR_SCRIPTS.items():
+        script = read_template("vendor", name).encode("utf-8")
+        template = template.replace(
+            placeholder, base64.b64encode(script).decode("ascii")
+        )
+    return template
 
 
 def get_mesh_stats(mesh_obj: mesh.Mesh, density_g_cm3: float = 1.24) -> dict[str, Any]:
@@ -72,6 +87,8 @@ def generate_viewer_html(
     mesh_stats: dict[str, Any] | None = None,
 ) -> str:
     """Generates a self-contained, interactive WebGL 3D viewer HTML page.
+
+    The page needs no internet connection.
 
     Features:
       - Interactive Three.js OrbitControls (rotate, pan, zoom).

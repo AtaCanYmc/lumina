@@ -138,75 +138,82 @@ def create_solid_lithophane(x, y, z, mask=None) -> mesh.Mesh:
         z = np.clip(z, finite_min - margin, finite_max + margin)
 
     rows, cols = z.shape
-    faces = []
-
-    # Vertices: Top and Bottom faces (Z and Z=0)
-    vertices = np.vstack(
-        [
-            np.column_stack([x.flatten(), y.flatten(), z.flatten()]),
-            np.column_stack([x.flatten(), y.flatten(), np.zeros_like(z.flatten())]),
-        ]
-    )
     offset = rows * cols
+    vertices = np.concatenate(
+        [grid_points(x, y, z), grid_points(x, y, np.zeros_like(z))]
+    )
 
-    # Helper to check if a cell (quad) is valid
-    # A cell at (r, c) is considered valid if all its 4 corners are inside the mask
-    def is_valid_cell(r, c):
-        if mask is None:
-            return True
-        # Check bounds just in case
-        if r < 0 or r >= rows - 1 or c < 0 or c >= cols - 1:
-            return False
-        return mask[r, c] and mask[r, c + 1] and mask[r + 1, c] and mask[r + 1, c + 1]
+    # A cell (quad) is valid if all its 4 corners are inside the mask.
+    # The padding lets every cell look up its 4 neighbours.
+    if mask is None:
+        mask = np.ones(z.shape, dtype=bool)
+    valid = np.zeros((rows + 1, cols + 1), dtype=bool)
+    valid[1:-1, 1:-1] = mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:]
 
-    # FreeCAD logic for face creation
-    for r in range(rows - 1):
-        for c in range(cols - 1):
-            if not is_valid_cell(r, c):
-                continue
+    r, c = np.nonzero(valid[1:-1, 1:-1])
+    lt = r * cols + c
+    rt, lb, rb = lt + 1, lt + cols, lt + cols + 1
 
-            lt = r * cols + c  # Sol-Üst
-            rt = lt + 1  # Sağ-Üst
-            lb = (r + 1) * cols + c  # Sol-Alt
-            rb = lb + 1  # Sağ-Alt
+    # Front face (Z+ direction)
+    faces = [np.column_stack([lt, lb, rt]), np.column_stack([rt, lb, rb])]
 
-            # Front face (Z+ direction)
-            faces.append([lt, lb, rt])
-            faces.append([rt, lb, rb])
+    # Walls, wherever the neighbouring cell is not part of the shape
+    for neighbor, start, end in (
+        (valid[1:-1, :-2], lt, lb),  # left
+        (valid[1:-1, 2:], rb, rt),  # right
+        (valid[:-2, 1:-1], rt, lt),  # top
+        (valid[2:, 1:-1], lb, rb),  # bottom
+    ):
+        open_side = ~neighbor[r, c]
+        start, end = start[open_side], end[open_side]
+        faces.append(np.column_stack([start, start + offset, end]))
+        faces.append(np.column_stack([end, start + offset, end + offset]))
 
-            # Back face (Z- direction)
-            faces.append([lt + offset, rt + offset, lb + offset])
-            faces.append([rt + offset, rb + offset, lb + offset])
+    # Back face (Z- direction)
+    faces.append(flat_back_faces(valid) + offset)
 
-            # WALLS (Waterproof) - Check 4 neighbors
+    return mesh_from_faces(vertices, np.concatenate(faces))
 
-            # Left Wall (check if neighbor to left is invalid)
-            if c == 0 or not is_valid_cell(r, c - 1):
-                faces.append([lt, lt + offset, lb])
-                faces.append([lb, lt + offset, lb + offset])
 
-            # Right Wall (check if neighbor to right is invalid)
-            if c == cols - 2 or not is_valid_cell(r, c + 1):
-                faces.append([rt, rb, rt + offset])
-                faces.append([rb, rb + offset, rt + offset])
+def grid_points(x, y, z) -> np.ndarray:
+    """Stacks coordinate grids into an (n, 3) array of points."""
+    return np.column_stack([np.ravel(x), np.ravel(y), np.ravel(z)])
 
-            # Top Wall (check if neighbor above is invalid)
-            if r == 0 or not is_valid_cell(r - 1, c):
-                faces.append([lt, rt, lt + offset])
-                faces.append([rt, rt + offset, lt + offset])
 
-            # Bottom Wall (check if neighbor below is invalid)
-            if r == rows - 2 or not is_valid_cell(r + 1, c):
-                faces.append([lb, lb + offset, rb])
-                faces.append([rb, lb + offset, rb + offset])
+def mesh_from_faces(vertices: np.ndarray, faces: np.ndarray, name: str = "") -> Mesh:
+    """Builds a mesh from (n, 3) vertices and (m, 3) vertex indices."""
+    data = np.zeros(len(faces), dtype=mesh.Mesh.dtype)
+    data["vectors"] = vertices[faces]
+    return mesh.Mesh(data, name=name)
 
-    litho_mesh = mesh.Mesh(np.zeros(len(faces), dtype=mesh.Mesh.dtype))
-    for i, f in enumerate(faces):
-        litho_mesh.v0[i] = vertices[f[0]]
-        litho_mesh.v1[i] = vertices[f[1]]
-        litho_mesh.v2[i] = vertices[f[2]]
 
-    return litho_mesh
+def flat_back_faces(valid: np.ndarray) -> np.ndarray:
+    """Covers the flat back with one strip of triangles per run of cells in a row.
+
+    A grid point is only needed where the outline passes through it. Points with
+    valid cells on all four sides are left out, in both rows that share them, so
+    neighbouring strips still meet edge to edge and the mesh stays closed.
+
+    Args:
+        valid (np.ndarray): Valid cells, with a border of invalid cells around them.
+
+    Returns:
+        np.ndarray: Triangles as (n, 3) grid point indices.
+    """
+    cols = valid.shape[1] - 1
+    interior = valid[:-1, :-1] & valid[:-1, 1:] & valid[1:, :-1] & valid[1:, 1:]
+    faces = []
+    for row, cells in enumerate(valid[1:-1]):
+        changes = np.flatnonzero(cells[1:] != cells[:-1])
+        for start, end in zip(changes[::2], changes[1::2]):
+            top, bottom = (
+                line * cols + start + np.flatnonzero(~interior[line, start : end + 1])
+                for line in (row, row + 1)
+            )
+            # Fan along each edge. The two fans meet at a shared diagonal.
+            faces += [(a, b, bottom[0]) for a, b in zip(top[:-1], top[1:])]
+            faces += [(top[-1], b, a) for a, b in zip(bottom[:-1], bottom[1:])]
+    return np.array(faces, dtype=np.int64).reshape(-1, 3)
 
 
 def image_to_flat_stl(

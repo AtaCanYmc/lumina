@@ -6,37 +6,16 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 
 | Stage | Focus | Status |
 | :--- | :--- | :--- |
-| [Now](#now-remove-everyday-friction) | Remove everyday friction | Proposed |
-| [Next](#next-lamps-and-curved-shapes) | Lamps and curved shapes | Planned |
-| [Later](#later-batches-and-slicer-setup) | Batches and slicer setup | Planned |
-| [Shipped](#shipped) | Flat lithophanes, Spiral Betty, desktop app, 3D viewer | Done |
+| [Next](#next) | Signed Mac app | Needs an Apple Developer account |
+| [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
 
-## Now: Remove Everyday Friction
-
-These items address limits in the current release.
+## Next
 
 | Item | Today | Done when |
 | :--- | :--- | :--- |
-| Mirror option | The relief side is mirrored and must be flipped in the slicer | One option makes the relief side read correctly |
-| Offline 3D viewer | The page loads Three.js from a CDN | A saved viewer page opens without an internet connection |
-| Smaller meshes | The default 100 x 150 mm panel has 1.5 million triangles and is 76 MB | The flat back uses far fewer triangles, and the mesh is still closed |
-| Trusted Mac app | macOS blocks the first launch, and the build is for Apple Silicon only | The app is signed and notarized, and an Intel build is available |
+| Signed Mac app | macOS blocks the first launch. The build can sign and notarize the app, but no Developer ID certificate is configured | A release opens without a warning on a Mac that has never run Lumina |
 
-## Next: Lamps and Curved Shapes
-
-Move from flat panels to objects that stand and light up on their own.
-
-- [ ] **Cylinder**: a 360-degree lampshade with a clean seam where the photo's edges meet.
-- [ ] **Curved panel**: an arc that stands without a separate base.
-- [ ] **Tea-light base**: a printed base for an LED tea light, with adjustable fit tolerance.
-- [ ] **Nightlight mount**: a clip for standard nightlight sockets.
-
-Curved shapes need a new meshing step. The current one builds a flat grid with a flat back.
-
-## Later: Batches and Slicer Setup
-
-- [ ] **Batch export**: turn a folder of photos into STL files with shared settings.
-- [ ] **Slicer presets**: starting profiles for Bambu Studio, PrusaSlicer and Cura that match the [recommended print settings](README.md#printing).
+The [contributing guide](docs/CONTRIBUTING.md#signing-the-mac-app) lists what the build needs.
 
 ## Shipped
 
@@ -44,6 +23,15 @@ Curved shapes need a new meshing step. The current one builds a flat grid with a
 
 - [x] Photos keep their proportions, with an option to crop to a fixed size.
 - [x] Phone photos are read the right way up.
+- [x] Mirror option, so the relief side reads correctly.
+- [x] 3D viewer pages that open without an internet connection.
+- [x] Half the triangles. A 100 x 150 mm panel went from 76 MB to 38 MB.
+- [x] Curved panels that stand without a base.
+- [x] Cylinder lampshades with no gap at the seam.
+- [x] Tea-light base and nightlight clip with adjustable fit.
+- [x] Batch command for a folder of photos.
+- [x] [Slicer presets](presets/README.md) for Bambu Studio, PrusaSlicer and Cura.
+- [x] Mac app for Intel.
 
 ### 1.3.0
 
