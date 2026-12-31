@@ -1,0 +1,22 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [guide](https://atacanymc.com.tr/lumina/guide/) and [Troubleshooting](https://atacanymc.com.tr/lumina/guide/troubleshooting/) answer the most common questions. When a reply solves yours, mark it as the answer.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Say what you want to end up with, not only the step you are stuck on.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Commands or app settings, and what happened.
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Lumina version and operating system. For printing questions, add the printer, slicer and filament.

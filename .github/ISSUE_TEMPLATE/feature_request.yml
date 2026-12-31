@@ -1,30 +1,44 @@
-name: Feature Request
-description: Propose a new feature, mesh shape, or algorithmic improvement
-title: "feat: "
-labels: ["enhancement"]
+name: Feature request
+description: Suggest a shape, a part or another improvement
+labels: ["enhancement", "needs triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please check existing issues and pull requests to ensure the proposal is not already tracked.
+        See the [roadmap](https://github.com/AtaCanYmc/lumina/blob/main/ROADMAP.md) for what is planned. For an early idea, start in [Discussions](https://github.com/AtaCanYmc/lumina/discussions/categories/ideas).
   - type: textarea
     id: problem
     attributes:
-      label: Problem Statement
-      description: Explain the problem or limitation you are trying to solve.
-      placeholder: Describe the current limitation or use case.
+      label: What do you want to make or do?
+      description: Describe the result you are after and what stops you today.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed Solution
-      description: Detailed explanation of how this should work or be implemented.
-      placeholder: Detailed description of the feature or proposed API/CLI interface.
+      label: How should it work?
+      description: For example a command, a setting in the app, or a sketch with dimensions.
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where should it be available?
+      multiple: true
+      options:
+        - Desktop app (Lumina Studio)
+        - Command line
+        - Python library
+        - 3D viewer
+        - Slicer presets
+        - Not sure
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives Considered
-      description: Any alternative solutions or workarounds you considered.
+      label: What have you tried instead?
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself.

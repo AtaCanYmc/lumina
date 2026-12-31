@@ -1,0 +1,58 @@
+name: Print result
+description: Report how a printed lithophane, lamp part or slicer preset turned out
+labels: ["print result", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Good results are as useful as bad ones, above all for the tea-light base, the nightlight clip and the slicer presets.
+  - type: dropdown
+    id: part
+    attributes:
+      label: What did you print?
+      options:
+        - Flat lithophane
+        - Curved panel
+        - Cylinder lampshade
+        - Tea-light base
+        - Nightlight clip
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: How did it turn out?
+      description: For parts that fit together, say whether they were too tight, right or too loose. Photos help, but issues are public.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Lumina command or settings
+      placeholder: lumina base --diameter 80 --tolerance 0.3
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer and nozzle
+      placeholder: Bambu Lab P1S, 0.4 mm
+    validations:
+      required: true
+  - type: input
+    id: slicer
+    attributes:
+      label: Slicer and preset
+      description: Say whether you used one of Lumina's presets.
+      placeholder: PrusaSlicer 2.9, Lumina preset
+  - type: input
+    id: filament
+    attributes:
+      label: Filament
+      placeholder: White PLA
+  - type: input
+    id: version
+    attributes:
+      label: Lumina version
+      placeholder: 1.3.0

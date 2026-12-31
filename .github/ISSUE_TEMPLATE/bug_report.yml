@@ -1,50 +1,62 @@
-name: Bug Report
-description: Report a reproducible defect or bug in Lumina
-title: "fix: "
-labels: ["bug"]
+name: Bug report
+description: Something in Lumina fails or gives a wrong result
+labels: ["bug", "needs triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please verify the issue has not already been reported before opening a new ticket.
-        For security vulnerability reports, refer to [SECURITY.md](../../SECURITY.md).
+        Check [Troubleshooting](https://atacanymc.com.tr/lumina/guide/troubleshooting/) and the [existing issues](https://github.com/AtaCanYmc/lumina/issues) first. For a print that came out wrong, use the print result form.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Desktop app (Lumina Studio)
+        - Command line
+        - Python library
+        - 3D viewer
+        - Website or documentation
+        - Installation
+    validations:
+      required: true
   - type: textarea
     id: summary
     attributes:
-      label: Bug Description
-      description: Provide a clear and concise description of the bug.
-      placeholder: Describe what happened.
+      label: What happened?
+      description: Include what you expected instead.
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: Steps to Reproduce
-      description: Step-by-step instructions to reproduce the behavior.
-      placeholder: |
-        1. Run command '...'
-        2. Input parameters '...'
-        3. Observe error '...'
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected Behavior
-      description: What did you expect to happen?
+      label: How can we reproduce it?
+      description: The exact command, code, or steps in the app.
+      placeholder: lumina flat photo.jpg --shape circle -w 100 -h 100 --crop
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: Logs or Terminal Output
-      description: Paste relevant terminal output or traceback.
+      label: Error message or output
+      description: This is formatted as code, so no backticks are needed.
       render: shell
   - type: input
-    id: environment
+    id: version
     attributes:
-      label: Environment
-      description: Operating system, Python version, package version.
-      placeholder: macOS 15.0 / Ubuntu 24.04, Python 3.11, lumina-tools 1.0.0
+      label: Lumina version
+      description: Run `lumina --version`. For the Mac app, name the release you downloaded.
+      placeholder: 1.3.0
     validations:
       required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and Python version
+      placeholder: macOS 15 on Apple Silicon, Python 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo or screenshot
+      description: A photo that triggers the problem helps a lot. Issues are public, so do not attach a private photo.
