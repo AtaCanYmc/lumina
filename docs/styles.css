@@ -131,7 +131,15 @@ h3 { font-size: 1.3125rem; line-height: 1.3; }
 }
 .lamp-panel img { position: relative; width: 100%; box-shadow: 0 1.25rem 2.5rem -1rem rgb(27 35 48 / 0.5); }
 .lamp-panel .lit { position: absolute; inset: 0; opacity: var(--lamp); box-shadow: none; }
-.dimmer { position: relative; margin-top: 1.25rem; }
+.lamp-controls { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: end; margin-top: 1.25rem; }
+.photo-picker { display: flex; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.photo-picker[hidden] { display: none; }
+.photo-picker legend { padding: 0; margin-bottom: 0.4rem; font-size: 0.9375rem; }
+.photo-picker label { cursor: pointer; }
+.photo-picker input { position: absolute; opacity: 0; }
+.photo-picker img { width: 2.75rem; height: 3.5rem; object-fit: cover; }
+.photo-picker input:checked + img { outline: 2px solid currentColor; outline-offset: 2px; }
+.photo-picker input:focus-visible + img { outline: 3px solid var(--focus); outline-offset: 4px; }
 .dimmer label { display: block; font-size: 0.9375rem; }
 
 input[type="range"] { width: 100%; height: 2rem; margin: 0; accent-color: var(--link); cursor: pointer; }
@@ -155,14 +163,17 @@ input[type="range"] { width: 100%; height: 2rem; margin: 0; accent-color: var(--
 #profile { display: block; width: 100%; height: 13rem; margin-top: 0.75rem; }
 figcaption { margin-top: 0.5rem; color: var(--text-soft); font-size: 0.9375rem; }
 
-/* Shapes: lit panels need a dark room, in either theme. */
-.shapes { background: var(--dusk); color: #e9edf0; --focus: #ffc987; }
+/* Examples: lit panels need a dark room, in either theme. The images share its color. */
+.examples { background: var(--dusk); color: #e9edf0; --focus: #ffc987; --link: #ffc987; }
 .section-intro { color: #c3ccd6; }
-.shape-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 3rem; }
-.shape-list + h3 { margin-top: 3.5rem; }
-.shape-list h3 { margin-top: 1.25rem; }
-.shape-list code { display: block; margin-top: 0.5rem; color: #c3ccd6; line-height: 1.6; }
-.shape-list img { filter: drop-shadow(0 0 2.25rem rgb(255 190 115 / 0.3)); }
+.example-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3.5vw, 3rem); margin-top: 3.5rem; }
+.example-list.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1.5rem; }
+.example-list li { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; }
+.example-list p { margin-top: 0.3rem; color: #c3ccd6; }
+.example-list .command { align-self: start; margin-top: 0.9rem; background: #263041; }
+.example-list .copy { border-color: #4a586d; background: none; color: inherit; }
+.example-list .copy:hover { border-color: #c3ccd6; }
+.examples-more { margin-top: 3.5rem; }
 
 .studio-row { display: grid; grid-template-columns: 1fr 1.7fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .studio-row + .studio-row { margin-top: clamp(3.5rem, 7vw, 6rem); }
@@ -173,6 +184,10 @@ figcaption { margin-top: 0.5rem; color: var(--text-soft); font-size: 0.9375rem; 
 
 .print-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: clamp(2rem, 6vw, 5rem); }
 #print { padding-top: 0; }
+#print h2 + .steps { margin-top: 1.5rem; }
+.steps { display: grid; gap: 1rem; margin: 0 0 1.5rem; padding-left: 1.4rem; }
+.steps li { padding-left: 0.4rem; }
+caption { padding-bottom: 0.5rem; text-align: left; font: 500 1.3125rem/1.3 var(--display); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.85rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { width: 11rem; padding-right: 1rem; font-weight: 600; }
@@ -186,6 +201,7 @@ th { width: 11rem; padding-right: 1rem; font-weight: 600; }
   border-radius: 4px; background: var(--page);
 }
 .command code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.command code span { white-space: nowrap; }
 .copy {
   min-width: 4.75rem; padding: 0.4rem 0.8rem;
   border: 1px solid var(--line); border-radius: 4px;
@@ -199,20 +215,23 @@ details { border-bottom: 1px solid var(--line); }
 summary { padding-block: 1rem; font-weight: 600; cursor: pointer; }
 details p { padding-bottom: 1.25rem; color: var(--text-soft); }
 
-.site-footer { padding-block: 2rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
-.footer-row, .footer-row ul { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
-.footer-row { justify-content: space-between; }
+.site-footer { padding-block: 3.5rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 2rem; }
+.footer-grid h2 { font: 600 0.9375rem/1.5 var(--body); }
+.footer-grid li { margin-top: 0.5rem; }
+.footer-grid .brand + p { margin-top: 0.75rem; color: var(--text-soft); }
 
 @media (max-width: 56rem) {
   .header-row nav { display: none; }
   .theme-toggle { margin-left: auto; }
   .hero-grid, .profile-grid, .studio-row, .studio-row.flip, .print-grid, .install-list, .faq { grid-template-columns: minmax(0, 1fr); }
   .studio-row.flip > div { order: 0; }
-  .lamp { width: min(100%, 20rem); }
+  .lamp { width: min(100%, 22rem); }
+  .example-list, .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-photo { width: 12rem; }
 }
 @media (max-width: 42rem) {
-  .shape-list { grid-template-columns: minmax(0, 20rem); justify-content: center; }
+  .example-list, .example-list.pair { grid-template-columns: minmax(0, 1fr); }
   .header-row { gap: 0.75rem; }
   th { width: 8rem; }
 }

@@ -47,7 +47,7 @@
     playWarmUp();
   }
 
-  // Cross-section. heightmap.png stores thickness as gray: 255 = 5 mm.
+  // Cross-section. The height maps store thickness as gray: 255 = 5 mm.
   const canvas = document.getElementById("profile");
   const cutRange = document.getElementById("cut-range");
   const cutOutput = document.getElementById("cut-output");
@@ -119,7 +119,35 @@
     }
     drawProfile();
   };
-  heightmap.src = "assets/heightmap.png";
+
+  // Photo picker: swaps the hero panel and the cross-section together.
+  const PHOTOS = {
+    cat: "a tabby cat in sunlight",
+    owl: "a spotted owl on a branch",
+    couple: "a laughing couple",
+  };
+  const picker = document.getElementById("photo-picker");
+  const panelOff = document.getElementById("panel-off");
+  const panelOn = document.getElementById("panel-on");
+  const cutPhoto = document.getElementById("cut-photo");
+
+  function showPhoto(name) {
+    const base = "assets/hero/" + name;
+    panelOff.src = base + "-off.webp";
+    panelOn.src = base + "-on.webp";
+    panelOff.alt =
+      "A lithophane of " + PHOTOS[name] + ", computed from a Lumina mesh. " +
+      "Unlit it is pale relief; lit from behind it becomes a warm photograph.";
+    cutPhoto.src = base + "-off.webp";
+    heightmap.src = base + "-height.png";
+  }
+
+  picker.hidden = false;
+  picker.addEventListener("change", function (e) {
+    showPhoto(e.target.value);
+  });
+  // Browsers restore the chosen radio button on reload.
+  showPhoto(picker.querySelector("input:checked").value);
   cutRange.addEventListener("input", drawProfile);
   window.addEventListener("resize", drawProfile);
   drawProfile();

@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://atacanymc.com.tr/lumina/assets/social-card.jpg">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="A pale, unlit lithophane beside a curved one glowing as a photograph">
+  <meta property="og:image:alt" content="A pale, unlit lithophane of a cat beside a glowing cylinder lampshade">
   <meta name="twitter:card" content="summary_large_image">
 
   <meta name="color-scheme" content="light dark">
@@ -56,7 +56,7 @@
       <nav aria-label="Main">
         <ul class="nav-links">
           <li><a href="#thickness">How it works</a></li>
-          <li><a href="#shapes">Shapes</a></li>
+          <li><a href="#examples">Examples</a></li>
           <li><a href="#print">Printing</a></li>
           <li><a href="guide/">Docs</a></li>
           <li><a href="https://github.com/AtaCanYmc/lumina">GitHub</a></li>
@@ -88,12 +88,20 @@
 
         <div class="lamp">
           <div class="lamp-panel">
-            <img src="assets/panel-off.webp" width="900" height="1346" alt="A lithophane of a laughing couple, computed from a Lumina mesh. Unlit it is pale relief; lit from behind it becomes a warm photograph." fetchpriority="high">
-            <img class="lit" src="assets/panel-on.webp" width="900" height="1346" alt="" fetchpriority="high">
+            <img id="panel-off" src="assets/hero/cat-off.webp" width="900" height="1350" alt="A lithophane of a tabby cat in sunlight, computed from a Lumina mesh. Unlit it is pale relief; lit from behind it becomes a warm photograph." fetchpriority="high">
+            <img id="panel-on" class="lit" src="assets/hero/cat-on.webp" width="900" height="1350" alt="" fetchpriority="high">
           </div>
-          <div class="dimmer">
-            <label for="lamp-range">Lamp brightness</label>
-            <input type="range" id="lamp-range" min="0" max="100" value="100">
+          <div class="lamp-controls">
+            <div class="dimmer">
+              <label for="lamp-range">Lamp brightness</label>
+              <input type="range" id="lamp-range" min="0" max="100" value="100">
+            </div>
+            <fieldset class="photo-picker" id="photo-picker" hidden>
+              <legend>Photo</legend>
+              <label><input type="radio" name="photo" value="cat" checked><img src="assets/hero/cat-photo.webp" width="240" height="360" alt="Cat"></label>
+              <label><input type="radio" name="photo" value="owl"><img src="assets/hero/owl-photo.webp" width="240" height="360" alt="Owl"></label>
+              <label><input type="radio" name="photo" value="couple"><img src="assets/hero/couple-photo.webp" width="240" height="360" alt="Couple"></label>
+            </fieldset>
           </div>
         </div>
       </div>
@@ -102,7 +110,7 @@
     <section id="thickness" class="section" aria-labelledby="thickness-heading">
       <div class="wrap profile-grid">
         <div class="profile-photo">
-          <img src="assets/panel-off.webp" width="900" height="1346" alt="Relief side of the lithophane, with a line marking where the cross-section is taken" loading="lazy">
+          <img id="cut-photo" src="assets/hero/cat-off.webp" width="900" height="1350" alt="Relief side of the lithophane, with a line marking where the cross-section is taken" loading="lazy">
           <div class="cut-line" id="cut-line" aria-hidden="true"></div>
         </div>
         <div class="profile-body">
@@ -126,37 +134,73 @@
       </div>
     </section>
 
-    <section id="shapes" class="section shapes" aria-labelledby="shapes-heading">
+    <section id="examples" class="section examples" aria-labelledby="examples-heading">
       <div class="wrap">
-        <h2 id="shapes-heading">Cut it round, as a heart, or draw it as one line</h2>
+        <h2 id="examples-heading">Eight things to make from a photo</h2>
         <p class="section-intro">
-          The frame follows the outline. Spiral Betty redraws the photo as a single
-          spiral that thickens in the shadows, and that drawing can become a lithophane too.
+          Every lithophane and part here is rendered from a model Lumina made, with
+          simulated light. The command under each one makes yours.
         </p>
-        <ul class="shape-list">
+        <ul class="example-list pair">
           <li>
-            <img src="assets/circle-on.webp" width="560" height="560" alt="Circular lithophane, lit" loading="lazy">
-            <h3>Circle</h3>
-            <code>lumina flat photo.jpg --shape circle -w 100 -h 100 --crop</code>
+            <img src="assets/gallery/cylinder.jpg" width="960" height="720" alt="A glowing cylinder with a mountain lake panorama wrapped around it" loading="lazy">
+            <h3>Cylinder lampshade</h3>
+            <p>The photo wraps all the way round, with no gap where its edges meet.</p>
+            <div class="command"><code>lumina curved photo.jpg <span>--angle 360</span> <span>--diameter 80</span> <span>-h 120</span> <span>--crop</span></code><button type="button" class="copy">Copy</button></div>
           </li>
           <li>
-            <img src="assets/heart-on.webp" width="560" height="560" alt="Heart-shaped lithophane, lit" loading="lazy">
-            <h3>Heart</h3>
-            <code>lumina flat photo.jpg --shape heart -w 100 -h 100 --crop</code>
-          </li>
-          <li>
-            <img src="assets/spiral-on.webp" width="560" height="560" alt="Lithophane made from a Spiral Betty drawing, lit" loading="lazy">
-            <h3>Spiral Betty</h3>
-            <code>lumina spiral photo.jpg --lines 45</code>
+            <img src="assets/gallery/curved-panel.jpg" width="960" height="720" alt="A wide curved panel showing snowy peaks above a lake, lit from behind" loading="lazy">
+            <h3>Curved panel</h3>
+            <p>Stands on its own. The angle sets how far it bends.</p>
+            <div class="command"><code>lumina curved photo.jpg <span>-w 160</span> <span>--angle 110</span></code><button type="button" class="copy">Copy</button></div>
           </li>
         </ul>
-        <h3>Or bend it into a lamp</h3>
-        <p class="section-intro">
-          Curved panels stand on their own. A full cylinder has no gap where the photo's
-          edges meet, and fits over a printed base for an LED tea light.
+        <ul class="example-list">
+          <li>
+            <img src="assets/gallery/rectangle.jpg" width="960" height="720" alt="A rectangular panel glowing as a photo of a cat" loading="lazy">
+            <h3>Rectangle</h3>
+            <p>Set one side and the other follows the photo.</p>
+            <div class="command"><code>lumina flat photo.jpg <span>-w 100</span></code><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>
+            <img src="assets/gallery/circle.jpg" width="960" height="720" alt="A round panel glowing as a photo of a dahlia" loading="lazy">
+            <h3>Circle</h3>
+            <p>The frame follows the outline.</p>
+            <div class="command"><code>lumina flat photo.jpg <span>--shape circle</span> <span>-w 100</span> <span>-h 100</span> <span>--crop</span></code><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>
+            <img src="assets/gallery/heart.jpg" width="960" height="720" alt="A heart-shaped panel glowing as a photo of a laughing couple" loading="lazy">
+            <h3>Heart</h3>
+            <p>Cropping fills the outline without stretching.</p>
+            <div class="command"><code>lumina flat photo.jpg <span>--shape heart</span> <span>-w 100</span> <span>-h 100</span> <span>--crop</span></code><button type="button" class="copy">Copy</button></div>
+          </li>
+        </ul>
+        <ul class="example-list">
+          <li>
+            <img src="assets/gallery/spiral-betty.jpg" width="960" height="720" alt="Vermeer's Girl with a Pearl Earring drawn as one spiral line" loading="lazy">
+            <h3>Spiral Betty</h3>
+            <p>One line that thickens in the shadows, saved as a PNG.</p>
+            <div class="command"><code>lumina spiral photo.jpg <span>--lines 60</span></code><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>
+            <img src="assets/gallery/tealight-base.jpg" width="960" height="720" alt="A round base with a recess in the middle and a rim for the lampshade" loading="lazy">
+            <h3>Tea-light base</h3>
+            <p>Holds an LED tea light inside a cylinder.</p>
+            <div class="command"><code>lumina base <span>--diameter 80</span></code><button type="button" class="copy">Copy</button></div>
+          </li>
+          <li>
+            <img src="assets/gallery/nightlight-clip.jpg" width="960" height="720" alt="An open ring with a slot for a panel on one side" loading="lazy">
+            <h3>Nightlight clip</h3>
+            <p>Holds a flat panel in front of a nightlight.</p>
+            <div class="command"><code>lumina mount <span>--socket-diameter 30</span></code><button type="button" class="copy">Copy</button></div>
+          </li>
+        </ul>
+        <p class="section-intro examples-more">
+          Use LED lights only: a flame or a hot bulb melts PLA. The base and clip have not
+          been test printed yet, so print one and check the fit first.
+          The <a href="guide/lamps/">lamp guide</a> covers measuring, and
+          <a href="CLI/">the command reference</a> lists every option, including whole folders at once.
         </p>
-        <div class="command"><code>lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop</code><button type="button" class="copy">Copy</button></div>
-        <div class="command"><code>lumina base --diameter 80</code><button type="button" class="copy">Copy</button></div>
       </div>
     </section>
 
@@ -185,7 +229,7 @@
               viewer, so it works without an internet connection.
             </p>
           </div>
-          <img src="assets/viewport.webp" width="1800" height="1067" alt="The Lumina viewer showing a backlit lithophane with controls for light temperature, intensity, contrast and distance" loading="lazy">
+          <img src="assets/viewport.webp" width="1800" height="1067" alt="The Lumina viewer showing a curved lithophane of a mountain lake, with controls for light temperature, intensity and contrast" loading="lazy">
         </div>
       </div>
     </section>
@@ -193,13 +237,17 @@
     <section id="print" class="section" aria-labelledby="print-heading">
       <div class="wrap print-grid">
         <div>
-          <h2 id="print-heading">Print settings to start from</h2>
-          <p>
-            Stand the panel upright. Layers then stack along the picture, and the
-            nozzle controls thickness far more finely than layer height could.
-          </p>
+          <h2 id="print-heading">From photo to lit panel</h2>
+          <ol class="steps">
+            <li><strong>Pick a photo</strong> with clear light and dark areas. Faces, pets and skylines work well.</li>
+            <li><strong>Make the STL</strong> in Lumina Studio or on the command line, and check it in the viewer.</li>
+            <li><strong>Slice it standing upright.</strong> The nozzle controls thickness more finely than layer height can.</li>
+            <li><strong>Put an LED behind it,</strong> a few centimeters away so the light spreads.</li>
+          </ol>
+          <p><a href="guide/printing/">Read the printing guide</a></p>
         </div>
         <table>
+          <caption>Settings to start from</caption>
           <tbody>
             <tr><th scope="row">Infill</th><td>100%, so no infill pattern shows when lit</td></tr>
             <tr><th scope="row">Layer height</th><td>0.12 mm or finer</td></tr>
@@ -240,7 +288,7 @@
         </div>
         <div class="first-run">
           <h3>Then make one</h3>
-          <div class="command"><code>lumina flat photo.jpg --preview</code><button type="button" class="copy">Copy</button></div>
+          <div class="command"><code>lumina flat photo.jpg <span>--preview</span></code><button type="button" class="copy">Copy</button></div>
           <p>Writes <code>photo.stl</code>, at most 100 × 150 mm, and opens it in the viewer.</p>
         </div>
       </div>
@@ -272,16 +320,38 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-row">
-      <p>Lumina is open source under the MIT License.</p>
-      <ul>
-        <li><a href="guide/">Guide</a></li>
-        <li><a href="CLI/">CLI reference</a></li>
-        <li><a href="API/">Python API</a></li>
-        <li><a href="CONTRIBUTING/">Contributing</a></li>
-        <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://pypi.org/project/lumina-tools/">PyPI</a></li>
-      </ul>
+    <div class="wrap footer-grid">
+      <div>
+        <p class="brand"><img src="assets/logo.svg" alt="" width="28" height="28"> Lumina</p>
+        <p>Open source under the MIT License.</p>
+      </div>
+      <nav aria-label="Documentation">
+        <h2>Documentation</h2>
+        <ul>
+          <li><a href="guide/">Get started</a></li>
+          <li><a href="guide/lamps/">Lamps and curved panels</a></li>
+          <li><a href="CLI/">Command line</a></li>
+          <li><a href="API/">Python API</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Project">
+        <h2>Project</h2>
+        <ul>
+          <li><a href="https://github.com/AtaCanYmc/lumina">Source code</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina/blob/main/ROADMAP.md">Roadmap</a></li>
+          <li><a href="https://pypi.org/project/lumina-tools/">PyPI</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Community">
+        <h2>Community</h2>
+        <ul>
+          <li><a href="https://github.com/AtaCanYmc/lumina/discussions">Ask or share a print</a></li>
+          <li><a href="https://github.com/AtaCanYmc/lumina/issues">Report a problem</a></li>
+          <li><a href="CONTRIBUTING/">Contribute</a></li>
+          <li><a href="credits/">Photo credits</a></li>
+        </ul>
+      </nav>
     </div>
   </footer>
 

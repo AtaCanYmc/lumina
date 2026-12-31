@@ -84,5 +84,6 @@ nav:
       - Python API: API.md
   - Project:
       - Contributing: CONTRIBUTING.md
+      - Photo credits: credits.md
       - Roadmap: https://github.com/AtaCanYmc/lumina/blob/main/ROADMAP.md
       - Changelog: https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md

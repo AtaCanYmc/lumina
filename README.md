@@ -24,10 +24,10 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/assets/images/readme/banner.jpg" alt="One lithophane shown twice: pale relief with the lamp off, a warm photograph with the lamp on" width="800">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/assets/images/readme/banner.jpg" alt="A cat lithophane as pale relief with the lamp off and a warm photograph with the lamp on, beside a glowing cylinder lampshade and a round flower panel" width="800">
 </p>
 
-<p align="center"><sub>One Lumina mesh, lamp off and lamp on. Lithophane images are simulated from generated geometry.</sub></p>
+<p align="center"><sub>The same panel with the lamp off and on, a cylinder lampshade and a round panel. Rendered from Lumina models with simulated light.</sub></p>
 
 <details>
 <summary>Table of contents</summary>
@@ -35,7 +35,7 @@
 - [Highlights](#highlights)
 - [Install](#install)
 - [Quick Start](#quick-start)
-- [Shapes and Parts](#shapes-and-parts)
+- [Examples](#examples)
 - [Python Library](#python-library)
 - [Lumina Studio](#lumina-studio)
 - [Printing](#printing)
@@ -76,11 +76,27 @@ This writes `photo.stl` and opens it in the 3D viewer, lit from behind. The mode
 
 Prefer prompts to flags? Run `lumina interactive`. Prefer a window? Install the `gui` extra and run `lumina gui`.
 
-## Shapes and Parts
+## Examples
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/assets/images/readme/shapes.jpg" alt="Five lit lithophanes: a circle, a heart, a Spiral Betty drawing, a curved panel and a cylinder lampshade" width="800">
-</p>
+The lithophanes and parts are rendered from models Lumina made, with simulated light. The titles lead to the instructions. [Photo credits](https://atacanymc.com.tr/lumina/credits/).
+
+| [Rectangle](https://atacanymc.com.tr/lumina/guide/shapes/#size) | [Circle](https://atacanymc.com.tr/lumina/guide/shapes/#outline) | [Heart](https://atacanymc.com.tr/lumina/guide/shapes/#outline) |
+| :---: | :---: | :---: |
+| ![A rectangular panel glowing as a photo of a cat](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/rectangle.jpg) | ![A round panel glowing as a photo of a dahlia](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/circle.jpg) | ![A heart-shaped panel glowing as a photo of a laughing couple](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/heart.jpg) |
+| Set the width or the height. The other follows the photo. | `--shape circle` cuts the panel and its frame. | `--shape heart`, with `--crop` to fill the outline. |
+
+| [Curved panel](https://atacanymc.com.tr/lumina/guide/lamps/#curved-panel) | [Cylinder lampshade](https://atacanymc.com.tr/lumina/guide/lamps/#cylinder-lampshade) | [Spiral Betty](https://atacanymc.com.tr/lumina/guide/shapes/#spiral-betty) |
+| :---: | :---: | :---: |
+| ![A wide curved panel showing snowy peaks above a lake, lit from behind](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/curved-panel.jpg) | ![A glowing cylinder with a mountain lake panorama wrapped around it](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/cylinder.jpg) | ![Girl with a Pearl Earring drawn as one black spiral line](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/spiral-betty.jpg) |
+| Stands without a base. `--angle` sets the bend. | `--angle 360` wraps the photo without a gap. | `lumina spiral` draws one line that thickens in the shadows. |
+
+| [Tea-light base](https://atacanymc.com.tr/lumina/guide/lamps/#tea-light-base) | [Nightlight clip](https://atacanymc.com.tr/lumina/guide/lamps/#nightlight-clip) | [Relief side](https://atacanymc.com.tr/lumina/guide/shapes/#which-side-faces-you) |
+| :---: | :---: | :---: |
+| ![A round base with a recess in the middle and a rim for the lampshade](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/tealight-base.jpg) | ![An open ring with a slot for a panel on one side](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/nightlight-clip.jpg) | ![An unlit pale panel with an owl visible as raised relief](https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/gallery/relief.jpg) |
+| `lumina base` holds an LED tea light in a cylinder. | `lumina mount` holds a panel in front of a nightlight. | `--mirror` makes the picture read correctly from here. |
+
+<details>
+<summary>All commands</summary>
 
 | Result | Command |
 | :--- | :--- |
@@ -91,8 +107,10 @@ Prefer prompts to flags? Run `lumina interactive`. Prefer a window? Install the 
 | Cylinder lampshade | `lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop` |
 | Tea-light base | `lumina base --diameter 80` |
 | Nightlight clip | `lumina mount --socket-diameter 30` |
-| Spiral Betty drawing (PNG) | `lumina spiral photo.jpg --lines 45` |
+| Spiral Betty drawing (PNG) | `lumina spiral photo.jpg --lines 60` |
 | Every photo in a folder | `lumina batch photos/ -o stl/` |
+
+</details>
 
 `-w` is width and `-h` is height, in millimeters. For help, use `--help`. The [command reference](https://atacanymc.com.tr/lumina/CLI/) lists every option.
 
