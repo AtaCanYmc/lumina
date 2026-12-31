@@ -227,3 +227,25 @@ def test_preview_refuses_a_shaped_curve():
     )
     assert result.exit_code != 0
     assert "--shape cannot be combined" in result.output
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--angle", "90", "--width", "80", "--diameter", "50"],
+        ["--angle", "90", "--diameter", "-5"],
+        ["--angle", "90", "--min-thick", "0"],
+    ],
+)
+def test_preview_refuses_what_curved_refuses(tmp_path, options):
+    photo = "assets/images/example_input.jpg"
+    preview = tmp_path / "p.png"
+    results = [
+        CliRunner().invoke(cli, [command, photo, "-o", str(path)] + options)
+        for command, path in (("preview", preview), ("curved", tmp_path / "c.stl"))
+    ]
+    assert all(result.exit_code != 0 for result in results)
+    errors = [result.output.splitlines()[-1] for result in results]
+    assert errors[0].startswith("Error: ")
+    assert errors[0] == errors[1]
+    assert not preview.exists()
