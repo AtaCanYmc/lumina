@@ -30,6 +30,9 @@ def folder(tmp_path):
     photo = np.tile(np.linspace(0, 255, 300).astype(np.uint8), (400, 1))
     cv2.imwrite(str(folder / "photo.png"), photo)
     cv2.imwrite(str(tmp_path / "secret.png"), photo)
+    outline = np.full((100, 100), 255, dtype=np.uint8)
+    outline[20:80, 10:90] = 0
+    cv2.imwrite(str(folder / "outline.png"), outline)
     return folder
 
 
@@ -108,6 +111,8 @@ def test_photo_to_viewer_page(folder):
         {"shape": "heart", "width_mm": 40, "height_mm": 40, "crop": True},
         {"shape": "curved", "width_mm": 40, "angle": 90},
         {"shape": "cylinder", "diameter_mm": 20, "height_mm": 30},
+        {"width_mm": 40, "caption": "Hello", "caption_height_mm": 6},
+        {"width_mm": 40, "outline_path": "outline.png", "loop_mm": 4},
     ],
 )
 def test_same_settings_for_preview_and_model(folder, options):
@@ -136,7 +141,7 @@ def test_preview_is_bright_where_the_photo_is(folder, mirror):
     height, width = image.shape
     left, right = image[height // 2, width // 5], image[height // 2, width * 4 // 5]
     assert (left - right > 50) if mirror else (right - left > 50)
-    assert os.listdir(folder) == ["photo.png"]
+    assert sorted(os.listdir(folder)) == ["outline.png", "photo.png"]
 
 
 def test_accessories_and_spiral(folder):
@@ -199,6 +204,8 @@ def test_existing_files_are_kept_unless_asked(folder):
         ({"photo_path": "missing.png"}, "File not found"),
         ({"photo_path": "notes.txt"}, "is not one of"),
         ({"diameter_mm": 50}, "curved shapes"),
+        ({"shape": "curved", "loop_mm": 4}, "flat shapes only"),
+        ({"outline_path": "../secret.png"}, "outside the allowed folders"),
         ({"min_thickness_mm": 4}, "min_thickness must be less"),
         ({"width_mm": 400, "resolution": 10}, "allow_large_file"),
     ],

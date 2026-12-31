@@ -4,6 +4,9 @@ import os
 import cv2
 import numpy as np
 
+from .caption_service import DEFAULT_CAPTION_MM, clean_caption, draw_caption
+from .shapes import ImageShape, RectShape, ShapeStrategy
+
 # Largest lithophane (width, height) made when no size is given.
 DEFAULT_SIZE_MM = (100.0, 150.0)
 
@@ -61,6 +64,21 @@ def read_image(path: str, is_grayscale: bool) -> np.ndarray:
     if is_grayscale:
         return img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     return img if img.ndim == 3 else cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+
+
+def read_outline(path: str) -> ImageShape:
+    """Reads a black shape on a white or transparent background as an outline.
+
+    In a picture with transparent areas, every solid pixel belongs to the shape,
+    whatever its color.
+    """
+    gray = read_image(path, is_grayscale=True)  # Also reports unreadable files
+    img = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    if img is not None and has_alpha(img):
+        alpha = to_8_bit(img)[:, :, 3]
+        if alpha.min() < 128:
+            return ImageShape(alpha >= 128)
+    return ImageShape(gray < 128)
 
 
 def has_alpha(img: np.ndarray) -> bool:
@@ -181,6 +199,7 @@ def fit_dimensions(
     height_mm: float | None,
     frame_mm: float = 0.0,
     side_frames: bool = True,
+    caption_mm: float = 0.0,
 ) -> tuple[float, float]:
     """Fills in missing outer dimensions so the photo keeps its proportions.
 
@@ -194,6 +213,7 @@ def fit_dimensions(
         height_mm (float | None): Outer height, or None to derive it.
         frame_mm (float): Frame width on each side in mm.
         side_frames (bool): False if only the top and bottom have a frame, as on a cylinder.
+        caption_mm (float): Height of a caption below the photo.
 
     Returns:
         tuple[float, float]: Outer width and height in mm. With neither given,
@@ -204,6 +224,7 @@ def fit_dimensions(
 
     border = 2 * frame_mm
     side = border if side_frames else 0.0
+    border += caption_mm
     if width_mm is not None:
         return width_mm, (width_mm - side) * photo_height / photo_width + border
     if height_mm is not None:
@@ -306,10 +327,14 @@ def prepare_photo(
     brightness: float = 0.0,
     contrast: float = 0.0,
     absorption_per_mm: float | None = None,
+    caption: str | None = None,
+    caption_height_mm: float = DEFAULT_CAPTION_MM,
+    outline: ShapeStrategy | None = None,
 ) -> tuple[np.ndarray, float, float]:
     """Validates the settings and resizes the photo to the area inside the frame.
 
-    The photo is a path, or a grayscale image that was already read.
+    The photo is a path, or a grayscale image that was already read. An outline from
+    a picture keeps its own proportions, and the photo is cropped to fill it.
 
     Returns:
         tuple[np.ndarray, float, float]: Grayscale image, and the outer width and height in mm.
@@ -326,13 +351,25 @@ def prepare_photo(
         raise ValueError("min_thickness must be less than max_thickness.")
 
     img = photo if isinstance(photo, np.ndarray) else read_image(photo, True)
+    caption = clean_caption(caption)
+    if caption and not isinstance(outline, RectShape | None):
+        raise ValueError("A caption needs a rectangle, a curved panel or a cylinder.")
+    if caption and caption_height_mm <= 0:
+        raise ValueError("caption_height_mm must be a positive number.")
+    caption_mm = caption_height_mm if caption else 0.0
+
+    fitted_width, fitted_height = img.shape[1], img.shape[0]
+    if isinstance(outline, ImageShape) and (width_mm is None or height_mm is None):
+        fitted_width, fitted_height = outline.size
+        crop = True
     width_mm, height_mm = fit_dimensions(
-        photo_width=img.shape[1],
-        photo_height=img.shape[0],
+        photo_width=fitted_width,
+        photo_height=fitted_height,
         width_mm=width_mm,
         height_mm=height_mm,
         frame_mm=frame_mm,
         side_frames=side_frames,
+        caption_mm=caption_mm,
     )
 
     inner_width = width_mm - (2 * frame_mm if side_frames else 0)
@@ -343,8 +380,15 @@ def prepare_photo(
             f"({width_mm:g}x{height_mm:g} mm). Inner area must be greater than zero."
         )
 
+    photo_height = inner_height - caption_mm
+    if photo_height < caption_mm:
+        raise ValueError(
+            f"The caption ({caption_mm:g} mm) takes more than half of the height. "
+            "Use a lower caption or a taller lithophane."
+        )
+
     if crop:
-        img = crop_to_aspect(img, inner_width, inner_height, crop_x, crop_y)
+        img = crop_to_aspect(img, inner_width, photo_height, crop_x, crop_y)
 
     if normalize:
         img = normalize_image(img)
@@ -354,10 +398,14 @@ def prepare_photo(
 
     img = adjust_tones(img, brightness, contrast)
     img = resize_image(
-        img=img, width=inner_width, height=inner_height, resolution=resolution
+        img=img, width=inner_width, height=photo_height, resolution=resolution
     )
     if absorption_per_mm is not None:
         img = match_filament(img, absorption_per_mm, max_thickness - min_thickness)
+    if caption:
+        strip_px = int(inner_height * resolution) - img.shape[0]
+        strip = draw_caption(caption, img.shape[1], strip_px)
+        img = np.concatenate([to_unit_range(img), strip])
     if mirror:
         img = np.fliplr(img)
     return img, width_mm, height_mm

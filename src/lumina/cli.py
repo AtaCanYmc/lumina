@@ -24,6 +24,7 @@ from lumina.core.batch_service import (
     largest_stl_bytes,
     run_batch,
 )
+from lumina.core.caption_service import DEFAULT_CAPTION_MM
 from lumina.core.image_service import write_image
 from lumina.core.mesh_file import MESH_SUFFIXES
 from lumina.core.preview_service import render_backlit
@@ -185,6 +186,17 @@ def shared_options(command):
             help="How strongly the filament dims light per mm, so the lit tones match "
             "the photo. Measure it with test-tile and read-tile.",
         ),
+        click.option(
+            "--caption",
+            default=None,
+            help="One line of text below the photo. Not for circles, hearts and outlines.",
+        ),
+        click.option(
+            "--caption-height",
+            type=float,
+            default=DEFAULT_CAPTION_MM,
+            help="Height of the caption in mm.",
+        ),
     ]
     for option in reversed(options):
         command = option(command)
@@ -197,12 +209,36 @@ output_option = click.option(
     default=None,
     help="Output file, .stl or .3mf. Defaults to the input name with .stl.",
 )
-shape_option = click.option(
-    "--shape",
-    type=click.Choice(["rect", "circle", "heart"]),
-    default="rect",
-    help="Shape of the lithophane.",
-)
+
+
+def flat_options(command):
+    """Adds the options that only flat lithophanes have."""
+    options = [
+        click.option(
+            "--shape",
+            type=click.Choice(["rect", "circle", "heart"]),
+            default="rect",
+            help="Shape of the lithophane.",
+        ),
+        click.option(
+            "--outline",
+            type=click.Path(exists=True, dir_okay=False),
+            default=None,
+            help="Picture to use as the shape: black on a white or transparent "
+            "background. The photo is cropped to fill it.",
+        ),
+        click.option(
+            "--loop",
+            type=click.FloatRange(min=0),
+            default=0.0,
+            help="Add a loop on top to hang it from, with a hole of this diameter in mm.",
+        ),
+    ]
+    for option in reversed(options):
+        command = option(command)
+    return command
+
+
 preview_option = click.option(
     "--preview",
     "-p",
@@ -335,6 +371,8 @@ def lithophane_settings(
     brightness,
     contrast,
     absorption,
+    caption,
+    caption_height,
 ) -> dict:
     """Maps the values of shared_options to the Python API's argument names."""
     return {
@@ -354,6 +392,18 @@ def lithophane_settings(
         "brightness": brightness,
         "contrast": contrast,
         "absorption_per_mm": absorption,
+        "caption": caption,
+        "caption_height_mm": caption_height,
+    }
+
+
+def flat_settings(shape, outline, loop, **options) -> dict:
+    """Maps the values of shared_options and flat_options to API argument names."""
+    return {
+        **lithophane_settings(**options),
+        "shape": shape,
+        "outline_path": outline,
+        "loop_mm": loop,
     }
 
 
@@ -361,13 +411,12 @@ def lithophane_settings(
 @click.argument("input_path", type=click.Path(exists=True))
 @output_option
 @shared_options
-@shape_option
+@flat_options
 @preview_option
 @yes_option
 def flat(
     input_path: str,
     output: str | None,
-    shape: str,
     preview: bool,
     yes: bool,
     **options,
@@ -382,15 +431,16 @@ def flat(
 
     INPUT_PATH: Path to the source image file.
     """
+    label = "custom outline" if options["outline"] else options["shape"]
     generate_stl(
-        label=shape,
+        label=label,
         build=flat_lithophane,
         input_path=input_path,
         output=output,
-        shape_rows=[("Shape", shape)],
+        shape_rows=[("Shape", label)],
         preview=preview,
         yes=yes,
-        settings={**lithophane_settings(**options), "shape": shape},
+        settings=flat_settings(**options),
     )
 
 
@@ -464,13 +514,12 @@ def curved(
     help="File format of the models.",
 )
 @shared_options
-@shape_option
+@flat_options
 @yes_option
 def batch(
     input_dir: str,
     output: str | None,
     file_format: str,
-    shape: str,
     yes: bool,
     **options,
 ):
@@ -487,7 +536,7 @@ def batch(
     if not photos:
         raise click.ClickException(f"No photos found in {input_dir}")
 
-    settings = {**lithophane_settings(**options), "shape": shape}
+    settings = flat_settings(**options)
     targets = batch_targets(photos, output or input_dir, f".{file_format}")
     confirm_large_file(largest_stl_bytes(photos, settings), yes)
     failed = 0
@@ -851,7 +900,7 @@ def gui():
     help="Output PNG path. Defaults to the input name with _preview.png.",
 )
 @shared_options
-@shape_option
+@flat_options
 @click.option(
     "--angle",
     "-a",
@@ -869,7 +918,6 @@ def gui():
 def preview_command(
     input_path: str,
     output: str | None,
-    shape: str,
     angle: float | None,
     diameter: float | None,
     **options,
@@ -884,16 +932,19 @@ def preview_command(
     """
     if diameter is not None and angle is None:
         angle = 120.0  # The default of the curved command
-    if angle is not None and shape != "rect":
-        raise click.UsageError("--shape cannot be combined with --angle or --diameter.")
-
-    settings = lithophane_settings(**options)
+    settings = flat_settings(**options)
+    flat_only = settings["shape"] != "rect" or settings["outline_path"]
+    if angle is not None and (flat_only or settings["loop_mm"]):
+        raise click.UsageError(
+            "--shape, --outline and --loop cannot be combined with --angle or "
+            "--diameter."
+        )
     del settings["resolution"], settings["frame_height_mm"]
     if output is None:
         output = f"{os.path.splitext(input_path)[0]}_preview.png"
     try:
         picture = render_backlit(
-            input_path, shape=shape, angle=angle, diameter_mm=diameter, **settings
+            input_path, angle=angle, diameter_mm=diameter, **settings
         )
         os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
         write_image(output, picture)

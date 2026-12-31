@@ -18,4 +18,4 @@ and rendered with simulated light. Each license is the one stated on the linked 
 | [Lake Sherburne](https://commons.wikimedia.org/wiki/File:Lake-sherburne-964855.jpg) | Glacier National Park, U.S. National Park Service | Public domain | Cylinder lampshade, banner, social card |
 | [Girl with a Pearl Earring](https://commons.wikimedia.org/wiki/File:Girl_with_a_Pearl_Earring.jpg) | Johannes Vermeer | Public domain | Spiral Betty |
 
-The couple in the heart is `assets/images/example_input.jpg` from the Lumina repository.
+The couple in the heart, and in the caption, outline and loop examples, is `assets/images/example_input.jpg` from the Lumina repository.

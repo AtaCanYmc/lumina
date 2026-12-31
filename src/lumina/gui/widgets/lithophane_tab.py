@@ -12,11 +12,13 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QFileDialog,
     QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -26,8 +28,10 @@ from PySide6.QtWidgets import (
 )
 
 from lumina import curved_lithophane, flat_lithophane, get_mesh_stats, open_viewer
-from lumina.core.image_service import fit_dimensions
+from lumina.core.caption_service import DEFAULT_CAPTION_MM, clean_caption
+from lumina.core.image_service import fit_dimensions, read_outline
 from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
+from lumina.core.shapes import ImageShape
 from lumina.core.stl_service import LARGE_STL_BYTES, estimate_stl_bytes
 from lumina.gui.widgets.batch_dialog import BatchDialog
 from lumina.gui.widgets.crop_preview import CropPreview
@@ -46,8 +50,10 @@ SHAPES = [
     ("Heart", "heart"),
     ("Curved panel", "curved"),
     ("Cylinder", "cylinder"),
+    ("Custom outline", "custom"),
 ]
 CURVED_SHAPES = ("curved", "cylinder")
+CAPTION_SHAPES = ("rect", *CURVED_SHAPES)
 
 
 class LithophaneWorker(QObject):
@@ -80,6 +86,8 @@ class LithophaneTab(QWidget):
         self.photo_size: tuple[int, int] | None = None  # width, height in px
         self.preview_source: np.ndarray | None = None  # grayscale
         self.crop_position = [0.5, 0.5]
+        self.outline: ImageShape | None = None
+        self.outline_error = ""
 
         self.setup_ui()
 
@@ -161,6 +169,12 @@ class LithophaneTab(QWidget):
         self.spin_absorption.valueChanged.connect(self.update_2d_preview)
         photo_layout.addWidget(self.chk_filament, 3, 0, 1, 2)
         photo_layout.addWidget(self.spin_absorption, 3, 2)
+
+        photo_layout.addWidget(QLabel("Caption:"), 4, 0)
+        self.edit_caption = QLineEdit()
+        self.edit_caption.setPlaceholderText("Text below the photo")
+        self.edit_caption.textChanged.connect(self.on_size_changed)
+        photo_layout.addWidget(self.edit_caption, 4, 1, 1, 2)
         left_layout.addWidget(photo_group)
 
         # 4. Thickness & Frame Group
@@ -228,7 +242,30 @@ class LithophaneTab(QWidget):
         self.label_diameter = QLabel()
         shape_layout.addWidget(self.label_diameter, 1, 1)
 
-        shape_layout.addWidget(QLabel("Resolution:"), 2, 0)
+        self.edit_outline = QLineEdit()  # Path, kept with the other settings
+        self.edit_outline.textChanged.connect(self.load_outline)
+        self.btn_outline = QPushButton("Choose Image...")
+        self.btn_outline.setToolTip(
+            "A black shape on a white or transparent background. The photo is "
+            "cropped to fill it."
+        )
+        self.btn_outline.clicked.connect(self.choose_outline)
+        shape_layout.addWidget(self.btn_outline, 1, 1)
+
+        self.label_loop = QLabel("Loop hole:")
+        shape_layout.addWidget(self.label_loop, 2, 0)
+        self.spin_loop = QDoubleSpinBox()
+        self.spin_loop.setRange(0.0, 20.0)
+        self.spin_loop.setSingleStep(0.5)
+        self.spin_loop.setSuffix(" mm")
+        self.spin_loop.setSpecialValueText("No loop")
+        self.spin_loop.setToolTip(
+            "Adds a loop on top to hang the lithophane from. 4 mm suits string."
+        )
+        self.spin_loop.valueChanged.connect(self.update_2d_preview)
+        shape_layout.addWidget(self.spin_loop, 2, 1)
+
+        shape_layout.addWidget(QLabel("Resolution:"), 3, 0)
         res_box = QHBoxLayout()
         self.slider_res = QSlider(Qt.Horizontal)
         self.slider_res.setRange(1, 8)
@@ -239,14 +276,12 @@ class LithophaneTab(QWidget):
         )
         res_box.addWidget(self.slider_res)
         res_box.addWidget(self.label_res)
-        shape_layout.addLayout(res_box, 2, 1)
+        shape_layout.addLayout(res_box, 3, 1)
 
-        shape_layout.addWidget(QLabel("File size:"), 3, 0)
+        shape_layout.addWidget(QLabel("File size:"), 4, 0)
         self.label_file_size = QLabel()
-        shape_layout.addWidget(self.label_file_size, 3, 1)
+        shape_layout.addWidget(self.label_file_size, 4, 1)
         self.slider_res.valueChanged.connect(self.update_file_size)
-
-        self.on_shape_changed()
 
         left_layout.addWidget(shape_group)
 
@@ -382,6 +417,8 @@ class LithophaneTab(QWidget):
 
         main_layout.addWidget(right_panel)
 
+        self.on_shape_changed()
+
     def add_tone_slider(self, layout: QGridLayout, row: int, text: str) -> QSlider:
         slider = QSlider(Qt.Horizontal)
         slider.setRange(-100, 100)
@@ -399,6 +436,8 @@ class LithophaneTab(QWidget):
     def remembered_widgets(self) -> dict[str, QWidget]:
         """Settings to keep between starts. Those that depend on the photo are left out."""
         return {
+            "outline": self.edit_outline,
+            "loop": self.spin_loop,
             "shape": self.combo_shape,
             "fit": self.combo_fit,
             "width": self.spin_width,
@@ -439,25 +478,62 @@ class LithophaneTab(QWidget):
     def get_selected_fit(self) -> str:
         return ["keep", "crop", "stretch"][self.combo_fit.currentIndex()]
 
+    def crop_is_movable(self) -> bool:
+        fit = self.get_selected_fit()
+        # A custom outline keeps its own proportions, so the photo is cropped to it.
+        return fit == "crop" or (
+            fit == "keep" and self.get_selected_shape() == "custom"
+        )
+
+    def choose_outline(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose an Outline", "", "Images (*.png *.jpg *.jpeg *.webp *.bmp)"
+        )
+        if path:
+            self.edit_outline.setText(path)
+
+    def load_outline(self):
+        path = self.edit_outline.text()
+        self.outline, self.outline_error = None, ""
+        if path:
+            try:
+                self.outline = read_outline(path)
+            except (OSError, ValueError) as e:
+                self.outline_error = str(e)
+        self.btn_outline.setText(os.path.basename(path) or "Choose Image...")
+        self.on_size_changed()
+
+    def outline_is_missing(self) -> bool:
+        return self.get_selected_shape() == "custom" and self.outline is None
+
+    def get_caption(self) -> str:
+        if self.get_selected_shape() not in CAPTION_SHAPES:
+            return ""
+        return clean_caption(self.edit_caption.text())
+
     def on_fit_changed(self):
         # The height follows the photo when proportions are kept.
         keep = self.get_selected_fit() == "keep"
         self.spin_height.setEnabled(not keep)
-        crop = self.get_selected_fit() == "crop"
-        self.label_preview.set_movable(crop)
-        self.label_crop_hint.setVisible(crop)
         if not keep:
             self.spin_height.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.on_size_changed()
 
     def on_size_changed(self):
-        if self.get_selected_fit() == "keep" and self.photo_size:
+        movable = self.crop_is_movable()
+        self.label_preview.set_movable(movable)
+        self.label_crop_hint.setVisible(movable)
+        fitted_size = self.photo_size
+        if self.get_selected_shape() == "custom" and self.outline:
+            fitted_size = self.outline.size
+        if self.get_selected_fit() == "keep" and fitted_size:
             _, height = fit_dimensions(
-                *self.photo_size,
+                *fitted_size,
                 width_mm=self.spin_width.value(),
                 height_mm=None,
                 frame_mm=self.spin_frame_w.value(),
                 side_frames=self.get_selected_shape() != "cylinder",
+                caption_mm=DEFAULT_CAPTION_MM if self.get_caption() else 0.0,
             )
             self.spin_height.blockSignals(True)
             # A derived height may exceed the limits for manual input. Widen the
@@ -475,6 +551,8 @@ class LithophaneTab(QWidget):
 
     def expected_stl_bytes(self) -> int:
         shape = self.get_selected_shape()
+        if shape == "custom":
+            shape = self.outline or "rect"
         return estimate_stl_bytes(
             self.spin_width.value(),
             self.spin_height.value(),
@@ -491,10 +569,18 @@ class LithophaneTab(QWidget):
 
     def on_shape_changed(self):
         shape = self.get_selected_shape()
-        self.label_curve.setVisible(shape in CURVED_SHAPES)
-        self.label_curve.setText("Arc:" if shape == "curved" else "Diameter:")
+        labels = {"curved": "Arc:", "cylinder": "Diameter:", "custom": "Outline:"}
+        self.label_curve.setVisible(shape in labels)
+        self.label_curve.setText(labels.get(shape, ""))
         self.spin_angle.setVisible(shape == "curved")
         self.label_diameter.setVisible(shape == "cylinder")
+        self.btn_outline.setVisible(shape == "custom")
+        self.label_loop.setVisible(shape not in CURVED_SHAPES)
+        self.spin_loop.setVisible(shape not in CURVED_SHAPES)
+        self.edit_caption.setEnabled(shape in CAPTION_SHAPES)
+        self.edit_caption.setToolTip(
+            "" if shape in CAPTION_SHAPES else "For rectangles, panels and cylinders."
+        )
         # A cylinder has no side frames, so its height can change too.
         self.on_size_changed()
 
@@ -508,6 +594,8 @@ class LithophaneTab(QWidget):
         side_frame = 0 if self.get_selected_shape() == "cylinder" else frame
         inner_w = self.spin_width.value() - side_frame
         inner_h = self.spin_height.value() - frame
+        if self.get_caption():
+            inner_h -= DEFAULT_CAPTION_MM
         if inner_w <= 0 or inner_h <= 0:
             return
         visible_w = min(photo_w, photo_h * inner_w / inner_h)
@@ -547,6 +635,8 @@ class LithophaneTab(QWidget):
                 self.spin_absorption.value() if self.chk_filament.isChecked() else None
             ),
             "mirror": self.chk_mirror.isChecked(),
+            "caption": self.get_caption(),
+            "caption_height_mm": DEFAULT_CAPTION_MM,
         }
         shape = self.get_selected_shape()
         if shape in CURVED_SHAPES:
@@ -554,13 +644,24 @@ class LithophaneTab(QWidget):
                 360.0 if shape == "cylinder" else self.spin_angle.value()
             )
             return curved_lithophane, settings
-        settings["shape"] = shape
+        settings["loop_mm"] = self.spin_loop.value()
+        if shape == "custom":
+            settings["outline_path"] = self.edit_outline.text()
+        else:
+            settings["shape"] = shape
         return flat_lithophane, settings
 
     def update_2d_preview(self):
         if self.preview_source is None or not self.drop_zone.image_path:
             return
+        if self.outline_is_missing():
+            self.label_preview.show_message(
+                self.outline_error or "Choose an image for the outline."
+            )
+            return
         _, settings = self.get_settings()
+        if settings.pop("outline_path", None):
+            settings["shape"] = self.outline  # Already read
         # Neither changes the picture.
         del settings["frame_height_mm"], settings["resolution"]
         try:
@@ -575,10 +676,18 @@ class LithophaneTab(QWidget):
         self.label_preview.show_picture(QPixmap.fromImage(image))
 
     def open_batch_dialog(self):
+        if self.outline_is_missing():
+            self.choose_outline()
+        if self.outline_is_missing():
+            return
         BatchDialog(self, *self.get_settings()).exec()
 
     def start_generation(self):
         if not self.drop_zone.image_path:
+            return
+        if self.outline_is_missing():
+            self.choose_outline()
+        if self.outline_is_missing():
             return
         size = self.expected_stl_bytes()
         if size > LARGE_STL_BYTES and not confirm_large_file(self, size):

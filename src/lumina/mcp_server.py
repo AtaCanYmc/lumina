@@ -28,6 +28,7 @@ from lumina import (
     save_mesh,
     tealight_base,
 )
+from lumina.core.caption_service import DEFAULT_CAPTION_MM
 from lumina.core.image_service import (
     PHOTO_SUFFIXES,
     fit_dimensions,
@@ -112,6 +113,29 @@ Absorption = Annotated[
         description="How strongly the filament dims light, so the lit tones match the "
         "photo. Only set a value the user measured with lumina read-tile.",
         gt=0,
+    ),
+]
+Caption = Annotated[
+    str | None,
+    Field(
+        description="One line of text below the photo, for rect, curved and cylinder. "
+        "Only add one the user asked for."
+    ),
+]
+CaptionHeight = Annotated[float, Field(description="Height of the caption in mm.")]
+Outline = Annotated[
+    str | None,
+    Field(
+        description="Path to a picture to use as the shape: black on a white or "
+        "transparent background, in one piece. Leave shape at rect."
+    ),
+]
+Loop = Annotated[
+    float,
+    Field(
+        description="Adds a loop on top of a flat shape, with a hole of this diameter "
+        "in mm. 4 suits string. 0 for no loop.",
+        ge=0,
     ),
 ]
 ModelPath = Annotated[
@@ -252,6 +276,8 @@ def lithophane_settings(
     diameter_mm: float | None,
     angle: float,
     frame_width_mm: float,
+    outline_path: str | None,
+    loop_mm: float,
     **common,
 ) -> tuple[Callable, dict]:
     """Picks the function for a shape, with its arguments."""
@@ -262,12 +288,14 @@ def lithophane_settings(
         **common,
     }
     if shape in ("curved", "cylinder"):
+        if outline_path is not None or loop_mm:
+            raise ValueError("outline_path and loop_mm are for flat shapes only.")
         settings["angle"] = 360.0 if shape == "cylinder" else angle
         settings["diameter_mm"] = diameter_mm
         return curved_lithophane, settings
     if diameter_mm is not None:
         raise ValueError("diameter_mm is for curved shapes. Set width_mm instead.")
-    settings["shape"] = shape
+    settings.update(shape=shape, outline_path=outline_path, loop_mm=loop_mm)
     return flat_lithophane, settings
 
 
@@ -299,6 +327,9 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         website_url="https://atacanymc.com.tr/lumina/",
         log_level="WARNING",
     )
+
+    def find_outline(path: str | None) -> str | None:
+        return None if path is None else workspace.source(path, PHOTO_SUFFIXES)
 
     @server.tool(title="Inspect a photo", annotations=READ_ONLY)
     @report_errors
@@ -342,6 +373,10 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         brightness: Brightness = 0.0,
         contrast: Contrast = 0.0,
         absorption_per_mm: Absorption = None,
+        caption: Caption = None,
+        caption_height_mm: CaptionHeight = DEFAULT_CAPTION_MM,
+        outline_path: Outline = None,
+        loop_mm: Loop = 0.0,
         mirror: Mirror = False,
         min_thickness_mm: MinThickness = 0.5,
         max_thickness_mm: MaxThickness = 3.0,
@@ -359,6 +394,8 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             diameter_mm,
             angle,
             frame_width_mm,
+            find_outline(outline_path),
+            loop_mm,
             crop=crop,
             crop_x=crop_x,
             crop_y=crop_y,
@@ -367,6 +404,8 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             brightness=brightness,
             contrast=contrast,
             absorption_per_mm=absorption_per_mm,
+            caption=caption,
+            caption_height_mm=caption_height_mm,
             mirror=mirror,
             min_thickness=min_thickness_mm,
             max_thickness=max_thickness_mm,
@@ -407,6 +446,10 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         brightness: Brightness = 0.0,
         contrast: Contrast = 0.0,
         absorption_per_mm: Absorption = None,
+        caption: Caption = None,
+        caption_height_mm: CaptionHeight = DEFAULT_CAPTION_MM,
+        outline_path: Outline = None,
+        loop_mm: Loop = 0.0,
         mirror: Mirror = False,
         min_thickness_mm: MinThickness = 0.5,
         max_thickness_mm: MaxThickness = 3.0,
@@ -440,6 +483,8 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             diameter_mm,
             angle,
             frame_width_mm,
+            find_outline(outline_path),
+            loop_mm,
             crop=crop,
             crop_x=crop_x,
             crop_y=crop_y,
@@ -448,6 +493,8 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             brightness=brightness,
             contrast=contrast,
             absorption_per_mm=absorption_per_mm,
+            caption=caption,
+            caption_height_mm=caption_height_mm,
             mirror=mirror,
             min_thickness=min_thickness_mm,
             max_thickness=max_thickness_mm,

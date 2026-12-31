@@ -51,8 +51,6 @@ Larger ideas that need a prototype before they are promised.
 | :--- | :--- | :--- |
 | Lumina in the browser | Most lithophane tools run on a web page. This would remove the install step, and photos would still stay on the device | Check that the mesh engine runs in WebAssembly at a usable speed |
 | Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Can build on 3MF export and the filament test tile | Print a small color test tile |
-| Captions and hanging holes | Gifts and window ornaments often need a name, a date or a loop | Raised text on the frame of a rectangle |
-| Custom outlines | Shapes are limited to rectangle, circle and heart | Use a black and white image as the outline |
 
 ## Shipped
 
@@ -62,6 +60,8 @@ Larger ideas that need a prototype before they are promised.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.
 - [x] Folder export, lamp parts and remembered settings in the desktop app.
+- [x] Outlines from a picture, such as a star or a logo.
+- [x] Captions below the photo, and a loop to hang flat shapes from.
 
 ### 1.4.0
 

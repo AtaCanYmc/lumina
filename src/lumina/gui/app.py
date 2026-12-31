@@ -143,6 +143,9 @@ QLineEdit, QPlainTextEdit {
     border-radius: 6px;
     padding: 5px 8px;
 }
+QLineEdit:disabled {
+    color: #6e7681;
+}
 
 QPushButton {
     background: #21262d;

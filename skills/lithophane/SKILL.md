@@ -13,10 +13,10 @@ Related skills: `lithophane-lamp` for lampshades and curved panels, `lithophane-
 ## Check the tool
 
 ```bash
-lumina test-tile --help
+lumina flat --help
 ```
 
-If this prints help, everything here works. Go on, whatever the version number says. If the command is missing, Lumina is not installed or is 1.4.0 or older, which lacks `--crop-x`, `--crop-y`, `--brightness`, `--contrast`, `--absorption` and 3MF. Offer to install or upgrade it, and ask first, because that changes the user's system:
+If the help lists `--outline`, everything here works. Go on, whatever the version number says. Without it, Lumina is 1.4.0 or older, which lacks `--crop-x`, `--crop-y`, `--brightness`, `--contrast`, `--absorption`, `--caption`, `--outline`, `--loop` and 3MF. If the command is missing, Lumina is not installed. Offer to install or upgrade it, and ask first, because that changes the user's system:
 
 ```bash
 pipx install lumina-tools
@@ -70,6 +70,17 @@ lumina flat photo.jpg --shape heart --width 100 --height 100 --crop
 `--shape` is `rect`, `circle` or `heart`. Circles and hearts need equal width and height plus `--crop`, or they come out distorted. Both cut away the corners, and a heart also loses a notch at the top center, so preview them: a face near an edge often disappears. The crop keeps the middle. When that cuts off the subject, move it with `--crop-x` (0 left, 1 right) or `--crop-y` (0 top, 1 bottom) and preview again.
 
 If no crop can save it, for example two faces side by side in a heart, still make the best version. An STL takes seconds and costs nothing until it is printed. Say plainly what is lost and suggest a rectangle or another photo.
+
+### Your own outline, caption and loop
+
+```bash
+lumina flat photo.jpg --outline star.png --width 100 --loop 4
+lumina flat photo.jpg --caption "Ada, 2026"
+```
+
+- `--outline` takes the shape from a picture: black on white, or a PNG with transparency, in one piece. Set only one size, so the outline keeps its proportions. If the user describes a shape and has no picture, draw a simple one yourself, for example with Pillow or as an SVG converted to PNG.
+- `--loop 4` adds a loop with a 4 mm hole on top of a flat shape, for an ornament or a window. It adds up to about 8 mm to the height.
+- `--caption` works on rectangles, curved panels and cylinders. Use the user's exact words and accents, and read them in the preview. A character the font lacks shows as a question mark.
 
 ## When the result is not right
 

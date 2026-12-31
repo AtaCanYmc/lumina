@@ -407,3 +407,44 @@ def test_folders_cannot_change_while_converting(qapp, tmp_path):
     dialog.start()
     wait_for(qapp, lambda: dialog.worker_thread is None)
     assert (tmp_path / "a.stl").exists()
+
+
+def test_caption_outline_and_loop_in_lithophane_tab(qapp, tmp_path):
+    outline = np.full((120, 220), 255, dtype=np.uint8)
+    outline[10:110, 10:210] = 0  # 2:1
+    path = str(tmp_path / "outline.png")
+    cv2.imwrite(path, outline)
+
+    tab = LithophaneTab()
+    tab.drop_zone.set_image("assets/images/example_input.jpg")
+    tab.spin_frame_w.setValue(0)
+    before = tab.spin_height.value()
+    tab.edit_caption.setText("Merhaba")
+    assert tab.spin_height.value() == pytest.approx(before + 8, abs=0.01)
+    assert not tab.crop_is_movable()
+
+    # A custom outline has no caption and asks for its image first.
+    tab.combo_shape.setCurrentText("Custom outline")
+    assert tab.outline_is_missing()
+    assert "outline" in tab.label_preview.text()
+    assert tab.get_settings()[1]["caption"] == ""
+    tab.edit_outline.setText(path)
+    assert tab.btn_outline.text() == "outline.png"
+    assert tab.spin_height.value() == 50.0
+    assert tab.crop_is_movable()
+    tab.spin_loop.setValue(4)
+    assert not tab.label_preview.pixmap().isNull()
+
+    tab.slider_res.setValue(2)
+    tab.start_generation()
+    wait_for(qapp, lambda: tab.mesh_obj is not None)
+    assert tab.lbl_stat_dims.text().startswith("100.0 × 5")
+    os.remove(tab.temp_stl_path)
+
+    tab.edit_outline.setText(str(tmp_path / "gone.png"))
+    assert tab.outline_is_missing()
+    assert "not found" in tab.label_preview.text()
+
+    tab.combo_shape.setCurrentText("Cylinder")
+    assert tab.spin_loop.isHidden()
+    assert "loop_mm" not in tab.get_settings()[1]

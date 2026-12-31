@@ -52,6 +52,10 @@ def flat_lithophane(
     brightness: float = 0.0,
     contrast: float = 0.0,
     absorption_per_mm: float | None = None,
+    caption: str | None = None,
+    caption_height_mm: float = 8.0,
+    outline_path: str | None = None,
+    loop_mm: float = 0.0,
 ) -> mesh.Mesh:
 ```
 
@@ -77,6 +81,10 @@ def flat_lithophane(
 | `brightness` | `float` | `0.0` | From `-100` to `100`. |
 | `contrast` | `float` | `0.0` | From `-100` to `100`. |
 | `absorption_per_mm` | `float \| None` | `None` | How strongly the filament dims light. Bends the thickness so the lit tones match the photo. Measure it with [`measure_absorption`](#luminameasure_absorption). |
+| `caption` | `str \| None` | `None` | One line of text below the photo, for `shape="rect"`. Needs OpenCV 5 or later. |
+| `caption_height_mm` | `float` | `8.0` | Height of the caption. Part of `height_mm`. |
+| `outline_path` | `str \| None` | `None` | Picture to use instead of `shape`: black on a white or transparent background, in one piece. Without both sizes, the mesh keeps the proportions of the outline and the photo is cropped to fill it. |
+| `loop_mm` | `float` | `0.0` | Adds a loop on top with a hole of this diameter. It comes on top of `height_mm`. |
 
 The size depends on which dimensions you pass:
 
@@ -90,14 +98,14 @@ The size depends on which dimensions you pass:
 
 - `stl.mesh.Mesh`: A `numpy-stl` mesh. Call `.save(path)` to write a binary STL, or [`save_mesh`](#luminasave_mesh) for STL and 3MF.
 
-The mesh measures the requested size, frame included, for every `shape`.
+The mesh measures the requested size, frame included, for every `shape`. A loop is added to the height.
 
 The image reads correctly from the flat side of the mesh. With `mirror=True` it reads correctly from the relief side.
 
 ### Errors
 
 - `FileNotFoundError`: `image_path` does not exist.
-- `ValueError`: the image cannot be decoded, a dimension or `resolution` is not positive, `min_thickness` is negative or not below `max_thickness`, the frame does not fit, `shape` is unknown, or `normalize=True` is used on an image with no contrast.
+- `ValueError`: the image cannot be decoded, a dimension or `resolution` is not positive, `min_thickness` is negative or not below `max_thickness`, the frame does not fit, `shape` is unknown, the outline is empty or in several parts, a caption is used on another shape than a rectangle, or `normalize=True` is used on an image with no contrast.
 
 ### Example
 
@@ -147,6 +155,8 @@ def curved_lithophane(
     brightness: float = 0.0,
     contrast: float = 0.0,
     absorption_per_mm: float | None = None,
+    caption: str | None = None,
+    caption_height_mm: float = 8.0,
 ) -> mesh.Mesh:
 ```
 

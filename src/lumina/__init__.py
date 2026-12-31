@@ -8,8 +8,15 @@ from stl import mesh
 from .core.accessory_service import nightlight_mount, tealight_base
 from .core.curved_service import FULL_CIRCLE, image_to_curved_stl
 from .core.filament_service import filament_test_tile, measure_absorption
-from .core.image_service import prepare_photo, read_image, resize_image, to_spiral
+from .core.image_service import (
+    prepare_photo,
+    read_image,
+    read_outline,
+    resize_image,
+    to_spiral,
+)
 from .core.mesh_file import save_mesh
+from .core.shapes import ShapeFactory
 from .core.stl_service import image_to_flat_stl
 from .core.viewer import generate_viewer_html, get_mesh_stats, open_viewer
 
@@ -48,6 +55,10 @@ def flat_lithophane(
     brightness: float = 0.0,
     contrast: float = 0.0,
     absorption_per_mm: float | None = None,
+    caption: str | None = None,
+    caption_height_mm: float = 8.0,
+    outline_path: str | None = None,
+    loop_mm: float = 0.0,
 ) -> mesh.Mesh:
     """It processes the image, generates an STL file, and returns its path.
 
@@ -84,10 +95,22 @@ def flat_lithophane(
         absorption_per_mm (float, optional): How strongly the filament dims light. Bends the thickness so
             the lit tones match the photo. Measure it with filament_test_tile and measure_absorption.
             Defaults to None, where thickness follows brightness in a straight line.
+        caption (str, optional): One line of text below the photo. Dark when lit. Defaults to None.
+        caption_height_mm (float, optional): Height of the caption, taken from the outer height. Defaults to 8.0.
+        outline_path (str, optional): Picture of the outline, black on white or transparent. Use it instead of
+            shape. It keeps its proportions, and the photo is cropped to fill it. Defaults to None.
+        loop_mm (float, optional): Adds a loop on top with a hole of this diameter. It comes on top of the
+            requested height. Defaults to 0.0, no loop.
 
     Returns:
         mesh.Mesh: Generated STL mesh.
     """
+    outline = ShapeFactory.get_strategy(shape)
+    if outline_path is not None:
+        if shape != "rect":
+            raise ValueError("Set shape or outline_path, not both.")
+        outline = shape = read_outline(outline_path)
+
     img, width_mm, height_mm = prepare_photo(
         photo=image_path,
         width_mm=width_mm,
@@ -105,6 +128,9 @@ def flat_lithophane(
         brightness=brightness,
         contrast=contrast,
         absorption_per_mm=absorption_per_mm,
+        caption=caption,
+        caption_height_mm=caption_height_mm,
+        outline=outline,
     )
 
     return image_to_flat_stl(
@@ -117,6 +143,7 @@ def flat_lithophane(
         shape=shape,
         width_mm=width_mm,
         height_mm=height_mm,
+        loop_mm=loop_mm,
     )
 
 
@@ -140,6 +167,8 @@ def curved_lithophane(
     brightness: float = 0.0,
     contrast: float = 0.0,
     absorption_per_mm: float | None = None,
+    caption: str | None = None,
+    caption_height_mm: float = 8.0,
 ) -> mesh.Mesh:
     """Generates a curved panel that stands on its own, or a full cylinder lampshade.
 
@@ -171,6 +200,8 @@ def curved_lithophane(
         absorption_per_mm (float, optional): How strongly the filament dims light. Bends the thickness so
             the lit tones match the photo. Measure it with filament_test_tile and measure_absorption.
             Defaults to None, where thickness follows brightness in a straight line.
+        caption (str, optional): One line of text below the photo. Dark when lit. Defaults to None.
+        caption_height_mm (float, optional): Height of the caption, taken from the outer height. Defaults to 8.0.
 
     Returns:
         mesh.Mesh: Generated STL mesh.
@@ -206,6 +237,8 @@ def curved_lithophane(
         brightness=brightness,
         contrast=contrast,
         absorption_per_mm=absorption_per_mm,
+        caption=caption,
+        caption_height_mm=caption_height_mm,
     )
 
     return image_to_curved_stl(

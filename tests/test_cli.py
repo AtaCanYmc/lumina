@@ -226,7 +226,7 @@ def test_preview_refuses_a_shaped_curve():
         ],
     )
     assert result.exit_code != 0
-    assert "--shape cannot be combined" in result.output
+    assert "cannot be combined" in result.output
 
 
 @pytest.mark.parametrize(

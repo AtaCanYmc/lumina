@@ -89,6 +89,10 @@ lumina flat [OPTIONS] INPUT_PATH
 | `--frame-height` | | `2.0` | Height added to the frame above the thickest image point. Set to `0` to keep it level with that point. |
 | `--resolution` | `-r` | `5` | Grid resolution in pixels per millimeter. |
 | `--shape` | | `rect` | Boundary geometry: `rect`, `circle`, `heart`. |
+| `--outline` | | none | Picture to use as the shape, black on a white or transparent background. Use it instead of `--shape`. The photo is cropped to fill it. |
+| `--loop` | | `0` | Add a loop on top with a hole of this diameter in mm. It comes on top of `--height`. |
+| `--caption` | | none | One line of text below the photo. Not for circles, hearts and outlines. |
+| `--caption-height` | | `8` | Height of the caption in mm. |
 | `--enhance / --no-enhance` | | `False` | Apply contrast enhancement before meshing. |
 | `--normalize / --no-normalize` | | `False` | Normalize grayscale levels across dynamic range before processing. |
 | `--brightness` | | `0` | Make the photo brighter or darker, from `-100` to `100`. |
@@ -111,7 +115,7 @@ Generates a curved panel that stands on its own, or a closed cylinder. The relie
 lumina curved [OPTIONS] INPUT_PATH
 ```
 
-It takes every option of [`lumina flat`](#lumina-flat) except `--shape`, with the same size rules. `--mirror` makes the image read correctly from the inside.
+It takes every option of [`lumina flat`](#lumina-flat) except `--shape`, `--outline` and `--loop`, with the same size rules. `--mirror` makes the image read correctly from the inside.
 
 #### Options for `curved`
 

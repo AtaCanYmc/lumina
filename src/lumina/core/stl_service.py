@@ -1,19 +1,34 @@
 import math
 
-import cv2
 import numpy as np
 from stl import Mesh, mesh
 
-from .image_service import fit_dimensions, read_image
-from .shapes import ShapeFactory
+from .caption_service import clean_caption
+from .image_service import fit_dimensions, read_image, read_outline
+from .shapes import (
+    ImageShape,
+    ShapeFactory,
+    ShapeStrategy,
+    add_frame,
+    keep_one_piece,
+    make_loop,
+    split_corner_contacts,
+    valid_cells,
+)
 
 # Building a mesh takes about 7 times the memory of its STL file. Above this
 # size, the command line and the desktop app ask before they start.
 LARGE_STL_BYTES = 250 * 1024 * 1024
 
+# Width of the ring around the hole of a hanging loop
+LOOP_WALL_MM = 2.0
+
 
 def estimate_stl_bytes(
-    width_mm: float, height_mm: float, resolution: float, shape: str = "rect"
+    width_mm: float,
+    height_mm: float,
+    resolution: float,
+    shape: str | ShapeStrategy = "rect",
 ) -> int:
     """Estimates the STL file size of a lithophane without building it.
 
@@ -30,8 +45,14 @@ def expected_stl_bytes(photo_path: str, settings: dict) -> int:
     angle = settings.get("angle")
     if settings.get("diameter_mm") is not None:
         width = math.pi * settings["diameter_mm"] * angle / 360
+    shape = settings.get("shape", "rect")
+    if settings.get("outline_path"):
+        shape = read_outline(settings["outline_path"])
     if width is None or height is None:
-        photo_height, photo_width = read_image(photo_path, is_grayscale=True).shape
+        if isinstance(shape, ImageShape):
+            photo_width, photo_height = shape.size
+        else:
+            photo_height, photo_width = read_image(photo_path, True).shape
         width, height = fit_dimensions(
             photo_width,
             photo_height,
@@ -39,10 +60,13 @@ def expected_stl_bytes(photo_path: str, settings: dict) -> int:
             height,
             frame_mm=settings["frame_thick_mm"],
             side_frames=angle != 360,
+            caption_mm=(
+                settings["caption_height_mm"]
+                if clean_caption(settings.get("caption"))
+                else 0.0
+            ),
         )
-    return estimate_stl_bytes(
-        width, height, settings["resolution"], settings.get("shape", "rect")
-    )
+    return estimate_stl_bytes(width, height, settings["resolution"], shape)
 
 
 def add_frame_to_z(
@@ -211,11 +235,6 @@ def create_solid_lithophane(x, y, z, mask=None) -> mesh.Mesh:
     return mesh_from_faces(vertices, np.concatenate(faces))
 
 
-def valid_cells(mask: np.ndarray) -> np.ndarray:
-    """Marks the cells (quads) that have all 4 corners inside the mask."""
-    return mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:]
-
-
 def fit_to_size(used: np.ndarray, size_mm: float) -> np.ndarray:
     """Spaces grid lines so that the cells in use span exactly 0 to size_mm.
 
@@ -281,9 +300,10 @@ def image_to_flat_stl(
     frame_thick_mm: float,
     frame_height_mm: float = 0.0,
     resolution: int = 5,
-    shape: str = "rect",
+    shape: str | ShapeStrategy = "rect",
     width_mm: float | None = None,
     height_mm: float | None = None,
+    loop_mm: float = 0.0,
 ) -> Mesh:
     """Converts an image to an STL file path.
 
@@ -299,13 +319,17 @@ def image_to_flat_stl(
         frame_thick_mm (float): Frame size in mm
         frame_height_mm (float): Frame height in mm
         resolution (int): Image resolution in pixels per mm
-        shape (str): Image shape
+        shape (str | ShapeStrategy): Image shape
         width_mm (float | None): Outer width, frame included. Follows from the number of pixels if omitted.
         height_mm (float | None): Outer height, frame included. Follows from the number of pixels if omitted.
+        loop_mm (float): Diameter of the hole in a loop above the outline. 0 for no loop.
 
     Returns:
         Mesh
     """
+    if loop_mm < 0:
+        raise ValueError("loop_mm cannot be negative.")
+
     # 1. Generate base Z matrix (tight, only backplane border)
     _, _, z = jpg_to_stl(
         image=image,
@@ -334,60 +358,21 @@ def image_to_flat_stl(
     z_max_allowed = max_th + frame_height_mm + eps
     z = np.clip(z, z_min_allowed, z_max_allowed)
 
-    # 3. Generate Mask and Fix Z-Levels
-
-    # Calculate dimensions of the inner content (Image + Backplane)
-    # The frame padding was added to all sides.
+    # 3. Mark the outline. The image and its back plane border are in the middle, the
+    # frame around them.
     frame_pxl = int(frame_thick_mm * resolution)
-
-    # Total Z shape is (H_img + 2 + 2*frame_pxl, W_img + 2 + 2*frame_pxl)
-    # The "Content" (Image+Backplane) is in the middle.
     h_total, w_total = z.shape
-    h_inner = h_total - 2 * frame_pxl
-    w_inner = w_total - 2 * frame_pxl
-
+    strategy = ShapeFactory.get_strategy(shape)
+    inner = np.pad(
+        strategy.create_mask(h_total - 2 * frame_pxl, w_total - 2 * frame_pxl),
+        frame_pxl,
+    )
     if shape == "rect":
-        # Rect: Valid everywhere.
         mask = np.ones(z.shape, dtype=bool)
     else:
-        # Shapes: We need to mask the content and dilate for frame.
-
-        # Inner Mask: covers the Content area.
-        # Note: The content itself has a 1px backplane border from jpg_to_stl.
-        # We usually want the shape to apply to the IMAGE, essentially cutting the backplane corners too.
-        # If we use h_inner, w_inner, we are masking the "Image + Backplane".
-        strategy = ShapeFactory.get_strategy(shape)
-        # Create mask for the inner content
-        inner_content_mask = strategy.create_mask(h_inner, w_inner)
-
-        # Place inner mask into full-size array
-        full_mask_uint8 = np.zeros(z.shape, dtype=np.uint8)
-        full_mask_uint8[
-            frame_pxl : frame_pxl + h_inner, frame_pxl : frame_pxl + w_inner
-        ] = inner_content_mask.astype(np.uint8)
-
-        # Dilate to create Frame
-        if frame_thick_mm > 0:
-            k_size = 2 * frame_pxl + 1
-            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_size, k_size))
-            outer_mask = cv2.dilate(full_mask_uint8, kernel)
-            mask = outer_mask.astype(bool)
-
-            # Fix Z-levels for the actual shaped frame
-            # The frame is the region between the inner mask and the outer mask.
-            inner_placed_mask = full_mask_uint8.astype(bool)
-            frame_region = mask & (~inner_placed_mask)
-
-            # Force Z to frame_height in the frame region.
-            # This handles the case where the shaped frame overlaps the low-Z image corners.
-            # Calculate desired frame height: Max Z (which includes the high border from add_frame_to_z)
-            # strictly speaking, add_frame_to_z set the border to (max(image) + extra).
-            # So np.max(z) is correct.
-            frame_height = np.max(z)
-            z[frame_region] = frame_height
-
-        else:
-            mask = full_mask_uint8.astype(bool)
+        mask = add_frame(inner, frame_pxl, strategy)
+        # The frame follows the outline, over the corners of the image.
+        z[mask & ~inner] = np.max(z)
 
     # 4. Space the X, Y grid so the outline has the requested size. The border
     # around the image adds pixels, so pixel counts alone come out too large.
@@ -395,13 +380,25 @@ def image_to_flat_stl(
         width_mm = w_total / resolution
     if height_mm is None:
         height_mm = h_total / resolution
-    cells = valid_cells(mask)
+    outline = mask
+    if loop_mm:
+        wall_pxl = LOOP_WALL_MM * resolution
+        pad = math.ceil(loop_mm * resolution + 2 * wall_pxl) + 2
+        outline = np.pad(mask, pad)
+        loop = make_loop(outline, loop_mm * resolution, wall_pxl)
+        z = np.pad(z, pad)
+        z[loop] = max(np.max(z), max_th)
+        mask = outline | loop
+    if shape != "rect" or loop_mm:
+        mask = split_corner_contacts(mask)
+        if isinstance(strategy, ImageShape):
+            mask = keep_one_piece(mask)
+    cells = valid_cells(outline)
     x1 = fit_to_size(cells.any(axis=0), width_mm)
     y1 = fit_to_size(cells.any(axis=1), height_mm)
     x, y = np.meshgrid(width_mm - x1, y1)
 
-    stl = create_solid_lithophane(x, y, z, mask=mask)
-    return stl
+    return create_solid_lithophane(x, y, z, mask=mask)
 
 
 def apply_shape_to_heightmap(heightmap, shape="circle", min_thickness=0.8):
