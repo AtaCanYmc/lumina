@@ -42,7 +42,7 @@ Anycubic Slicer Next assigns the four filaments to the parts when it opens the f
 
 Pick filaments sold as translucent or for color lithophanes. Ordinary colored PLA can be too opaque.
 
-An 80 x 118 mm test file needed 11 filament changes and about 42 g of filament in the slicer, purging included.
+An 80 x 118 mm test file needed 11 filament changes and about 43 g of filament in the slicer, purging included.
 
 ## Match Your Filaments
 
