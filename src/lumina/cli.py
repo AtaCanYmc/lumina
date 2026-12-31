@@ -2,7 +2,6 @@ import os
 import sys
 import tempfile
 import time
-from pathlib import Path
 
 import click
 
@@ -19,7 +18,12 @@ from lumina import (
     save_mesh,
     tealight_base,
 )
-from lumina.core.batch_service import batch_targets, find_photos, run_batch
+from lumina.core.batch_service import (
+    batch_targets,
+    find_photos,
+    largest_stl_bytes,
+    run_batch,
+)
 from lumina.core.image_service import write_image
 from lumina.core.mesh_file import MESH_SUFFIXES
 from lumina.core.preview_service import render_backlit
@@ -442,19 +446,6 @@ def curved(
             "diameter_mm": diameter,
         },
     )
-
-
-def largest_stl_bytes(photos: list[Path], settings: dict) -> int:
-    """Estimates the largest STL of a batch. Unreadable photos are reported later."""
-    if settings["width_mm"] is not None and settings["height_mm"] is not None:
-        return expected_stl_bytes("", settings)
-    sizes = [0]
-    for photo in photos:
-        try:
-            sizes.append(expected_stl_bytes(str(photo), settings))
-        except (OSError, ValueError):
-            continue
-    return max(sizes)
 
 
 @cli.command(short_help="Turn a folder of photos into flat lithophanes.")

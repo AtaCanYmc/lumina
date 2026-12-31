@@ -5,6 +5,7 @@ from stl import mesh
 
 from .image_service import PHOTO_SUFFIXES
 from .mesh_file import save_mesh
+from .stl_service import expected_stl_bytes
 
 
 def find_photos(folder: str | Path) -> list[Path]:
@@ -31,6 +32,19 @@ def batch_targets(photos: list[Path], folder: str | Path, suffix: str) -> list[P
         / f"{photo.name if stems.count(stem) > 1 or stem in names else photo.stem}{suffix}"
         for photo, stem in zip(photos, stems)
     ]
+
+
+def largest_stl_bytes(photos: list[Path], settings: dict) -> int:
+    """Estimates the largest STL of a batch. Unreadable photos are reported later."""
+    if settings["width_mm"] is not None and settings["height_mm"] is not None:
+        return expected_stl_bytes("", settings)
+    sizes = [0]
+    for photo in photos:
+        try:
+            sizes.append(expected_stl_bytes(str(photo), settings))
+        except (OSError, ValueError):
+            continue
+    return max(sizes)
 
 
 def run_batch(

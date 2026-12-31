@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -33,7 +32,7 @@ from lumina.core.stl_service import LARGE_STL_BYTES, estimate_stl_bytes
 from lumina.gui.widgets.batch_dialog import BatchDialog
 from lumina.gui.widgets.crop_preview import CropPreview
 from lumina.gui.widgets.dropzone import ImageDropZone
-from lumina.gui.widgets.export import export_mesh
+from lumina.gui.widgets.export import confirm_large_file, export_mesh
 from lumina.utils.common_utils import format_bytes
 
 PREVIEW_MAX_PX = 1000  # longest side of the photo that the preview works on
@@ -490,16 +489,6 @@ class LithophaneTab(QWidget):
             "color: #d29922;" if size > LARGE_STL_BYTES else ""
         )
 
-    def confirm_large_file(self, size: int) -> bool:
-        answer = QMessageBox.question(
-            self,
-            "Very large file",
-            f"This makes an STL of about {format_bytes(size)} and needs about "
-            f"{format_bytes(size * 7)} of memory. A lower resolution makes it "
-            "smaller.\n\nContinue?",
-        )
-        return answer == QMessageBox.Yes
-
     def on_shape_changed(self):
         shape = self.get_selected_shape()
         self.label_curve.setVisible(shape in CURVED_SHAPES)
@@ -586,16 +575,13 @@ class LithophaneTab(QWidget):
         self.label_preview.show_picture(QPixmap.fromImage(image))
 
     def open_batch_dialog(self):
-        size = self.expected_stl_bytes()
-        if size > LARGE_STL_BYTES and not self.confirm_large_file(size):
-            return
         BatchDialog(self, *self.get_settings()).exec()
 
     def start_generation(self):
         if not self.drop_zone.image_path:
             return
         size = self.expected_stl_bytes()
-        if size > LARGE_STL_BYTES and not self.confirm_large_file(size):
+        if size > LARGE_STL_BYTES and not confirm_large_file(self, size):
             return
 
         self.btn_generate.setEnabled(False)

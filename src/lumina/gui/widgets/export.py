@@ -5,8 +5,20 @@ from stl import mesh
 
 from lumina import save_mesh
 from lumina.core.mesh_file import MESH_SUFFIXES
+from lumina.utils.common_utils import format_bytes
 
 FILTERS = "STL Files (*.stl);;3MF Files (*.3mf)"
+
+
+def confirm_large_file(parent: QWidget, size: int) -> bool:
+    answer = QMessageBox.question(
+        parent,
+        "Very large file",
+        f"This makes an STL of about {format_bytes(size)} and needs about "
+        f"{format_bytes(size * 7)} of memory. A lower resolution makes it "
+        "smaller.\n\nContinue?",
+    )
+    return answer == QMessageBox.Yes
 
 
 def export_mesh(parent: QWidget, mesh_obj: mesh.Mesh, title: str, name: str) -> bool:

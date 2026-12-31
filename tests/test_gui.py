@@ -182,7 +182,10 @@ def test_file_size_estimate_and_warning(qapp, monkeypatch):
 
     tab.spin_width.setValue(500)
     asked = []
-    monkeypatch.setattr(tab, "confirm_large_file", lambda size: asked.append(size))
+    monkeypatch.setattr(
+        "lumina.gui.widgets.lithophane_tab.confirm_large_file",
+        lambda _, size: asked.append(size),
+    )
     tab.start_generation()
     assert len(asked) == 1
     assert tab.worker_thread is None
@@ -369,3 +372,38 @@ def test_closing_the_batch_dialog_stops_it(qapp, tmp_path):
     dialog.reject()
     assert dialog.worker_thread is None
     assert len(list(tmp_path.glob("*.stl"))) < 20
+
+
+def test_batch_asks_before_a_very_large_photo(qapp, tmp_path, monkeypatch):
+    # 100 mm wide is a normal size, but this photo is 20 times as tall.
+    cv2.imwrite(str(tmp_path / "tall.png"), np.zeros((400, 20), dtype=np.uint8))
+    asked = []
+    monkeypatch.setattr(
+        "lumina.gui.widgets.batch_dialog.confirm_large_file",
+        lambda _, size: asked.append(size),
+    )
+    dialog = BatchDialog(None, *LithophaneTab().get_settings())
+    dialog.edit_source.setText(str(tmp_path))
+    dialog.start()
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert asked[0] > 250 * 1024 * 1024
+    assert not list(tmp_path.glob("*.stl"))
+    assert "Not converted: 1" in dialog.label_status.text()
+
+
+def test_folders_cannot_change_while_converting(qapp, tmp_path):
+    shutil.copy("assets/images/example_input.jpg", tmp_path / "a.jpg")
+    tab = LithophaneTab()
+    tab.spin_width.setValue(20)
+    dialog = BatchDialog(tab, *tab.get_settings())
+    dialog.edit_source.setText(str(tmp_path))
+    choices = [*dialog.folder_buttons, dialog.combo_format]
+    dialog.start()
+    assert not any(widget.isEnabled() for widget in choices)
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert all(widget.isEnabled() for widget in choices)
+    # A second run in the same window works too.
+    (tmp_path / "a.stl").unlink()
+    dialog.start()
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert (tmp_path / "a.stl").exists()

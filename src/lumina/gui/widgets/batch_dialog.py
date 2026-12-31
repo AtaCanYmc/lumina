@@ -16,11 +16,19 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from lumina.core.batch_service import batch_targets, find_photos, run_batch
+from lumina.core.batch_service import (
+    batch_targets,
+    find_photos,
+    largest_stl_bytes,
+    run_batch,
+)
 from lumina.core.mesh_file import MESH_SUFFIXES
+from lumina.core.stl_service import LARGE_STL_BYTES
+from lumina.gui.widgets.export import confirm_large_file
 
 
 class BatchWorker(QObject):
+    measured = Signal(object)  # largest STL in bytes, too big for a Qt int
     progress = Signal(int, str)  # number of photos done, error message or ""
     finished = Signal()
 
@@ -28,6 +36,10 @@ class BatchWorker(QObject):
         super().__init__()
         self.args = (build, photos, targets, settings)
         self.stopped = False
+
+    def measure(self):
+        _, photos, _, settings = self.args
+        self.measured.emit(largest_stl_bytes(photos, settings))
 
     def run(self):
         for done, error in enumerate(run_batch(*self.args), start=1):
@@ -40,12 +52,15 @@ class BatchWorker(QObject):
 class BatchDialog(QDialog):
     """Makes a model of every photo in a folder, all with the same settings."""
 
+    size_accepted = Signal()
+
     def __init__(self, parent, build, settings: dict):
         super().__init__(parent)
         self.build = build
         self.settings = settings
         self.photos: list[Path] = []
         self.failed = 0
+        self.folder_buttons: list[QPushButton] = []
         self.worker: BatchWorker | None = None
         self.worker_thread: QThread | None = None
 
@@ -102,6 +117,7 @@ class BatchDialog(QDialog):
                 edit.setText(folder)
 
         button.clicked.connect(choose)
+        self.folder_buttons.append(button)
         grid.addWidget(QLabel(label), row, 0)
         grid.addWidget(edit, row, 1)
         grid.addWidget(button, row, 2)
@@ -150,16 +166,34 @@ class BatchDialog(QDialog):
         self.progress_bar.setRange(0, len(self.photos))
         self.progress_bar.setValue(0)
         self.progress_bar.show()
-        self.label_status.setText(f"Converting {self.photos[0].name}...")
+        self.label_status.setText("Checking the size of the photos...")
         self.btn_start.setText("Stop")
+        self.set_choices_enabled(False)
 
         self.worker_thread = QThread()
         self.worker = BatchWorker(self.build, self.photos, targets, self.settings)
         self.worker.moveToThread(self.worker_thread)
-        self.worker_thread.started.connect(self.worker.run)
+        self.worker_thread.started.connect(self.worker.measure)
+        self.worker.measured.connect(self.on_measured)
+        self.size_accepted.connect(self.worker.run)
         self.worker.progress.connect(self.on_progress)
         self.worker.finished.connect(self.on_finished)
         self.worker_thread.start()
+
+    def set_choices_enabled(self, enabled: bool) -> None:
+        for widget in (*self.folder_buttons, self.combo_format):
+            widget.setEnabled(enabled)
+
+    def on_measured(self, size: int):
+        if not self.worker_thread:  # Closed in the meantime
+            return
+        if self.worker.stopped or (
+            size > LARGE_STL_BYTES and not confirm_large_file(self, size)
+        ):
+            self.on_finished()
+            return
+        self.label_status.setText(f"Converting {self.photos[0].name}...")
+        self.size_accepted.emit()
 
     def on_progress(self, done: int, error: str):
         self.progress_bar.setValue(done)
@@ -181,6 +215,7 @@ class BatchDialog(QDialog):
         self.label_status.setText(text)
         self.btn_start.setText("Convert")
         self.btn_start.setEnabled(True)
+        self.set_choices_enabled(True)
 
     def end_thread(self):
         if self.worker_thread:
