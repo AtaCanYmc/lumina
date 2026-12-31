@@ -386,12 +386,15 @@ def batch(input_dir: str, output: str | None, shape: str, **options):
 
     settings = {**lithophane_settings(**options), "shape": shape}
     output_dir = Path(output or input_dir)
-    # photo.jpg and photo.png would both be saved as photo.stl
+    # photo.jpg and photo.png would both be saved as photo.stl, so they keep their
+    # full names. So does photo.jpg.png, whose stem is another photo's full name.
+    names = [path.name.lower() for path in photos]
     stems = [path.stem.lower() for path in photos]
     failed = 0
     for number, photo in enumerate(photos, start=1):
-        shared_stem = stems.count(photo.stem.lower()) > 1
-        target = output_dir / f"{photo.name if shared_stem else photo.stem}.stl"
+        stem = photo.stem.lower()
+        is_ambiguous = stems.count(stem) > 1 or stem in names
+        target = output_dir / f"{photo.name if is_ambiguous else photo.stem}.stl"
         progress = f"[{number}/{len(photos)}] {photo.name}"
         try:
             save_mesh(flat_lithophane(image_path=str(photo), **settings), str(target))

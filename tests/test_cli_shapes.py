@@ -52,9 +52,14 @@ def test_batch_converts_every_photo(tmp_path):
 def test_batch_keeps_photos_that_share_a_name_apart(tmp_path):
     shutil.copy(PHOTO, tmp_path / "a.jpg")
     shutil.copy(PHOTO, tmp_path / "a.jpeg")
+    shutil.copy(PHOTO, tmp_path / "a.jpg.png")
     result = run("batch", tmp_path, "-w", 20, "-r", 1)
     assert result.exit_code == 0, result.output
-    assert {p.name for p in tmp_path.glob("*.stl")} == {"a.jpg.stl", "a.jpeg.stl"}
+    assert {p.name for p in tmp_path.glob("*.stl")} == {
+        "a.jpg.stl",
+        "a.jpeg.stl",
+        "a.jpg.png.stl",
+    }
 
 
 def test_batch_reports_failures_and_continues(tmp_path):
