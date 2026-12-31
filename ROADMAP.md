@@ -50,13 +50,13 @@ Larger ideas that need a prototype before they are promised.
 | Item | Why | First step |
 | :--- | :--- | :--- |
 | Captions in the browser | Captions and whole folders are what the desktop app has and the browser app does not | Waits for OpenCV 5 in Pyodide |
-| Color lithophanes, confirmed and in more shapes | The command line, the browser app and AI agents make flat rectangles and a chart to measure the filaments. The desktop app and other shapes do not have it yet | Print the chart and a small color lithophane, and check that the simulated colors hold |
+| Color lithophanes, confirmed and in more shapes | Every way to use Lumina makes flat rectangles and a chart to measure the filaments. Other shapes do not have color yet | Print the chart and a small color lithophane, and check that the simulated colors hold |
 
 ## Shipped
 
 ### Next release
 
-- [x] Color lithophanes from white, cyan, magenta and yellow filament, on the command line, in the browser and for AI agents, with a test chart that measures the filaments. Not test printed yet.
+- [x] Color lithophanes from white, cyan, magenta and yellow filament, on the command line, in both apps and for AI agents, with a test chart that measures the filaments. Not test printed yet.
 - [x] 3MF export. Files state their unit and are about a quarter of the size of an STL.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.

@@ -40,7 +40,7 @@ Choose **Rectangle in color** as the shape to make a [color lithophane](color.md
 | [Curved panel and cylinder](lamps.md) | Yes | Yes |
 | STL, 3MF and 3D view | Yes | Yes |
 | HEIC photos from an iPhone | Only if the browser can open them, as Safari does | Yes |
-| [Color lithophane](color.md) | Yes | No, use the command line |
+| [Color lithophane](color.md) | Yes | Yes |
 | [Lamp parts](lamps.md#tea-light-base) and Spiral Betty | Yes | Yes |
 | [Filament matching](printing.md#match-your-filament) | Yes | Yes |
 | [Caption](shapes.md#caption) | No | Yes |

@@ -166,7 +166,7 @@ Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The server only reac
 
 ## Lumina Studio
 
-The desktop app previews the panel lit from behind while you move the crop and change the brightness, contrast or thickness. It converts whole folders, saves STL and 3MF, and remembers your settings. Other tabs make Spiral Betty drawings and lamp parts.
+The desktop app previews the panel lit from behind while you move the crop and change the brightness, contrast or thickness. It makes color lithophanes, converts whole folders, saves STL and 3MF, and remembers your settings. Other tabs make Spiral Betty drawings and lamp parts.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/desktop.webp" alt="Lumina Studio with size, photo, thickness and shape controls beside a preview of the lithophane lit from behind" width="800">

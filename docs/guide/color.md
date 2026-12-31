@@ -19,7 +19,7 @@ You need a printer that changes between four filaments by itself, such as one wi
 lumina color photo.jpg --width 80 --picture result.png
 ```
 
-This writes `photo_color.3mf`, and `result.png` with the simulated result. You can also choose **Rectangle in color** in the [browser app](https://atacanymc.com.tr/lumina/app/), or ask an [AI agent](ai-agents.md).
+This writes `photo_color.3mf`, and `result.png` with the simulated result. You can also choose **Rectangle in color** in the [browser app](https://atacanymc.com.tr/lumina/app/) or the [desktop app](desktop-app.md#in-color), or ask an [AI agent](ai-agents.md).
 
 Color lithophanes are flat rectangles for now. The size, crop, brightness and contrast options work as for [other shapes](shapes.md).
 
@@ -50,7 +50,7 @@ An 80 x 118 mm test file needed 12 filament changes and about 46 g of filament i
 
 Lumina assumes how strongly each filament colors the light. A test chart measures yours:
 
-1. Make the chart with `lumina color-tile`, or download it [in the browser](https://atacanymc.com.tr/lumina/app/parts/#colors). It has 0 to 5 layers of each color.
+1. Make the chart with `lumina color-tile`, [in the browser](https://atacanymc.com.tr/lumina/app/parts/#colors) or in the desktop app. It has 0 to 5 layers of each color.
 2. Print it lying flat, with the same filaments and layer heights.
 3. Hold it in front of an even white light in a dark room, with the smooth side towards you. Turn it so that cyan is at the top and the clear fields are on the left. Take a photo without flash.
 4. Crop the photo to the edges of the chart.
@@ -61,7 +61,7 @@ lumina read-color-tile chart.jpg
 lumina color photo.jpg --color-absorption 3.2 4.1 2.6
 ```
 
-The browser page measures the photo too. The numbers are for cyan, magenta and yellow, in that order. They say how much more light each color blocks than white filament does. They are estimates, because phones adjust photos, and this method has only been checked with simulated charts. For the white filament, use the [ordinary test tile](printing.md#match-your-filament) and `--absorption`.
+The browser page and the **Parts** tab of the desktop app make the chart and measure the photo too. The numbers are for cyan, magenta and yellow, in that order. They say how much more light each color blocks than white filament does. They are estimates, because phones adjust photos, and this method has only been checked with simulated charts. For the white filament, use the [ordinary test tile](printing.md#match-your-filament) and `--absorption`.
 
 ## If the Colors Look Wrong
 

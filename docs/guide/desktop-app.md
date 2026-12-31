@@ -13,7 +13,7 @@ Lumina Studio does the same work as the command line, with a preview that follow
 
 1. Drop a photo on the window, or click to choose one.
 2. Set the width. **Photo** decides the height: keep the proportions, crop to fit, or stretch to fit.
-3. Choose a shape. **Curved panel** adds an arc setting. **Cylinder** shows the inside diameter, which you need for a [matching base](lamps.md#tea-light-base). **Custom outline** takes the [shape from a picture](shapes.md#your-own-outline).
+3. Choose a shape. **Curved panel** adds an arc setting. **Cylinder** shows the inside diameter, which you need for a [matching base](lamps.md#tea-light-base). **Custom outline** takes the [shape from a picture](shapes.md#your-own-outline). **Rectangle in color** makes a [color lithophane](#in-color).
 4. Adjust the photo. The preview shows the panel lit from behind.
     - **Brightness** and **Contrast** change the whole photo. **Normalize** uses the full range from black to white, and **Enhance** brings out small details.
     - With **Crop to fit**, drag the preview to choose what to keep. You can also click it and use the arrow keys.
@@ -25,6 +25,14 @@ Lumina Studio does the same work as the command line, with a preview that follow
 Set **Loop hole** to add a loop on top of a flat shape. 4 mm suits string.
 
 Tick **Mirror** to view a flat panel from its relief side.
+
+## In Color
+
+Choose the shape **Rectangle in color** for a printer that changes between white, yellow, magenta and cyan filament by itself. The preview shows the simulated colors, and the model is saved as a 3MF. Print it lying flat, with a first layer of 0.2 mm. The [color guide](color.md) has all print settings.
+
+To get the colors right, print the **Color Test Chart** from the Parts tab and photograph it. **Measure Chart** reads your filaments from the photo and fills in the numbers.
+
+Enhance, Normalize, captions, folders and the 3D viewer are not available in color.
 
 ## Convert a Folder
 
@@ -46,8 +54,8 @@ lumina view model.stl -o viewer.html
 
 ## Parts
 
-The **Parts** tab makes the [tea-light base](lamps.md#tea-light-base), the [nightlight clip](lamps.md#nightlight-clip) and the [filament test tile](printing.md#match-your-filament).
+The **Parts** tab makes the [tea-light base](lamps.md#tea-light-base), the [nightlight clip](lamps.md#nightlight-clip) the [filament test tile](printing.md#match-your-filament) and the [color test chart](color.md#match-your-filaments).
 
 ## Settings
 
-The app remembers sizes, shape, thickness, filament and part sizes for the next start. Changes made for one photo, such as the crop and brightness, are not kept. **File > Reset Settings** brings back the defaults.
+The app remembers sizes, shape, thickness, filaments and part sizes for the next start. Changes made for one photo, such as the crop and brightness, are not kept. **File > Reset Settings** brings back the defaults.

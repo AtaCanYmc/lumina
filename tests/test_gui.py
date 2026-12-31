@@ -1,6 +1,7 @@
 import os
 import shutil
 import time
+import zipfile
 
 import cv2
 import numpy as np
@@ -13,7 +14,7 @@ from lumina.cli import cli
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QEvent, QSettings
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from lumina.gui.app import MainWindow
 from lumina.gui.widgets.batch_dialog import BatchDialog
@@ -297,6 +298,7 @@ def test_settings_are_remembered(qapp, tmp_path):
     win.litho_tab.spin_height.setValue(77.5)
     win.litho_tab.combo_shape.setCurrentIndex(4)
     win.litho_tab.chk_mirror.setChecked(True)
+    win.litho_tab.color_spins[1].setValue(5.5)
     win.spiral_tab.slider_lines.setValue(50)
     win.parts_tab.spin_shade.setValue(81)
     win.save_settings(store)
@@ -309,6 +311,7 @@ def test_settings_are_remembered(qapp, tmp_path):
     assert other.litho_tab.spin_height.value() == 77.5
     assert other.litho_tab.get_selected_shape() == "cylinder"
     assert other.litho_tab.chk_mirror.isChecked()
+    assert other.litho_tab.color_spins[1].value() == 5.5
     assert other.spiral_tab.slider_lines.value() == 50
     assert other.parts_tab.spin_shade.value() == 81
 
@@ -325,11 +328,17 @@ def test_parts_tab_saves_every_part(qapp, tmp_path, monkeypatch):
         ("base.3mf", tab.save_base),
         ("clip.stl", tab.save_clip),
         ("tile", tab.save_tile),
+        ("chart", tab.save_chart),
     ):
         answer = (str(tmp_path / name), "3MF Files (*.3mf)")
         monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_, a=answer: a)
         save()
-    assert {p.name for p in tmp_path.iterdir()} == {"base.3mf", "clip.stl", "tile.3mf"}
+    assert {p.name for p in tmp_path.iterdir()} == {
+        "base.3mf",
+        "clip.stl",
+        "tile.3mf",
+        "chart.3mf",
+    }
 
     tab.spin_shade.setValue(30)
     tab.save_base()
@@ -337,6 +346,60 @@ def test_parts_tab_saves_every_part(qapp, tmp_path, monkeypatch):
 
     tab.absorption_measured.emit(1.75)
     assert win.litho_tab.get_settings()[1]["absorption_per_mm"] == 1.75
+
+
+def test_color_lithophane(qapp, tmp_path, monkeypatch):
+    path = str(tmp_path / "color.png")
+    photo = np.zeros((60, 80, 3), dtype=np.uint8)
+    photo[:, :40, 2] = photo[:, 40:, 0] = 255
+    cv2.imwrite(path, photo)
+    win = MainWindow()
+    tab = win.litho_tab
+    tab.drop_zone.set_image(path)
+    tab.edit_caption.setText("Not in color")
+    normal_size = tab.expected_stl_bytes()
+    tab.combo_shape.setCurrentIndex(6)
+    assert tab.get_selected_shape() == "color"
+    assert tab.spin_max_thick.value() == 2.4 and tab.spin_frame_w.value() == 2
+    assert not tab.color_group.isHidden() and tab.spin_loop.isHidden()
+    assert tab.expected_stl_bytes() > normal_size
+    picture = tab.label_preview.pixmap().toImage()
+    left, right = (
+        picture.pixelColor(picture.width() * x // 4, picture.height() // 2)
+        for x in (1, 3)
+    )
+    assert left.red() > left.blue() + 50 and right.blue() > right.red() + 20
+
+    # Folders are refused with a message.
+    told = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: told.append(args))
+    tab.open_batch_dialog()
+    assert len(told) == 1
+
+    # The parts tab passes on what it measured.
+    monkeypatch.setattr(
+        "lumina.gui.widgets.parts_tab.measure_color_absorption", lambda _: (3, 4.5, 2)
+    )
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *_: (path, ""))
+    win.parts_tab.measure_chart()
+    assert "magenta 4.5" in win.parts_tab.label_status.text()
+    tab.spin_width.setValue(30)
+    tab.start_generation()
+    wait_for(qapp, lambda: tab.mesh_obj is not None)
+    assert tab.worker.kwargs["color_absorption"] == (3, 4.5, 2)
+    assert tab.lbl_stat_dims.text().startswith("30")
+    assert tab.btn_view_3d.isHidden()
+
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *_: (str(tmp_path / "model"), "")
+    )
+    tab.save_model()
+    with zipfile.ZipFile(tmp_path / "model.3mf") as package:
+        assert package.read("3D/3dmodel.model").count(b"<component ") == 5
+
+    tab.combo_shape.setCurrentIndex(0)
+    assert tab.spin_max_thick.value() == 3 and tab.btn_batch.isEnabled()
+    assert tab.color_group.isHidden()
 
 
 def test_batch_dialog(qapp, tmp_path, monkeypatch):
