@@ -86,7 +86,8 @@ def decode_heic(data: bytes, path: str) -> np.ndarray:
         ) from e
 
     try:
-        img = np.asarray(pi_heif.open_heif(data, convert_hdr_to_8bit=True))
+        # A copy, because the pixels are freed together with the HeifFile object.
+        img = np.array(pi_heif.open_heif(data, convert_hdr_to_8bit=True))
     except Exception as e:
         raise ValueError(
             f"The image file is corrupted or in an unsupported format: {path}"
