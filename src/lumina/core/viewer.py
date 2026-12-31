@@ -4,6 +4,7 @@ import os
 import tempfile
 import webbrowser
 from importlib.resources import files
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -169,6 +170,6 @@ def open_viewer(
             f.write(html_content)
 
     if open_browser:
-        webbrowser.open(f"file://{os.path.abspath(output_html)}")
+        webbrowser.open(Path(output_html).resolve().as_uri())
 
     return output_html

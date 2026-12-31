@@ -9,6 +9,26 @@ description: Fix stretched or mirrored lithophanes, large STL files, and problem
 
 The app is not signed with an Apple Developer certificate, so macOS blocks the first launch. Try to open it once. Then go to System Settings, Privacy & Security, and choose **Open Anyway**.
 
+## Windows protected your PC
+
+The installer is not signed yet, so Windows may show this message when you open it. Choose **More info**, then **Run anyway**. Only do this for a file from the [Lumina releases page](https://github.com/AtaCanYmc/lumina/releases).
+
+The installer needs no administrator password. To remove Lumina Studio, open **Settings > Apps**.
+
+## The Linux app does not start
+
+A downloaded AppImage has to be made executable once:
+
+```bash
+chmod +x Lumina-linux.AppImage
+```
+
+```bash
+./Lumina-linux.AppImage
+```
+
+If it reports a problem with FUSE, start it with `--appimage-extract-and-run`. It needs glibc 2.35 or newer, which Ubuntu 22.04, Debian 12 and later versions have. On an older system or an ARM computer, install the [Python package](index.md#install).
+
 ## `lumina gui` says PySide6 is required
 
 The desktop app is an optional part of the Python package. Install it with:
@@ -45,7 +65,7 @@ Transparency counts as white, the thinnest part. A half transparent pixel ends u
 
 ## A HEIC photo from an iPhone does not open
 
-The Mac app reads HEIC. The Python package needs an extra:
+The downloaded desktop app reads HEIC. The Python package needs an extra:
 
 ```bash
 pip install "lumina-tools[heic]"

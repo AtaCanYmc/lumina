@@ -105,14 +105,12 @@ class LithophaneTab(QWidget):
         self.spin_width = QDoubleSpinBox()
         self.spin_width.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.spin_width.setValue(100.0)
-        self.spin_width.setSuffix(" mm")
         dim_layout.addWidget(self.spin_width, 0, 1)
 
         dim_layout.addWidget(QLabel("Height:"), 0, 2)
         self.spin_height = QDoubleSpinBox()
         self.spin_height.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.spin_height.setValue(150.0)
-        self.spin_height.setSuffix(" mm")
         dim_layout.addWidget(self.spin_height, 0, 3)
 
         dim_layout.addWidget(QLabel("Photo:"), 1, 0)
@@ -132,7 +130,6 @@ class LithophaneTab(QWidget):
         self.spin_min_thick.setRange(0.2, 5.0)
         self.spin_min_thick.setSingleStep(0.1)
         self.spin_min_thick.setValue(0.5)
-        self.spin_min_thick.setSuffix(" mm")
         thick_layout.addWidget(self.spin_min_thick, 0, 1)
 
         thick_layout.addWidget(QLabel("Max Thick:"), 0, 2)
@@ -140,21 +137,18 @@ class LithophaneTab(QWidget):
         self.spin_max_thick.setRange(1.0, 10.0)
         self.spin_max_thick.setSingleStep(0.2)
         self.spin_max_thick.setValue(3.0)
-        self.spin_max_thick.setSuffix(" mm")
         thick_layout.addWidget(self.spin_max_thick, 0, 3)
 
         thick_layout.addWidget(QLabel("Frame Width:"), 1, 0)
         self.spin_frame_w = QDoubleSpinBox()
         self.spin_frame_w.setRange(0.0, 20.0)
         self.spin_frame_w.setValue(1.0)
-        self.spin_frame_w.setSuffix(" mm")
         thick_layout.addWidget(self.spin_frame_w, 1, 1)
 
         thick_layout.addWidget(QLabel("Frame Height:"), 1, 2)
         self.spin_frame_h = QDoubleSpinBox()
         self.spin_frame_h.setRange(0.0, 20.0)
         self.spin_frame_h.setValue(2.0)
-        self.spin_frame_h.setSuffix(" mm")
         thick_layout.addWidget(self.spin_frame_h, 1, 3)
 
         left_layout.addWidget(thick_group)

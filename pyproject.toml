@@ -49,7 +49,7 @@ mcp = ["mcp>=2.0.0,<3"]
 lumina = "lumina.cli:main"
 
 [tool.setuptools.package-data]
-lumina = ["templates/*.html", "templates/vendor/*"]
+lumina = ["templates/*.html", "templates/vendor/*", "gui/icon.png"]
 
 [tool.ruff]
 line-length = 120

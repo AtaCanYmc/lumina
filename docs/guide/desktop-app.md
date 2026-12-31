@@ -5,7 +5,7 @@ description: Use Lumina Studio to turn a photo into a lithophane STL without the
 
 # Desktop App
 
-Lumina Studio does the same work as the command line, with a live preview. Open the Mac app, or run `lumina gui` after installing the `gui` extra. Photos are processed on your own computer.
+Lumina Studio does the same work as the command line, with a live preview. [Download it](index.md#install) for Mac, Windows or Linux, or run `lumina gui` after installing the `gui` extra. Photos are processed on your own computer.
 
 ![Lumina Studio with size, thickness, frame and shape controls beside a photo preview](../assets/desktop.webp)
 

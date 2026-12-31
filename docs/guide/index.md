@@ -11,13 +11,15 @@ Lumina turns a photo into a lithophane: a thin relief that shows the picture whe
 
 | You want | Install |
 | :--- | :--- |
-| A desktop app on a Mac | [Download for Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) |
+| The desktop app on a Mac | Download for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) |
+| The desktop app on Windows | Download the [installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe) |
+| The desktop app on Linux | Download the [AppImage](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage) and [make it executable](troubleshooting.md#the-linux-app-does-not-start) |
 | The app and the command line | `pipx install "lumina-tools[gui]"` |
 | The command line and the Python library | `pip install lumina-tools` |
 | HEIC photos from an iPhone as well | Add the `heic` extra: `pip install "lumina-tools[heic]"` or `"lumina-tools[gui,heic]"` |
 | The command line, with Homebrew | `brew install AtaCanYmc/tap/lumina` |
 
-The Python packages need Python 3.10 or later and run on macOS, Linux and Windows. The Mac app needs macOS 12 or later and no Python. If macOS blocks it, see [Troubleshooting](troubleshooting.md#macos-will-not-open-the-app).
+The Python packages need Python 3.10 or later and run on macOS, Linux and Windows. The desktop app downloads need no Python. They run on macOS 12 or later, 64-bit Windows 10 and 11, and 64-bit Intel or AMD Linux from the time of Ubuntu 22.04 or newer. If your system blocks the app, see [macOS](troubleshooting.md#macos-will-not-open-the-app) or [Windows](troubleshooting.md#windows-protected-your-pc).
 
 ## Make Your First Lithophane
 
@@ -41,7 +43,7 @@ flat_lithophane("photo.jpg").save("photo.stl")
 
 ## Pick a Good Photo
 
-Lumina reads JPG, PNG, WebP, BMP and TIFF files, with 8 or 16 bits per channel. HEIC works in the Mac app and with the `heic` extra.
+Lumina reads JPG, PNG, WebP, BMP and TIFF files, with 8 or 16 bits per channel. HEIC works in the downloaded desktop app and with the `heic` extra.
 
 - **Strong contrast** works best. A lithophane only shows brightness, not color.
 - **A clear subject** reads better than fine detail. At the default resolution, one pixel is 0.2 mm.
