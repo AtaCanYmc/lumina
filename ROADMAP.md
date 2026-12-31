@@ -8,7 +8,7 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 | :--- | :--- | :--- |
 | [Next](#next) | Results confirmed on a real printer | Needs a printer |
 | [Desktop app](#desktop-app) | A download that opens without a warning on macOS, Windows and Linux | Step 1 done |
-| [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Steps 1 and 2 done |
+| [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Steps 1 and 2 done, 3 started |
 | [Later](#later) | New audiences and kinds of lithophane | To explore |
 | [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
 
@@ -33,13 +33,13 @@ The [contributing guide](docs/CONTRIBUTING.md#packaging-the-desktop-app) explain
 
 ## AI Agents
 
-Agents such as Claude can already use Lumina in two ways. The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server gives them tools. The skills teach them when and how to use those tools, or the command line. The work is planned in steps, and each one is useful without the next.
+Agents such as Claude can already use Lumina in several ways. An extension adds it to Claude Desktop. The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server gives them tools. The skills teach them when and how to use those tools, or the command line. The work is planned in steps, and each one is useful without the next.
 
 | Step | Scope | Done when |
 | :--- | :--- | :--- |
 | 1. Local server (done) | `lumina mcp` with seven tools: inspect, preview, lithophanes, Spiral Betty, lamp base, nightlight clip and viewer page. Agents only reach the folders the user names, and never replace a file unless told to | An MCP client goes from photo to printable STL without the command line |
 | 2. Skills (done) | Four skills for lithophanes, lamps, printing and Spiral Betty, in the open `SKILL.md` format and as a Claude Code plugin. `lumina preview` lets an agent look at the result first. Tests check every command in the skills against the real one | An agent that only has the skills makes the right model from an everyday request |
-| 3. Easy to add | A one-click extension for Claude Desktop, and listings in the MCP registry and plugin directories | Someone without Python can add Lumina to their agent |
+| 3. Easy to add (extension done) | `Lumina.mcpb` adds the server to Claude Desktop without Python or a terminal. Still open: listings in the MCP registry and plugin directories, which need a release with this version | Someone without Python can add Lumina to their agent, and finds it in a directory |
 | 4. Better judgment | Settings for a named printer and filament, using the slicer presets and the filament test tile. Repeatable evaluations with real photos | An agent can explain why it chose a thickness and resolution, and test prints confirm it |
 | 5. From STL to printer | Hand the model to a slicer with the matching preset. The user still starts the print | A sliced file opens in one supported slicer |
 
@@ -60,6 +60,7 @@ Larger ideas that need a prototype before they are promised.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.
 - [x] Folder export, lamp parts and remembered settings in the desktop app.
+- [x] An extension that adds Lumina to Claude Desktop with one file.
 - [x] A browser app that makes flat and curved lithophanes without an installation. The mesh engine runs in WebAssembly, and photos stay on the device.
 - [x] Outlines from a picture, such as a star or a logo.
 - [x] Captions below the photo, and a loop to hang flat shapes from.

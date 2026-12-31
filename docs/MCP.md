@@ -5,7 +5,7 @@ description: Every tool and parameter of the Lumina MCP server, with limits, res
 
 # MCP Server Reference
 
-`lumina mcp` serves Lumina's functions to AI agents over the [Model Context Protocol](https://modelcontextprotocol.io). To connect Claude or another app, start with the [AI agents guide](guide/ai-agents.md). This page lists every tool and parameter.
+`lumina mcp` serves Lumina's functions to AI agents over the [Model Context Protocol](https://modelcontextprotocol.io). To add it to Claude Desktop or connect another app, start with the [AI agents guide](guide/ai-agents.md). This page lists every tool and parameter.
 
 | Tool | Purpose | Writes |
 | :--- | :--- | :--- |
