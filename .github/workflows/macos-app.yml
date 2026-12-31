@@ -11,14 +11,28 @@ on:
     tags:
       - 'v*'
       - 'lumina-tools-v*'
+  pull_request:
+    paths:
+      - "packaging/**"
+      - ".github/workflows/macos-app.yml"
   release:
     types: [published]
   workflow_dispatch:
 
 jobs:
   build-macos-dmg:
-    name: Build macOS DMG (Universal / Apple Silicon)
-    runs-on: macos-latest
+    name: Build macOS DMG (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: Apple Silicon
+            runner: macos-latest
+            artifact: Lumina-macos-dmg
+          - arch: Intel
+            runner: macos-15-intel
+            artifact: Lumina-macos-intel-dmg
     permissions:
       contents: write
 
@@ -39,18 +53,51 @@ jobs:
           pip install .[gui]
           pip install pyinstaller
 
+      # Signing needs an Apple Developer ID certificate. Without the secrets the
+      # app is built unsigned.
+      - name: Import signing certificate
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE_P12" ]; then
+            echo "No signing certificate configured. Building an unsigned app."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Developer ID Application/ {print $2; exit}')"
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::The certificate is not a valid Developer ID Application certificate."
+            exit 1
+          fi
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
       - name: Build macOS .app and .dmg
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           PYTHON=python bash packaging/macos/build_dmg.sh
 
       - name: Upload DMG as GitHub Action Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Lumina-macos-dmg
+          name: ${{ matrix.artifact }}
           path: dist/*.dmg
           if-no-files-found: error
 
       - name: Attach DMG to GitHub Release
+        if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
