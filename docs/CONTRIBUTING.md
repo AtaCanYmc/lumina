@@ -92,6 +92,7 @@ lumina/
 │   ├── MCP.md
 │   ├── CONTRIBUTING.md
 │   └── index.html             # Website, with app.js, styles.css and assets/
+├── skills/                    # Agent skills, with the plugin manifest in .claude-plugin/
 ├── packaging/                 # Mac app and Homebrew packaging
 ├── mkdocs.yml                 # Documentation site configuration
 ├── presets/                   # Slicer profiles

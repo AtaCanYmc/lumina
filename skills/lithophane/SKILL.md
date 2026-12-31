@@ -1,0 +1,101 @@
+---
+name: lithophane
+description: Turn a photo into a 3D-printable lithophane STL with the Lumina command line. Use whenever someone wants a lithophane, a photo that glows or appears when lit from behind, a backlit picture to 3D print, or an STL made from a JPG, PNG or iPhone photo, even if they never say "lithophane". Covers rectangles, circles, hearts, whole folders of photos, choosing sizes and settings, and fixing results that look flat, stretched, mirrored or too large.
+license: MIT
+---
+
+# Lithophane
+
+A lithophane is a thin relief. Dark parts of the photo become thick plastic and light parts thin, so the picture appears when a lamp shines through. Lumina makes the STL.
+
+Related skills: `lithophane-lamp` for lampshades and curved panels, `lithophane-printing` for slicer settings, `spiral-betty` for one-line drawings.
+
+## Check the tool
+
+```bash
+lumina preview --help
+```
+
+If this prints help, everything here works. Go on, whatever the version number says. If the command is missing, Lumina is not installed or is older than 1.4.0. Offer to install or upgrade it, and ask first, because that changes the user's system:
+
+```bash
+pipx install lumina-tools
+```
+
+`uvx --from lumina-tools lumina` runs it without installing. Photos from an iPhone (`.heic`) need `"lumina-tools[heic]"`.
+
+If you have Lumina's MCP tools (`preview_lithophane`, `create_lithophane`), use those instead of the commands below. The advice here still applies.
+
+## Workflow
+
+1. **Look at the photo.** Strong light and dark areas and a clear subject work best. Tell the user early if the photo is dark, tiny or nearly one tone, because no setting adds detail that is not there.
+2. **Settle the size and shape.** Use what the user said. Otherwise the defaults are fine: a rectangle within 100 x 150 mm. Do not stop to ask about thickness or resolution.
+3. **Preview, then look at the picture yourself.** This takes a second and saves a print of several hours:
+
+   ```bash
+   lumina preview photo.jpg -o photo_preview.png
+   ```
+
+   Check that nobody's face is cut off, that nothing is stretched, and that the subject stands out from the background. If something is wrong, change it and preview again. The light is simulated, so it shows composition and contrast, not exact brightness.
+4. **Check the output path.** Lumina replaces an existing file without asking. If the target exists, pick another name or ask.
+5. **Make the STL** with the same options you previewed:
+
+   ```bash
+   lumina flat photo.jpg -o photo.stl
+   ```
+
+6. **Report** the path, the finished size, the weight and which side to look at. Add the three print settings that matter most: stand it upright, 100% infill, white PLA.
+
+## Size
+
+Sizes are in millimeters and include the frame.
+
+| Options | Result |
+| :--- | :--- |
+| `--width` or `--height` | The other follows the photo |
+| Neither | The largest size within 100 x 150 mm |
+| Both, with `--crop` | The photo is trimmed around its center |
+| Both, without `--crop` | The photo is **stretched**. Almost never what people want |
+
+`-h` means height, not help. Use `--help` for help.
+
+Convert other units yourself: 10 cm is `--width 100`, 4 inches is `--width 101.6`.
+
+## Shape
+
+```bash
+lumina flat photo.jpg --shape heart --width 100 --height 100 --crop
+```
+
+`--shape` is `rect`, `circle` or `heart`. Circles and hearts need equal width and height plus `--crop`, or they come out distorted. Both cut away the corners, and a heart also loses a notch at the top center, so preview them: a face near an edge often disappears. The crop is always centered. When it cuts off the subject, make a copy of the photo cropped around the subject with whatever image tool is there (`sips` on a Mac, ImageMagick, Pillow), and use that copy. The original stays as it is.
+
+If no crop can save it, for example two faces side by side in a heart, still make the best version. An STL takes seconds and costs nothing until it is printed. Say plainly what is lost and suggest a rectangle or another photo.
+
+## When the result is not right
+
+| Problem | Try |
+| :--- | :--- |
+| Looks flat or grey | `--normalize`, then `--enhance` if it is still weak |
+| Dark areas merge into black | `--max-thick 2.5` |
+| Reads back to front | The user is looking at the relief side. Turn it round, or add `--mirror` |
+| Stretched | Leave out one dimension, or add `--crop` |
+| File too large for the slicer | `--resolution 3`, a third of the size and enough for a 0.4 mm nozzle |
+| Thicker than expected | The frame rises 2 mm above the image. `--frame-height 0` makes it level |
+
+Read [references/options.md](references/options.md) for every option with its default, file sizes by resolution and the Python API.
+
+## Many photos
+
+```bash
+lumina batch photos/ -o stl/ --width 80
+```
+
+Every photo gets the same settings. STL files with the same name in the output folder are replaced, so use a new folder. If one photo fails, the rest still finish and the command exits with an error that names it.
+
+## Show it in 3D
+
+```bash
+lumina view photo.stl -o photo.html --no-browser
+```
+
+This writes one HTML file that works offline. Leave out `--no-browser` to open it for the user.

@@ -1,0 +1,57 @@
+---
+name: lithophane-printing
+description: Slicer settings and presets for 3D printing lithophanes in Bambu Studio, Anycubic Slicer Next, PrusaSlicer, Cura and other slicers. Use whenever someone asks how to print a lithophane, which infill, layer height, filament or orientation to use, wants a slicer profile for one, or has a printed lithophane that looks too dark, blurry, striped or patterned when lit.
+license: MIT
+---
+
+# Printing a Lithophane
+
+Most disappointing lithophanes are good models printed with everyday settings. Four settings matter:
+
+| Setting | Use | Why |
+| :--- | :--- | :--- |
+| Orientation | Standing upright, aligned with the Y axis | The nozzle sets the thickness much more finely than layers can |
+| Infill | 100% | Any infill pattern shows up as a shadow when lit |
+| Layer height | 0.12 mm or finer | Coarser layers show as lines |
+| Filament | White or natural PLA | Colored and filled plastics block the light |
+
+Flat panels lie down when imported, so tell the user to rotate them. Curved panels and cylinders already stand upright. Tea-light bases and nightlight clips print flat, as exported.
+
+Take speeds and temperatures from the user's own printer and filament profiles. A tall, thin panel may need a brim. These depend on the machine, so do not present guesses as tested values.
+
+## Presets
+
+Lumina has starting presets that set the layer height and the infill. They have not been test printed. Download the file for the slicer from <https://github.com/AtaCanYmc/lumina/tree/main/presets>:
+
+| Slicer | File | Import with |
+| :--- | :--- | :--- |
+| Bambu Studio | `bambu-studio/lumina-lithophane-x1c.json` (X1C, X1, X1E, P1S), `-p1p`, `-a1` or `-a1m` | File, Import, Import Configs |
+| Anycubic Slicer Next | the Kobra model's file in `anycubic-slicer-next/` | File, Import, Import Configs |
+| PrusaSlicer | `prusaslicer/lumina-lithophane.ini` | File, Import, Import Config **Bundle** |
+| Cura | `cura/lumina-lithophane.curaprofile` | Preferences, Profiles, Import |
+
+Select the printer in the slicer before importing. The Bambu Studio and Anycubic presets are for a 0.4 mm nozzle. Presets do not rotate the model.
+
+For any other slicer, give the four settings above.
+
+## When a print looks wrong
+
+Ask how it was printed before you change the model.
+
+| Lit result | Likely cause |
+| :--- | :--- |
+| A grid or honeycomb shows through | Infill below 100% |
+| Horizontal bands | Layers too thick, or the panel was printed lying down |
+| Blurry, few shades | Printed lying down: 0.12 mm layers give only about 20 steps between white and black |
+| Dark all over | Colored filament, a weak lamp or a dark photo. Make it again with `--normalize` or a lower `--max-thick` |
+| Dark areas merge | Lower `--max-thick` |
+| Back to front | The relief faces the viewer. Turn it round, or make it again with `--mirror` |
+| Slicer is slow or fails | Make it again with `--resolution 3` |
+
+The last rows need a new model: see the `lithophane` skill.
+
+A small test is cheaper than a second full print. Suggest one when the filament or lamp is new:
+
+```bash
+lumina flat photo.jpg --width 40 --resolution 3 -o test.stl
+```
