@@ -20,7 +20,7 @@ SIGN_IDENTITY = os.environ.get("MACOS_SIGN_IDENTITY") or None
 
 datas = [
     (os.path.join(PROJECT_ROOT, "src", "lumina", "templates"), os.path.join("lumina", "templates")),
-    (os.path.join(PROJECT_ROOT, "src", "lumina", "gui", "icon.png"), os.path.join("lumina", "gui")),
+    (os.path.join(PROJECT_ROOT, "src", "lumina", "gui", "*.png"), os.path.join("lumina", "gui")),
 ]
 
 hiddenimports = [

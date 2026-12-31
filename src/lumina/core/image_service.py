@@ -7,6 +7,9 @@ import numpy as np
 # Largest lithophane (width, height) made when no size is given.
 DEFAULT_SIZE_MM = (100.0, 150.0)
 
+# Converts between pixel values and amounts of light.
+GAMMA = 2.2
+
 PHOTO_SUFFIXES = (
     ".jpg",
     ".jpeg",
@@ -211,30 +214,82 @@ def fit_dimensions(
     return photo_width * scale + side, photo_height * scale + border
 
 
-def crop_to_aspect(img: np.ndarray, width: float, height: float) -> np.ndarray:
-    """Crops the image around its center to the proportions of width x height.
+def crop_to_aspect(
+    img: np.ndarray, width: float, height: float, x: float = 0.5, y: float = 0.5
+) -> np.ndarray:
+    """Crops the image to the proportions of width x height.
 
     Args:
         img (np.ndarray): Input image.
         width (float): Target width, in any unit.
         height (float): Target height, in the same unit.
+        x (float): Which part to keep if the image is too wide, from 0 (left) to 1 (right).
+        y (float): Which part to keep if the image is too tall, from 0 (top) to 1 (bottom).
 
     Returns:
         np.ndarray: Cropped view of the image.
     """
     if width <= 0 or height <= 0:
         raise ValueError("width and height must be positive numbers.")
+    if not (0 <= x <= 1 and 0 <= y <= 1):
+        raise ValueError("The crop position must be between 0 and 1.")
 
     h, w = img.shape[:2]
     crop_w = min(w, max(1, round(h * width / height)))
     crop_h = min(h, max(1, round(w * height / width)))
-    left = (w - crop_w) // 2
-    top = (h - crop_h) // 2
+    left = int((w - crop_w) * x)
+    top = int((h - crop_h) * y)
     return img[top : top + crop_h, left : left + crop_w]
 
 
+def adjust_tones(img: np.ndarray, brightness: float, contrast: float) -> np.ndarray:
+    """Changes brightness and contrast, each from -100 to 100. 0 changes nothing.
+
+    Args:
+        img (np.ndarray): Grayscale image, uint8 or float from 0 to 1.
+
+    Returns:
+        np.ndarray: The same image if both are 0, or a float image from 0 to 1.
+    """
+    if not (-100 <= brightness <= 100 and -100 <= contrast <= 100):
+        raise ValueError("brightness and contrast must be between -100 and 100.")
+    if not brightness and not contrast:
+        return img
+    changed = (to_unit_range(img) - 0.5) * (1 + contrast / 100) + 0.5 + brightness / 200
+    return np.clip(changed, 0, 1)
+
+
+def to_unit_range(img: np.ndarray) -> np.ndarray:
+    """Converts uint8 pixels to floats from 0 to 1. Floats keep their values."""
+    return img / 255 if img.dtype == np.uint8 else img.astype(np.float64)
+
+
+def match_filament(
+    img: np.ndarray, absorption_per_mm: float, relief_mm: float
+) -> np.ndarray:
+    """Changes the tones so the light that comes through matches the photo.
+
+    Thickness follows brightness in a straight line, but plastic dims light
+    exponentially. This bends the brightness to cancel that out. Black still gets
+    the full relief, white none.
+
+    Args:
+        img (np.ndarray): Grayscale image, uint8 or float from 0 to 1.
+        absorption_per_mm (float): How strongly the filament dims light.
+        relief_mm (float): Difference between the largest and smallest thickness.
+
+    Returns:
+        np.ndarray: Float image from 0 to 1.
+    """
+    if absorption_per_mm <= 0:
+        raise ValueError("absorption_per_mm must be a positive number.")
+    darkest = np.exp(-absorption_per_mm * relief_mm)
+    light = darkest + (1 - darkest) * to_unit_range(img) ** GAMMA
+    return np.clip(1 + np.log(light) / (absorption_per_mm * relief_mm), 0, 1)
+
+
 def prepare_photo(
-    image_path: str,
+    photo: str | np.ndarray,
     width_mm: float | None,
     height_mm: float | None,
     max_thickness: float,
@@ -246,8 +301,15 @@ def prepare_photo(
     crop: bool,
     mirror: bool,
     side_frames: bool = True,
+    crop_x: float = 0.5,
+    crop_y: float = 0.5,
+    brightness: float = 0.0,
+    contrast: float = 0.0,
+    absorption_per_mm: float | None = None,
 ) -> tuple[np.ndarray, float, float]:
     """Validates the settings and resizes the photo to the area inside the frame.
+
+    The photo is a path, or a grayscale image that was already read.
 
     Returns:
         tuple[np.ndarray, float, float]: Grayscale image, and the outer width and height in mm.
@@ -263,7 +325,7 @@ def prepare_photo(
     if min_thickness >= max_thickness:
         raise ValueError("min_thickness must be less than max_thickness.")
 
-    img = read_image(image_path, is_grayscale=True)
+    img = photo if isinstance(photo, np.ndarray) else read_image(photo, True)
     width_mm, height_mm = fit_dimensions(
         photo_width=img.shape[1],
         photo_height=img.shape[0],
@@ -282,7 +344,7 @@ def prepare_photo(
         )
 
     if crop:
-        img = crop_to_aspect(img, inner_width, inner_height)
+        img = crop_to_aspect(img, inner_width, inner_height, crop_x, crop_y)
 
     if normalize:
         img = normalize_image(img)
@@ -290,9 +352,12 @@ def prepare_photo(
     if enhance:
         img = enhance_contrast(img)
 
+    img = adjust_tones(img, brightness, contrast)
     img = resize_image(
         img=img, width=inner_width, height=inner_height, resolution=resolution
     )
+    if absorption_per_mm is not None:
+        img = match_filament(img, absorption_per_mm, max_thickness - min_thickness)
     if mirror:
         img = np.fliplr(img)
     return img, width_mm, height_mm

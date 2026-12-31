@@ -86,3 +86,36 @@ def test_accessory_commands(tmp_path):
     result = run("base", "-d", 30, "-o", tmp_path / "small.stl")
     assert result.exit_code != 0
     assert "at least" in result.output
+
+
+def test_3mf_output_and_photo_edits(tmp_path, monkeypatch):
+    shown = []
+    monkeypatch.setattr("lumina.cli.open_viewer", shown.append)
+    path = tmp_path / "a.3mf"
+    options = (
+        "--brightness 10 --contrast 5 --absorption 1.4 -w 20 -h 20 --crop --crop-y 0 -p"
+    )
+    result = CliRunner().invoke(cli, ["flat", PHOTO, "-o", str(path), *options.split()])
+    assert result.exit_code == 0, result.output
+    assert "3MF saved" in result.output
+    assert path.read_bytes().startswith(b"PK")
+    assert shown[0].endswith("a.stl")  # The viewer cannot read 3MF.
+
+
+def test_batch_as_3mf(tmp_path):
+    shutil.copy(PHOTO, tmp_path / "a.jpg")
+    result = CliRunner().invoke(
+        cli, ["batch", str(tmp_path), "--format", "3mf", "-w", "20"]
+    )
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "a.3mf").exists()
+
+
+def test_tile_commands(tmp_path):
+    runner = CliRunner()
+    path = tmp_path / "tile.stl"
+    assert runner.invoke(cli, ["test-tile", "-o", str(path)]).exit_code == 0
+    assert path.exists()
+    result = runner.invoke(cli, ["read-tile", PHOTO])
+    assert result.exit_code == 1
+    assert "Crop the photo" in result.output

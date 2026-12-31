@@ -13,6 +13,9 @@ Everything below is importable from `lumina`. Install it with `pip install lumin
 | [`curved_lithophane`](#luminacurved_lithophane) | Turn an image into a curved panel or cylinder |
 | [`tealight_base`](#luminatealight_base) | Make a base for a cylinder and an LED tea light |
 | [`nightlight_mount`](#luminanightlight_mount) | Make a clip that holds a panel in front of a nightlight |
+| [`save_mesh`](#luminasave_mesh) | Save a mesh as STL or 3MF |
+| [`filament_test_tile`](#luminafilament_test_tile) | Make a test strip to measure a filament with |
+| [`measure_absorption`](#luminameasure_absorption) | Measure a filament from a photo of the strip |
 | [`generate_spiral_betty_png`](#luminagenerate_spiral_betty_png) | Draw an image as one spiral line |
 | [`open_viewer`](#luminaopen_viewer) | Write a 3D viewer page and open it |
 | [`generate_viewer_html`](#luminagenerate_viewer_html) | Build the viewer page as a string |
@@ -44,6 +47,11 @@ def flat_lithophane(
     shape: str = "rect",
     crop: bool = False,
     mirror: bool = False,
+    crop_x: float = 0.5,
+    crop_y: float = 0.5,
+    brightness: float = 0.0,
+    contrast: float = 0.0,
+    absorption_per_mm: float | None = None,
 ) -> mesh.Mesh:
 ```
 
@@ -62,8 +70,13 @@ def flat_lithophane(
 | `enhance` | `bool` | `False` | Apply contrast enhancement before meshing. |
 | `normalize` | `bool` | `False` | Normalize grayscale dynamic range before processing. |
 | `shape` | `str` | `"rect"` | Boundary geometry: `"rect"`, `"circle"`, `"heart"`. |
-| `crop` | `bool` | `False` | With both dimensions set, crop the photo around its center instead of stretching it. |
+| `crop` | `bool` | `False` | With both dimensions set, crop the photo instead of stretching it. |
 | `mirror` | `bool` | `False` | Mirror the image, so it reads correctly from the relief side instead of the flat side. |
+| `crop_x` | `float` | `0.5` | With `crop`, the part of a wide photo to keep, from `0` (left) to `1` (right). |
+| `crop_y` | `float` | `0.5` | With `crop`, the part of a tall photo to keep, from `0` (top) to `1` (bottom). |
+| `brightness` | `float` | `0.0` | From `-100` to `100`. |
+| `contrast` | `float` | `0.0` | From `-100` to `100`. |
+| `absorption_per_mm` | `float \| None` | `None` | How strongly the filament dims light. Bends the thickness so the lit tones match the photo. Measure it with [`measure_absorption`](#luminameasure_absorption). |
 
 The size depends on which dimensions you pass:
 
@@ -75,7 +88,7 @@ The size depends on which dimensions you pass:
 
 ### Returns
 
-- `stl.mesh.Mesh`: A `numpy-stl` mesh. Call `.save(path)` to write a binary STL.
+- `stl.mesh.Mesh`: A `numpy-stl` mesh. Call `.save(path)` to write a binary STL, or [`save_mesh`](#luminasave_mesh) for STL and 3MF.
 
 The mesh measures the requested size, frame included, for every `shape`.
 
@@ -129,6 +142,11 @@ def curved_lithophane(
     normalize: bool = False,
     crop: bool = False,
     mirror: bool = False,
+    crop_x: float = 0.5,
+    crop_y: float = 0.5,
+    brightness: float = 0.0,
+    contrast: float = 0.0,
+    absorption_per_mm: float | None = None,
 ) -> mesh.Mesh:
 ```
 
@@ -202,6 +220,44 @@ def nightlight_mount(
 | `tolerance_mm` | `float` | `0.3` | Gap on each side of the lamp holder and the panel. |
 
 `ValueError` is raised if a size is not positive or `width_mm` is too small for the lamp holder.
+
+---
+
+## `lumina.save_mesh`
+
+```python
+def save_mesh(mesh_obj: mesh.Mesh, path: str) -> None:
+```
+
+Saves a mesh as 3MF if `path` ends in `.3mf`, and as STL otherwise. Missing folders are created. A 3MF file states its unit, so it opens at the right size, and is about a quarter of the size of the STL.
+
+---
+
+## `lumina.filament_test_tile`
+
+```python
+def filament_test_tile() -> mesh.Mesh:
+```
+
+Returns a strip with eight steps, from 0.5 to 4 mm thick. It stands upright, ready to print.
+
+---
+
+## `lumina.measure_absorption`
+
+```python
+def measure_absorption(photo_path: str) -> float:
+```
+
+Measures how strongly a filament dims light, from a photo of the printed test tile. The tile has to be lit evenly from behind, and the photo cropped to its edges. Raises `ValueError` if too many steps are white or black, or if they do not get darker evenly.
+
+```python
+from lumina import flat_lithophane, measure_absorption, save_mesh
+
+absorption = measure_absorption("tile.jpg")
+mesh_obj = flat_lithophane("photo.jpg", absorption_per_mm=absorption)
+save_mesh(mesh_obj, "photo.3mf")
+```
 
 ---
 

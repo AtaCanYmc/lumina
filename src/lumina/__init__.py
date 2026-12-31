@@ -7,7 +7,9 @@ from stl import mesh
 
 from .core.accessory_service import nightlight_mount, tealight_base
 from .core.curved_service import FULL_CIRCLE, image_to_curved_stl
+from .core.filament_service import filament_test_tile, measure_absorption
 from .core.image_service import prepare_photo, read_image, resize_image, to_spiral
+from .core.mesh_file import save_mesh
 from .core.stl_service import image_to_flat_stl
 from .core.viewer import generate_viewer_html, get_mesh_stats, open_viewer
 
@@ -17,6 +19,9 @@ __all__ = [
     "curved_lithophane",
     "tealight_base",
     "nightlight_mount",
+    "filament_test_tile",
+    "measure_absorption",
+    "save_mesh",
     "generate_spiral_betty_png",
     "generate_viewer_html",
     "get_mesh_stats",
@@ -38,11 +43,16 @@ def flat_lithophane(
     shape: str = "rect",
     crop: bool = False,
     mirror: bool = False,
+    crop_x: float = 0.5,
+    crop_y: float = 0.5,
+    brightness: float = 0.0,
+    contrast: float = 0.0,
+    absorption_per_mm: float | None = None,
 ) -> mesh.Mesh:
     """It processes the image, generates an STL file, and returns its path.
 
     The photo keeps its proportions unless both width_mm and height_mm are given.
-    With both, it is stretched to fit, or cropped around its center if crop is set.
+    With both, it is stretched to fit, or cropped if crop is set.
 
     Supported shapes:
         rect
@@ -65,12 +75,21 @@ def flat_lithophane(
         crop (bool, optional): Crop instead of stretching when both dimensions are given. Defaults to False.
         mirror (bool, optional): Mirror the image, so it reads correctly from the relief side
             instead of the flat side. Defaults to False.
+        crop_x (float, optional): Part of the photo to keep when cropping its sides, from 0 (left) to 1 (right).
+            Defaults to 0.5.
+        crop_y (float, optional): Part to keep when cropping its top and bottom, from 0 (top) to 1 (bottom).
+            Defaults to 0.5.
+        brightness (float, optional): From -100 to 100. Defaults to 0.0.
+        contrast (float, optional): From -100 to 100. Defaults to 0.0.
+        absorption_per_mm (float, optional): How strongly the filament dims light. Bends the thickness so
+            the lit tones match the photo. Measure it with filament_test_tile and measure_absorption.
+            Defaults to None, where thickness follows brightness in a straight line.
 
     Returns:
         mesh.Mesh: Generated STL mesh.
     """
     img, width_mm, height_mm = prepare_photo(
-        image_path=image_path,
+        photo=image_path,
         width_mm=width_mm,
         height_mm=height_mm,
         max_thickness=max_thickness,
@@ -81,6 +100,11 @@ def flat_lithophane(
         normalize=normalize,
         crop=crop,
         mirror=mirror,
+        crop_x=crop_x,
+        crop_y=crop_y,
+        brightness=brightness,
+        contrast=contrast,
+        absorption_per_mm=absorption_per_mm,
     )
 
     return image_to_flat_stl(
@@ -111,6 +135,11 @@ def curved_lithophane(
     normalize: bool = False,
     crop: bool = False,
     mirror: bool = False,
+    crop_x: float = 0.5,
+    crop_y: float = 0.5,
+    brightness: float = 0.0,
+    contrast: float = 0.0,
+    absorption_per_mm: float | None = None,
 ) -> mesh.Mesh:
     """Generates a curved panel that stands on its own, or a full cylinder lampshade.
 
@@ -133,6 +162,15 @@ def curved_lithophane(
         normalize (bool, optional): Normalize image. Defaults to False.
         crop (bool, optional): Crop instead of stretching when both dimensions are given. Defaults to False.
         mirror (bool, optional): Mirror the image, so it reads correctly from the inside. Defaults to False.
+        crop_x (float, optional): Part of the photo to keep when cropping its sides, from 0 (left) to 1 (right).
+            Defaults to 0.5.
+        crop_y (float, optional): Part to keep when cropping its top and bottom, from 0 (top) to 1 (bottom).
+            Defaults to 0.5.
+        brightness (float, optional): From -100 to 100. Defaults to 0.0.
+        contrast (float, optional): From -100 to 100. Defaults to 0.0.
+        absorption_per_mm (float, optional): How strongly the filament dims light. Bends the thickness so
+            the lit tones match the photo. Measure it with filament_test_tile and measure_absorption.
+            Defaults to None, where thickness follows brightness in a straight line.
 
     Returns:
         mesh.Mesh: Generated STL mesh.
@@ -151,7 +189,7 @@ def curved_lithophane(
         width_mm = math.pi * diameter_mm * angle / FULL_CIRCLE
 
     img, width_mm, height_mm = prepare_photo(
-        image_path=image_path,
+        photo=image_path,
         width_mm=width_mm,
         height_mm=height_mm,
         max_thickness=max_thickness,
@@ -163,6 +201,11 @@ def curved_lithophane(
         crop=crop,
         mirror=mirror,
         side_frames=angle < FULL_CIRCLE,
+        crop_x=crop_x,
+        crop_y=crop_y,
+        brightness=brightness,
+        contrast=contrast,
+        absorption_per_mm=absorption_per_mm,
     )
 
     return image_to_curved_stl(

@@ -116,6 +116,8 @@ def generate_viewer_html(
     else:
         if not os.path.exists(stl_path_or_bytes):
             raise FileNotFoundError(f"STL file not found: {stl_path_or_bytes}")
+        if str(stl_path_or_bytes).lower().endswith(".3mf"):
+            raise ValueError("The viewer reads STL files only. Save the model as .stl.")
         with open(stl_path_or_bytes, "rb") as f:
             stl_b64 = base64.b64encode(f.read()).decode("ascii")
         filename = os.path.basename(stl_path_or_bytes)

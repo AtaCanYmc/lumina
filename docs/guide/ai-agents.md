@@ -69,10 +69,10 @@ If you installed Lumina with `pip install "lumina-tools[mcp]"`, the command is `
 | :--- | :--- |
 | `inspect_photo` | Size, brightness and advice on settings |
 | `preview_lithophane` | A picture of the lithophane with a simulated lamp behind it |
-| `create_lithophane` | An STL: rectangle, circle, heart, curved panel or cylinder |
+| `create_lithophane` | An STL or 3MF model: rectangle, circle, heart, curved panel or cylinder |
 | `create_spiral_betty` | A PNG drawn as one spiral line |
-| `create_tealight_base` | An STL base for a cylinder lampshade |
-| `create_nightlight_clip` | An STL clip that holds a panel in front of a nightlight |
+| `create_tealight_base` | A base for a cylinder lampshade |
+| `create_nightlight_clip` | A clip that holds a panel in front of a nightlight |
 | `create_viewer_page` | An HTML file that shows an STL in 3D |
 
 The [MCP reference](../MCP.md) lists every parameter.
@@ -82,7 +82,7 @@ The [MCP reference](../MCP.md) lists every parameter.
 This applies to the MCP server. With the skills, the agent runs commands under its own permissions, and photos it looks at also go to the company that runs its model.
 
 - **Only the folders you name.** The agent cannot read or write anywhere else through Lumina, and links that lead outside are refused. You can name several folders.
-- **No silent replacing.** An existing file stays unless the agent asks for it to be replaced. It can only write STL, PNG and HTML files.
+- **No silent replacing.** An existing file stays unless the agent asks for it to be replaced. It can only write STL, 3MF, PNG and HTML files.
 - **No surprise sizes.** An STL above 250 MB needs an extra permission.
 - **Lumina works on your computer.** It uploads nothing itself. The preview picture and the measurements go to your agent, and so to the company that runs its model.
 

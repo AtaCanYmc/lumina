@@ -6,7 +6,7 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 
 | Stage | Focus | Status |
 | :--- | :--- | :--- |
-| [Next](#next) | Better looking prints, easier to start | Proposed |
+| [Next](#next) | Results confirmed on a real printer | Needs a printer |
 | [Desktop app](#desktop-app) | A download that opens without a warning on macOS, Windows and Linux | Step 1 done |
 | [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Steps 1 and 2 done |
 | [Later](#later) | New audiences and kinds of lithophane | To explore |
@@ -16,11 +16,7 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 
 | Item | Today | Done when |
 | :--- | :--- | :--- |
-| True tones | Brightness maps to thickness in a straight line, but plastic dims light exponentially, so shades depend on the filament | A printable test tile and a filament setting make mid-tones match the photo |
-| Test prints | No lamp part or slicer preset has been confirmed on a printer. See [#39](https://github.com/AtaCanYmc/lumina/issues/39) | Photos and settings of real prints are in the guide |
-| 3MF export | STL only: 38 MB for the default panel, with no units. A trial with the same mesh came to about 8 MB | `.3mf` files open at the right size in the slicers that have a Lumina preset |
-| Edit the photo in the app | Cropping is always centered, and brightness has to be fixed in another program | The crop can be moved, and brightness and contrast adjusted, with a live preview |
-| Complete desktop app | Batch export and lamp parts are command line only, and settings reset at each start. See [#40](https://github.com/AtaCanYmc/lumina/issues/40) | Everything the command line makes can be made in the app, which remembers the last settings |
+| Test prints | No lamp part or slicer preset has been confirmed on a printer, and the filament test tile has only been read from simulated photos. See [#39](https://github.com/AtaCanYmc/lumina/issues/39) | Photos and settings of real prints are in the guide, with measured values for common filaments |
 
 ## Desktop App
 
@@ -44,7 +40,7 @@ Agents such as Claude can already use Lumina in two ways. The [Model Context Pro
 | 1. Local server (done) | `lumina mcp` with seven tools: inspect, preview, lithophanes, Spiral Betty, lamp base, nightlight clip and viewer page. Agents only reach the folders the user names, and never replace a file unless told to | An MCP client goes from photo to printable STL without the command line |
 | 2. Skills (done) | Four skills for lithophanes, lamps, printing and Spiral Betty, in the open `SKILL.md` format and as a Claude Code plugin. `lumina preview` lets an agent look at the result first. Tests check every command in the skills against the real one | An agent that only has the skills makes the right model from an everyday request |
 | 3. Easy to add | A one-click extension for Claude Desktop, and listings in the MCP registry and plugin directories | Someone without Python can add Lumina to their agent |
-| 4. Better judgment | Settings for a named printer and filament, using the slicer presets and [true tones](#next). Repeatable evaluations with real photos | An agent can explain why it chose a thickness and resolution, and test prints confirm it |
+| 4. Better judgment | Settings for a named printer and filament, using the slicer presets and the filament test tile. Repeatable evaluations with real photos | An agent can explain why it chose a thickness and resolution, and test prints confirm it |
 | 5. From STL to printer | Hand the model to a slicer with the matching preset. The user still starts the print | A sliced file opens in one supported slicer |
 
 ## Later
@@ -54,13 +50,20 @@ Larger ideas that need a prototype before they are promised.
 | Item | Why | First step |
 | :--- | :--- | :--- |
 | Lumina in the browser | Most lithophane tools run on a web page. This would remove the install step, and photos would still stay on the device | Check that the mesh engine runs in WebAssembly at a usable speed |
-| Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Needs 3MF export and true tones first | Print a small color test tile |
+| Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Can build on 3MF export and the filament test tile | Print a small color test tile |
 | Captions and hanging holes | Gifts and window ornaments often need a name, a date or a loop | Raised text on the frame of a rectangle |
 | Custom outlines | Shapes are limited to rectangle, circle and heart | Use a black and white image as the outline |
 
 ## Shipped
 
 ### Next release
+
+- [x] 3MF export. Files state their unit and are about a quarter of the size of an STL.
+- [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
+- [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.
+- [x] Folder export, lamp parts and remembered settings in the desktop app.
+
+### 1.4.0
 
 - [x] Photos keep their proportions, with an option to crop to a fixed size.
 - [x] Phone photos are read the right way up.

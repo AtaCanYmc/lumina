@@ -7,12 +7,14 @@ description: Every lumina command and option for flat, curved and batch lithopha
 
 | Command | Purpose |
 | :--- | :--- |
-| [`lumina flat`](#lumina-flat) | Turn an image into a lithophane STL |
+| [`lumina flat`](#lumina-flat) | Turn an image into a lithophane |
 | [`lumina curved`](#lumina-curved) | Turn an image into a curved panel or cylinder lampshade |
 | [`lumina batch`](#lumina-batch) | Turn a folder of photos into flat lithophanes |
 | [`lumina preview`](#lumina-preview) | Save a picture of the lit result without making an STL |
 | [`lumina base`](#lumina-base) | Make a tea-light base for a cylinder |
 | [`lumina mount`](#lumina-mount) | Make a clip that holds a panel in front of a nightlight |
+| [`lumina test-tile`](#lumina-test-tile) | Make a test strip to measure a filament with |
+| [`lumina read-tile`](#lumina-read-tile) | Measure a filament from a photo of the strip |
 | [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
 | [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
 | [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
@@ -74,10 +76,12 @@ lumina flat [OPTIONS] INPUT_PATH
 
 | Option | Short | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `--output` | `-o` | `[input].stl` | Path for the destination STL file. |
+| `--output` | `-o` | `[input].stl` | Path of the model. End it in `.3mf` for a 3MF file, which states its unit and is about a quarter of the size. |
 | `--width` | `-w` | From photo | Target width in millimeters. |
 | `--height` | `-h` | From photo | Target height in millimeters. |
-| `--crop / --no-crop` | | `False` | With both dimensions set, crop the photo around its center instead of stretching it. |
+| `--crop / --no-crop` | | `False` | With both dimensions set, crop the photo instead of stretching it. |
+| `--crop-x` | | `0.5` | With `--crop`, the part of a wide photo to keep, from `0` (left) to `1` (right). |
+| `--crop-y` | | `0.5` | With `--crop`, the part of a tall photo to keep, from `0` (top) to `1` (bottom). |
 | `--mirror / --no-mirror` | | `False` | Mirror the image, so it reads correctly from the relief side instead of the flat side. |
 | `--max-thick` | | `3.0` | Maximum thickness in mm for darkest pixels. |
 | `--min-thick` | | `0.5` | Minimum thickness in mm for lightest pixels. |
@@ -87,6 +91,9 @@ lumina flat [OPTIONS] INPUT_PATH
 | `--shape` | | `rect` | Boundary geometry: `rect`, `circle`, `heart`. |
 | `--enhance / --no-enhance` | | `False` | Apply contrast enhancement before meshing. |
 | `--normalize / --no-normalize` | | `False` | Normalize grayscale levels across dynamic range before processing. |
+| `--brightness` | | `0` | Make the photo brighter or darker, from `-100` to `100`. |
+| `--contrast` | | `0` | Raise or lower the contrast, from `-100` to `100`. |
+| `--absorption` | | none | How strongly the filament dims light per mm. Bends the thickness so the lit tones match the photo. Measure it with [`lumina read-tile`](#lumina-read-tile). |
 | `--preview` | `-p` | `False` | Launch 3D WebGL viewport in browser upon completion. |
 | `--yes` | `-y` | `False` | Make files above 250 MB without asking. |
 
@@ -126,9 +133,9 @@ Turns every photo in a folder into a flat lithophane with shared settings. It pi
 lumina batch [OPTIONS] INPUT_DIR
 ```
 
-It takes every option of [`lumina flat`](#lumina-flat) except `--preview`. `--output` is a folder and defaults to the input folder. Existing STL files with the same name are replaced.
+It takes every option of [`lumina flat`](#lumina-flat) except `--preview`. `--output` is a folder and defaults to the input folder. `--format 3mf` saves 3MF files instead of STL. Existing files with the same name are replaced.
 
-A photo that fails does not stop the others, but the command then exits with an error. If two photos differ only in their extension, the STL names keep it, as in `photo.jpg.stl`.
+A photo that fails does not stop the others, but the command then exits with an error. If two photos differ only in their extension, the new names keep it, as in `photo.jpg.stl`.
 
 ---
 
@@ -171,7 +178,7 @@ lumina base --diameter 80
 | `--diameter` | `-d` | *required* | Inner diameter of the cylinder in millimeters. Use the value you gave `lumina curved`. |
 | `--light-diameter` | | `38.0` | Diameter of the tea light in millimeters. |
 | `--tolerance` | `-t` | `0.3` | Gap on each side in millimeters. Raise it if the parts fit too tightly. |
-| `--output` | `-o` | `tealight_base.stl` | Path for the destination STL file. |
+| `--output` | `-o` | `tealight_base.stl` | Path of the model, `.stl` or `.3mf`. |
 
 Use LED lights only. A flame melts PLA.
 
@@ -193,9 +200,33 @@ lumina mount --socket-diameter 30
 | `--panel-thickness` | | `5.0` | Thickness of the panel at its bottom edge in millimeters, frame included. |
 | `--width` | `-w` | `40.0` | Width of the slot in millimeters. |
 | `--tolerance` | `-t` | `0.3` | Gap on each side in millimeters. Raise it if the parts fit too tightly. |
-| `--output` | `-o` | `nightlight_mount.stl` | Path for the destination STL file. |
+| `--output` | `-o` | `nightlight_mount.stl` | Path of the model, `.stl` or `.3mf`. |
 
 The default panel thickness matches a panel made with default settings: 3 mm of image plus 2 mm of frame. Use LED lights only. A hot bulb melts PLA.
+
+---
+
+### `lumina test-tile`
+
+Generates a strip with eight steps, from 0.5 to 4 mm thick, to measure a filament with. Print it upright, with the filament and settings you use for lithophanes.
+
+```bash
+lumina test-tile
+```
+
+`--output`, or `-o`, defaults to `test_tile.stl`.
+
+---
+
+### `lumina read-tile`
+
+Measures how strongly a filament dims light, from a photo of the printed test tile. It prints the value for `--absorption`.
+
+```bash
+lumina read-tile tile.jpg
+```
+
+Light the tile evenly from behind and crop the photo to its edges. The [printing guide](guide/printing.md#match-your-filament) describes each step.
 
 ---
 
@@ -206,6 +237,8 @@ Launches an interactive 3D WebGL viewport with real-time physical backlight simu
 ```bash
 lumina view [OPTIONS] STL_PATH
 ```
+
+It reads STL files only, not 3MF.
 
 #### Options for `view`
 
@@ -256,8 +289,12 @@ lumina app
 
 Features:
 - Native drag-and-drop file ingestion zone with live thumbnail preview.
-- Dual-mode tabs: 3D Lithophane STL generator and Spiral Betty continuous line studio.
-- Live 2D boundary shape masking (`rect`, `circle`, `heart`).
+- A preview of the lit result that follows every setting. Drag it to move the crop.
+- Brightness, contrast and filament settings.
+- Tabs for lithophanes, Spiral Betty drawings and printable parts.
+- Conversion of a whole folder of photos.
+- STL and 3MF export.
+- The last settings are remembered.
 - Curved panels and cylinders, with the inside diameter shown for a matching base.
 - One-click chaining: Pipe generated Spiral Betty raster into a 3D circular lithophane STL.
 - Integrated button to launch the WebGL 3D physical backlight simulation.

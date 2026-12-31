@@ -22,7 +22,7 @@ In Claude Code:
 
 For another agent, copy the four folders into its skills folder, for example `.claude/skills/` in a project.
 
-The skills run the `lumina` command, version 1.4.0 or later: `pipx install lumina-tools`. They work without the MCP server and use its tools when they are there.
+The skills run the `lumina` command, version 1.4.0 or later: `pipx install lumina-tools`. Moving the crop, brightness, contrast, filament matching and 3MF need a version after 1.4.0. They work without the MCP server and use its tools when they are there.
 
 ## Change a Skill
 

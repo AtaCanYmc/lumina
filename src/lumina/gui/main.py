@@ -2,6 +2,7 @@ import os
 import sys
 from pathlib import Path
 
+from PySide6.QtCore import QSettings
 from PySide6.QtGui import QColor, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
@@ -45,6 +46,9 @@ def launch_gui(photo: str | None = None) -> int:
     """Initializes and runs the Lumina Studio PySide6 GUI desktop application."""
     app = create_app()
     window = MainWindow()
+    store = QSettings("Lumina", "Lumina Studio")
+    window.restore_settings(store)
+    app.aboutToQuit.connect(lambda: window.save_settings(store))
     if photo:
         window.litho_tab.drop_zone.set_image(photo)
     window.show()

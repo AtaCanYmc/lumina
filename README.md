@@ -52,6 +52,7 @@
 - **More than rectangles.** Circles, hearts, curved panels, cylinder lampshades and Spiral Betty drawings.
 - **Parts for a lamp.** A base for an LED tea light and a clip for a nightlight, both with adjustable tolerance.
 - **See it lit before you print.** The 3D viewer simulates a lamp behind the mesh, in one HTML file that works offline.
+- **Tones that fit your filament.** A printed test tile measures how much light the plastic blocks, and the thickness follows it.
 - **Made to automate.** Convert a folder with one command, or call the Python API.
 - **Works with AI agents.** Claude and other MCP clients can inspect a photo, preview it lit and save the STL.
 
@@ -112,6 +113,9 @@ The lithophanes and parts are rendered from models Lumina made, with simulated l
 | Cylinder lampshade | `lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop` |
 | Tea-light base | `lumina base --diameter 80` |
 | Nightlight clip | `lumina mount --socket-diameter 30` |
+| Keep the top of a tall photo | `lumina flat photo.jpg -w 100 -h 100 --crop --crop-y 0` |
+| 3MF, about a quarter of the size | `lumina flat photo.jpg -o photo.3mf` |
+| Filament test tile | `lumina test-tile` |
 | Spiral Betty drawing (PNG) | `lumina spiral photo.jpg --lines 60` |
 | Every photo in a folder | `lumina batch photos/ -o stl/` |
 
@@ -153,13 +157,13 @@ Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The server only reac
 
 ## Lumina Studio
 
-The desktop app shows the crop before you generate, then reports the model's size, triangle count and estimated PLA weight. A second tab makes Spiral Betty drawings and sends them to the lithophane tab.
+The desktop app previews the panel lit from behind while you move the crop and change the brightness, contrast or thickness. It converts whole folders, saves STL and 3MF, and remembers your settings. Other tabs make Spiral Betty drawings and lamp parts.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/desktop.webp" alt="Lumina Studio with size, thickness, frame and shape controls beside a photo preview and mesh statistics" width="800">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/lumina/main/docs/assets/desktop.webp" alt="Lumina Studio with size, photo, thickness and shape controls beside a preview of the lithophane lit from behind" width="800">
 </p>
 
-Open any STL in the 3D viewer from the app, or with `lumina view model.stl`. You can change the lamp's color temperature, brightness and distance.
+Open your lithophane in the 3D viewer from the app, or any STL with `lumina view model.stl`. You can change the lamp's color temperature, brightness and distance.
 
 ## Printing
 
@@ -170,7 +174,7 @@ Open any STL in the 3D viewer from the app, or with `lumina view model.stl`. You
 | Layer height | 0.12 mm or finer |
 | Filament | White or natural PLA |
 
-[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura set the infill and layer height. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
+[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura set the infill and layer height. For tones that match the photo, [measure your filament](https://atacanymc.com.tr/lumina/guide/printing/#match-your-filament) with a test tile. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
 
 ## How It Works
 

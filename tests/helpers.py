@@ -1,4 +1,8 @@
+import zipfile
+from xml.etree import ElementTree
+
 import numpy as np
+from stl import mesh as stl_mesh
 
 
 def is_closed(mesh) -> bool:
@@ -17,3 +21,23 @@ def is_closed(mesh) -> bool:
 
 def volume(mesh) -> float:
     return float(mesh.get_mass_properties()[0])
+
+
+def read_3mf(path):
+    """Reads the mesh of a 3MF file. Returns it with the unit the file states."""
+    with zipfile.ZipFile(path) as package:
+        assert package.testzip() is None
+        root = ElementTree.fromstring(package.read("3D/3dmodel.model"))
+    core = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
+    points = np.array(
+        [[float(v.get(axis)) for axis in "xyz"] for v in root.iter(f"{core}vertex")]
+    )
+    faces = np.array(
+        [
+            [int(t.get(corner)) for corner in ("v1", "v2", "v3")]
+            for t in root.iter(f"{core}triangle")
+        ]
+    )
+    result = stl_mesh.Mesh(np.zeros(len(faces), dtype=stl_mesh.Mesh.dtype))
+    result.vectors[:] = points[faces]
+    return result, root.get("unit")

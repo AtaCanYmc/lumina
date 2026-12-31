@@ -73,10 +73,20 @@ DMG_OUTPUT="${ROOT_DIR}/dist/Lumina-${VERSION}-${SUFFIX}.dmg"
 DMG_EVERGREEN="${ROOT_DIR}/dist/Lumina-${SUFFIX}.dmg"
 rm -f "${DMG_OUTPUT}" "${DMG_EVERGREEN}"
 
-hdiutil create -volname "Lumina Studio" \
-    -srcfolder "${DMG_STAGING}" \
-    -ov -format UDZO \
-    "${DMG_OUTPUT}"
+# hdiutil sometimes fails with "Resource busy" on GitHub's runners.
+for attempt in 1 2 3 4 5; do
+    if hdiutil create -volname "Lumina Studio" \
+        -srcfolder "${DMG_STAGING}" \
+        -ov -format UDZO \
+        "${DMG_OUTPUT}"; then
+        break
+    fi
+    if [[ "${attempt}" == 5 ]]; then
+        echo "Error: The DMG could not be created." >&2
+        exit 1
+    fi
+    sleep 10
+done
 
 # 4. Sign and notarize the DMG when credentials are set
 if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then

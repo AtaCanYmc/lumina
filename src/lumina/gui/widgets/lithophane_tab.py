@@ -2,6 +2,7 @@ import math
 import os
 import tempfile
 import time
+from collections.abc import Callable
 
 import cv2
 import numpy as np
@@ -11,13 +12,11 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
-    QFileDialog,
     QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -27,13 +26,17 @@ from PySide6.QtWidgets import (
 )
 
 from lumina import curved_lithophane, flat_lithophane, get_mesh_stats, open_viewer
-from lumina.core.image_service import crop_to_aspect, fit_dimensions
-from lumina.core.shapes import ShapeFactory
+from lumina.core.image_service import fit_dimensions
+from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
 from lumina.core.stl_service import LARGE_STL_BYTES, estimate_stl_bytes
+from lumina.gui.widgets.batch_dialog import BatchDialog
+from lumina.gui.widgets.crop_preview import CropPreview
 from lumina.gui.widgets.dropzone import ImageDropZone
+from lumina.gui.widgets.export import confirm_large_file, export_mesh
 from lumina.utils.common_utils import format_bytes
 
-PREVIEW_MAX_PX = 1000
+PREVIEW_MAX_PX = 1000  # longest side of the photo that the preview works on
+PREVIEW_PX = 900
 MIN_SIZE_MM, MAX_SIZE_MM = 10.0, 500.0
 
 # Label and internal name, in the order shown
@@ -75,7 +78,8 @@ class LithophaneTab(QWidget):
         self.temp_stl_path: str | None = None
         self.worker_thread = None
         self.photo_size: tuple[int, int] | None = None  # width, height in px
-        self.preview_source: np.ndarray | None = None
+        self.preview_source: np.ndarray | None = None  # grayscale
+        self.crop_position = [0.5, 0.5]
 
         self.setup_ui()
 
@@ -120,7 +124,46 @@ class LithophaneTab(QWidget):
 
         left_layout.addWidget(dim_group)
 
-        # 3. Thickness & Frame Group
+        # 3. Photo Group
+        photo_group = QGroupBox("Photo")
+        photo_layout = QGridLayout(photo_group)
+        photo_layout.setSpacing(8)
+        self.slider_brightness = self.add_tone_slider(photo_layout, 0, "Brightness:")
+        self.slider_contrast = self.add_tone_slider(photo_layout, 1, "Contrast:")
+
+        opt_box = QHBoxLayout()
+        self.chk_enhance = QCheckBox("Enhance")
+        self.chk_normalize = QCheckBox("Normalize")
+        self.chk_enhance.setToolTip("Raises the contrast of small details.")
+        self.chk_normalize.setToolTip("Uses the full range from black to white.")
+        self.chk_mirror = QCheckBox("Mirror")
+        self.chk_mirror.setToolTip(
+            "Flat shapes read correctly from the flat side, curved shapes from the "
+            "outside. Mirror the image to view it from the other side."
+        )
+        for box in (self.chk_enhance, self.chk_normalize, self.chk_mirror):
+            box.toggled.connect(self.update_2d_preview)
+            opt_box.addWidget(box)
+        photo_layout.addLayout(opt_box, 2, 0, 1, 3)
+
+        self.chk_filament = QCheckBox("Match filament (dimming per mm):")
+        self.chk_filament.setToolTip(
+            "Bends the thickness so the lit tones match the photo. Measure your "
+            "filament with the test tile in the Parts tab."
+        )
+        self.spin_absorption = QDoubleSpinBox()
+        self.spin_absorption.setRange(0.05, 10.0)
+        self.spin_absorption.setSingleStep(0.1)
+        self.spin_absorption.setValue(ABSORPTION_PER_MM)
+        self.spin_absorption.setEnabled(False)
+        self.chk_filament.toggled.connect(self.spin_absorption.setEnabled)
+        self.chk_filament.toggled.connect(self.update_2d_preview)
+        self.spin_absorption.valueChanged.connect(self.update_2d_preview)
+        photo_layout.addWidget(self.chk_filament, 3, 0, 1, 2)
+        photo_layout.addWidget(self.spin_absorption, 3, 2)
+        left_layout.addWidget(photo_group)
+
+        # 4. Thickness & Frame Group
         thick_group = QGroupBox("Relief && Frame (mm)")
         thick_layout = QGridLayout(thick_group)
         thick_layout.setSpacing(8)
@@ -159,7 +202,10 @@ class LithophaneTab(QWidget):
         self.spin_height.valueChanged.connect(self.on_size_changed)
         self.spin_frame_w.valueChanged.connect(self.on_size_changed)
 
-        # 4. Shape & Resolution
+        self.spin_min_thick.valueChanged.connect(self.update_2d_preview)
+        self.spin_max_thick.valueChanged.connect(self.update_2d_preview)
+
+        # 5. Shape & Resolution
         shape_group = QGroupBox("Geometry && Resolution")
         shape_layout = QGridLayout(shape_group)
         shape_layout.setSpacing(8)
@@ -200,29 +246,17 @@ class LithophaneTab(QWidget):
         shape_layout.addWidget(self.label_file_size, 3, 1)
         self.slider_res.valueChanged.connect(self.update_file_size)
 
-        opt_box = QHBoxLayout()
-        self.chk_enhance = QCheckBox("Enhance Contrast")
-        self.chk_normalize = QCheckBox("Normalize")
-        opt_box.addWidget(self.chk_enhance)
-        opt_box.addWidget(self.chk_normalize)
-        self.chk_mirror = QCheckBox("Mirror")
-        self.chk_mirror.setToolTip(
-            "Flat shapes read correctly from the flat side, curved shapes from the "
-            "outside. Mirror the image to view it from the other side."
-        )
-        opt_box.addWidget(self.chk_mirror)
-        shape_layout.addLayout(opt_box, 4, 0, 1, 2)
         self.on_shape_changed()
 
         left_layout.addWidget(shape_group)
 
-        # 5. Action Buttons & Progress
+        # 6. Action Buttons & Progress
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 0)
         self.progress_bar.hide()
         left_layout.addWidget(self.progress_bar)
 
-        self.btn_generate = QPushButton("⚡ Generate 3D Lithophane")
+        self.btn_generate = QPushButton("Generate Lithophane")
         self.btn_generate.setStyleSheet("""
             QPushButton {
                 background: #238636;
@@ -245,6 +279,10 @@ class LithophaneTab(QWidget):
         self.btn_generate.setEnabled(False)
         left_layout.addWidget(self.btn_generate)
 
+        self.btn_batch = QPushButton("Convert a Folder...")
+        self.btn_batch.clicked.connect(self.open_batch_dialog)
+        left_layout.addWidget(self.btn_batch)
+
         left_layout.addStretch()
 
         # Scroll in short windows instead of squeezing the controls
@@ -264,10 +302,11 @@ class LithophaneTab(QWidget):
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(12)
 
-        # 2D Shape Boundary Preview
-        preview_group = QGroupBox("Shape Mask && Input Preview")
+        preview_group = QGroupBox("Preview, Lit From Behind")
         preview_layout = QVBoxLayout(preview_group)
-        self.label_preview = QLabel("Select an image to see boundary preview")
+        self.label_preview = CropPreview("Choose a photo to see it as a lithophane")
+        self.label_preview.setWordWrap(True)
+        self.label_preview.moved.connect(self.move_crop)
         self.label_preview.setAlignment(Qt.AlignCenter)
         self.label_preview.setMinimumHeight(240)
         self.label_preview.setStyleSheet("""
@@ -276,8 +315,14 @@ class LithophaneTab(QWidget):
             border-radius: 8px;
             color: #8b949e;
         """)
-        preview_layout.addWidget(self.label_preview)
-        right_layout.addWidget(preview_group)
+        preview_layout.addWidget(self.label_preview, 1)
+        self.label_crop_hint = QLabel(
+            "Drag the picture, or click it and use the arrow keys, to choose what to keep."
+        )
+        self.label_crop_hint.setWordWrap(True)
+        self.label_crop_hint.hide()
+        preview_layout.addWidget(self.label_crop_hint)
+        right_layout.addWidget(preview_group, 1)
 
         # Mesh Statistics Box
         self.stats_group = QGroupBox("Generated Mesh Statistics")
@@ -303,8 +348,8 @@ class LithophaneTab(QWidget):
 
         # Output Actions
         self.btn_box = QHBoxLayout()
-        self.btn_save_stl = QPushButton("💾 Export STL File...")
-        self.btn_save_stl.setStyleSheet("""
+        self.btn_save = QPushButton("Save STL or 3MF...")
+        self.btn_save.setStyleSheet("""
             QPushButton {
                 background: #1f6feb;
                 color: white;
@@ -314,10 +359,10 @@ class LithophaneTab(QWidget):
             }
             QPushButton:hover { background: #388bfd; }
         """)
-        self.btn_save_stl.clicked.connect(self.save_stl)
-        self.btn_save_stl.hide()
+        self.btn_save.clicked.connect(self.save_model)
+        self.btn_save.hide()
 
-        self.btn_view_3d = QPushButton("🌐 Open in 3D WebGL Viewport")
+        self.btn_view_3d = QPushButton("Open 3D Viewer")
         self.btn_view_3d.setStyleSheet("""
             QPushButton {
                 background: #8957e5;
@@ -331,26 +376,65 @@ class LithophaneTab(QWidget):
         self.btn_view_3d.clicked.connect(self.open_3d_preview)
         self.btn_view_3d.hide()
 
-        self.btn_box.addWidget(self.btn_save_stl)
+        self.btn_box.addWidget(self.btn_save)
         self.btn_box.addWidget(self.btn_view_3d)
         right_layout.addLayout(self.btn_box)
 
         main_layout.addWidget(right_panel)
 
+    def add_tone_slider(self, layout: QGridLayout, row: int, text: str) -> QSlider:
+        slider = QSlider(Qt.Horizontal)
+        slider.setRange(-100, 100)
+        slider.setPageStep(10)
+        value = QLabel("0")
+        value.setMinimumWidth(32)
+        value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        slider.valueChanged.connect(lambda v: value.setText(f"{v:+d}" if v else "0"))
+        slider.valueChanged.connect(self.update_2d_preview)
+        layout.addWidget(QLabel(text), row, 0)
+        layout.addWidget(slider, row, 1)
+        layout.addWidget(value, row, 2)
+        return slider
+
+    def remembered_widgets(self) -> dict[str, QWidget]:
+        """Settings to keep between starts. Those that depend on the photo are left out."""
+        return {
+            "shape": self.combo_shape,
+            "fit": self.combo_fit,
+            "width": self.spin_width,
+            "height": self.spin_height,
+            "min_thickness": self.spin_min_thick,
+            "max_thickness": self.spin_max_thick,
+            "frame_width": self.spin_frame_w,
+            "frame_height": self.spin_frame_h,
+            "angle": self.spin_angle,
+            "resolution": self.slider_res,
+            "mirror": self.chk_mirror,
+            "match_filament": self.chk_filament,
+            "absorption": self.spin_absorption,
+        }
+
+    def use_absorption(self, absorption: float) -> None:
+        self.spin_absorption.setValue(absorption)
+        self.chk_filament.setChecked(True)
+
     def on_image_selected(self, path: str):
         self.btn_generate.setEnabled(True)
-        img = self.drop_zone.photo
-        h, w = img.shape[:2]
+        gray = cv2.cvtColor(self.drop_zone.photo, cv2.COLOR_BGR2GRAY)
+        h, w = gray.shape
         self.photo_size = (w, h)
-        self.preview_source = self.resize_for_preview(img, w, h)
+        scale = min(1.0, PREVIEW_MAX_PX / max(w, h))
+        size = (max(1, round(w * scale)), max(1, round(h * scale)))
+        self.preview_source = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
+        self.reset_photo_edits()
         self.on_size_changed()
 
-    @staticmethod
-    def resize_for_preview(img: np.ndarray, width: float, height: float):
-        """Resizes to the proportions of width x height, within PREVIEW_MAX_PX."""
-        scale = PREVIEW_MAX_PX / max(width, height)
-        size = (max(1, round(width * scale)), max(1, round(height * scale)))
-        return cv2.resize(img, size, interpolation=cv2.INTER_AREA)
+    def reset_photo_edits(self):
+        """Undoes the changes that were made for the photo before."""
+        self.crop_position = [0.5, 0.5]
+        self.slider_brightness.setValue(0)
+        self.slider_contrast.setValue(0)
+        self.update_2d_preview()
 
     def get_selected_fit(self) -> str:
         return ["keep", "crop", "stretch"][self.combo_fit.currentIndex()]
@@ -359,6 +443,9 @@ class LithophaneTab(QWidget):
         # The height follows the photo when proportions are kept.
         keep = self.get_selected_fit() == "keep"
         self.spin_height.setEnabled(not keep)
+        crop = self.get_selected_fit() == "crop"
+        self.label_preview.set_movable(crop)
+        self.label_crop_hint.setVisible(crop)
         if not keep:
             self.spin_height.setRange(MIN_SIZE_MM, MAX_SIZE_MM)
         self.on_size_changed()
@@ -402,16 +489,6 @@ class LithophaneTab(QWidget):
             "color: #d29922;" if size > LARGE_STL_BYTES else ""
         )
 
-    def confirm_large_file(self, size: int) -> bool:
-        answer = QMessageBox.question(
-            self,
-            "Very large file",
-            f"This makes an STL of about {format_bytes(size)} and needs about "
-            f"{format_bytes(size * 7)} of memory. A lower resolution makes it "
-            "smaller.\n\nContinue?",
-        )
-        return answer == QMessageBox.Yes
-
     def on_shape_changed(self):
         shape = self.get_selected_shape()
         self.label_curve.setVisible(shape in CURVED_SHAPES)
@@ -424,63 +501,39 @@ class LithophaneTab(QWidget):
     def get_selected_shape(self) -> str:
         return SHAPES[self.combo_shape.currentIndex()][1]
 
-    def update_2d_preview(self):
-        if not self.drop_zone.image_path or self.preview_source is None:
+    def move_crop(self, right: float, down: float):
+        """Moves the photo behind the crop by a fraction of the visible part."""
+        photo_w, photo_h = self.photo_size
+        frame = 2 * self.spin_frame_w.value()
+        side_frame = 0 if self.get_selected_shape() == "cylinder" else frame
+        inner_w = self.spin_width.value() - side_frame
+        inner_h = self.spin_height.value() - frame
+        if inner_w <= 0 or inner_h <= 0:
             return
+        visible_w = min(photo_w, photo_h * inner_w / inner_h)
+        visible_h = min(photo_h, photo_w * inner_h / inner_w)
+        if self.chk_mirror.isChecked():
+            right = -right
+        for axis, change, visible, full in (
+            (0, right, visible_w, photo_w),
+            (1, down, visible_h, photo_h),
+        ):
+            if full - visible >= 1:
+                position = self.crop_position[axis] - change * visible / (
+                    full - visible
+                )
+                self.crop_position[axis] = min(1.0, max(0.0, position))
+        self.update_2d_preview()
 
-        try:
-            img = self.preview_source
-            frame = 2 * self.spin_frame_w.value()
-            shape = self.get_selected_shape()
-            inner_w = self.spin_width.value() - (0 if shape == "cylinder" else frame)
-            inner_h = self.spin_height.value() - frame
-            fit = self.get_selected_fit()
-            if fit != "keep" and inner_w > 0 and inner_h > 0:
-                if fit == "crop":
-                    img = crop_to_aspect(img, inner_w, inner_h)
-                else:
-                    img = self.resize_for_preview(img, inner_w, inner_h)
-
-            h, w = img.shape[:2]
-            outline = "rect" if shape in CURVED_SHAPES else shape
-            # Masks start at the bottom row, like the mesh. Images start at the top.
-            mask = np.flipud(ShapeFactory.get_strategy(outline).create_mask(h, w))
-
-            # Apply alpha/darkening outside mask
-            preview_img = img.copy()
-            preview_img[~mask] = (preview_img[~mask] * 0.25).astype(np.uint8)
-
-            # Convert BGR to RGB
-            rgb = cv2.cvtColor(preview_img, cv2.COLOR_BGR2RGB)
-            qimg = QImage(rgb.data, w, h, 3 * w, QImage.Format_RGB888)
-            pixmap = QPixmap.fromImage(qimg)
-
-            scaled = pixmap.scaled(
-                self.label_preview.width() - 10,
-                self.label_preview.height() - 10,
-                Qt.KeepAspectRatio,
-                Qt.SmoothTransformation,
-            )
-            self.label_preview.setPixmap(scaled)
-        except Exception:
-            pass
-
-    def start_generation(self):
-        if not self.drop_zone.image_path:
-            return
-        size = self.expected_stl_bytes()
-        if size > LARGE_STL_BYTES and not self.confirm_large_file(size):
-            return
-
-        self.btn_generate.setEnabled(False)
-        self.progress_bar.show()
-
+    def get_settings(self) -> tuple[Callable, dict]:
+        """Picks the function for the shape, with its arguments except the photo."""
         fit = self.get_selected_fit()
-        kwargs = {
-            "image_path": self.drop_zone.image_path,
+        settings = {
             "width_mm": self.spin_width.value(),
             "height_mm": None if fit == "keep" else self.spin_height.value(),
             "crop": fit == "crop",
+            "crop_x": self.crop_position[0],
+            "crop_y": self.crop_position[1],
             "max_thickness": self.spin_max_thick.value(),
             "min_thickness": self.spin_min_thick.value(),
             "frame_thick_mm": self.spin_frame_w.value(),
@@ -488,15 +541,54 @@ class LithophaneTab(QWidget):
             "resolution": self.slider_res.value(),
             "enhance": self.chk_enhance.isChecked(),
             "normalize": self.chk_normalize.isChecked(),
+            "brightness": self.slider_brightness.value(),
+            "contrast": self.slider_contrast.value(),
+            "absorption_per_mm": (
+                self.spin_absorption.value() if self.chk_filament.isChecked() else None
+            ),
             "mirror": self.chk_mirror.isChecked(),
         }
         shape = self.get_selected_shape()
         if shape in CURVED_SHAPES:
-            build = curved_lithophane
-            kwargs["angle"] = 360.0 if shape == "cylinder" else self.spin_angle.value()
-        else:
-            build = flat_lithophane
-            kwargs["shape"] = shape
+            settings["angle"] = (
+                360.0 if shape == "cylinder" else self.spin_angle.value()
+            )
+            return curved_lithophane, settings
+        settings["shape"] = shape
+        return flat_lithophane, settings
+
+    def update_2d_preview(self):
+        if self.preview_source is None or not self.drop_zone.image_path:
+            return
+        _, settings = self.get_settings()
+        # Neither changes the picture.
+        del settings["frame_height_mm"], settings["resolution"]
+        try:
+            picture = render_backlit(
+                self.preview_source, **settings, size_px=PREVIEW_PX
+            )
+        except ValueError as e:
+            self.label_preview.show_message(str(e))
+            return
+        h, w = picture.shape[:2]
+        image = QImage(picture.data, w, h, 3 * w, QImage.Format_BGR888)
+        self.label_preview.show_picture(QPixmap.fromImage(image))
+
+    def open_batch_dialog(self):
+        BatchDialog(self, *self.get_settings()).exec()
+
+    def start_generation(self):
+        if not self.drop_zone.image_path:
+            return
+        size = self.expected_stl_bytes()
+        if size > LARGE_STL_BYTES and not confirm_large_file(self, size):
+            return
+
+        self.btn_generate.setEnabled(False)
+        self.progress_bar.show()
+
+        build, settings = self.get_settings()
+        kwargs = {"image_path": self.drop_zone.image_path, **settings}
 
         self.worker_thread = QThread()
         self.worker = LithophaneWorker(build, kwargs)
@@ -533,7 +625,7 @@ class LithophaneTab(QWidget):
         self.lbl_stat_weight.setText(f"{stats['weight_grams']} g (PLA)")
 
         self.stats_group.show()
-        self.btn_save_stl.show()
+        self.btn_save.show()
         self.btn_view_3d.show()
 
         self.worker_thread.quit()
@@ -542,23 +634,14 @@ class LithophaneTab(QWidget):
     def on_generation_error(self, err_msg):
         self.progress_bar.hide()
         self.btn_generate.setEnabled(True)
-        self.label_preview.setText(f"Error: {err_msg}")
+        self.label_preview.show_message(f"Error: {err_msg}")
         if self.worker_thread:
             self.worker_thread.quit()
             self.worker_thread.wait()
 
-    def save_stl(self):
-        if not self.mesh_obj:
-            return
-
-        file_path, _ = QFileDialog.getSaveFileName(
-            self,
-            "Save Lithophane STL",
-            "lithophane.stl",
-            "STL Files (*.stl);;All Files (*)",
-        )
-        if file_path:
-            self.mesh_obj.save(file_path)
+    def save_model(self):
+        if self.mesh_obj:
+            export_mesh(self, self.mesh_obj, "Save Lithophane", "lithophane")
 
     def open_3d_preview(self):
         if self.temp_stl_path and os.path.exists(self.temp_stl_path):

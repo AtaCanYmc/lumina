@@ -49,7 +49,7 @@ You are looking at the relief side of a flat panel. Turn it round, or generate i
 
 ## The slicer struggles with the file
 
-Lower the resolution. `--resolution 3` makes a file about a third of the size, and a 0.4 mm nozzle prints it about as sharply. Lumina warns you before it makes an STL above 250 MB.
+Lower the resolution. `--resolution 3` makes a file about a third of the size, and a 0.4 mm nozzle prints it about as sharply. Saving as `.3mf` makes the same model about a quarter of the size. Lumina warns you before it makes an STL above 250 MB.
 
 ## The model is thicker than `--max-thick`
 

@@ -1,4 +1,5 @@
 import os
+import shutil
 import time
 
 import cv2
@@ -11,10 +12,11 @@ from lumina.cli import cli
 # Skip GUI tests if PySide6 is not available
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QEvent, QSettings
+from PySide6.QtWidgets import QApplication, QFileDialog
 
 from lumina.gui.app import MainWindow
+from lumina.gui.widgets.batch_dialog import BatchDialog
 from lumina.gui.widgets.dropzone import ImageDropZone
 from lumina.gui.widgets.lithophane_tab import LithophaneTab
 from lumina.gui.widgets.spiral_tab import SpiralTab
@@ -37,7 +39,7 @@ def qapp():
 def test_main_window_init(qapp):
     win = MainWindow()
     assert "Lumina Studio" in win.windowTitle()
-    assert win.tabs.count() == 2
+    assert win.tabs.count() == 3
     assert isinstance(win.litho_tab, LithophaneTab)
     assert isinstance(win.spiral_tab, SpiralTab)
 
@@ -180,7 +182,10 @@ def test_file_size_estimate_and_warning(qapp, monkeypatch):
 
     tab.spin_width.setValue(500)
     asked = []
-    monkeypatch.setattr(tab, "confirm_large_file", lambda size: asked.append(size))
+    monkeypatch.setattr(
+        "lumina.gui.widgets.lithophane_tab.confirm_large_file",
+        lambda _, size: asked.append(size),
+    )
     tab.start_generation()
     assert len(asked) == 1
     assert tab.worker_thread is None
@@ -222,5 +227,183 @@ def test_heart_preview_points_down(qapp, tmp_path):
     image = tab.label_preview.pixmap().toImage()
     left, right = image.width() // 5, image.width() * 4 // 5
     top, bottom = image.height() // 5, image.height() * 4 // 5
-    assert all(image.pixelColor(x, top).lightness() > 250 for x in (left, right))
+    assert all(image.pixelColor(x, top).lightness() > 200 for x in (left, right))
     assert all(image.pixelColor(x, bottom).lightness() < 100 for x in (left, right))
+
+
+def wait_for(qapp, is_done):
+    deadline = time.monotonic() + 20
+    while not is_done() and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.01)
+    assert is_done()
+
+
+def test_crop_can_be_moved(qapp, tmp_path):
+    path = str(tmp_path / "wide.png")
+    cv2.imwrite(path, np.tile(np.arange(200, dtype=np.uint8), (100, 1)))
+    tab = LithophaneTab()
+    tab.drop_zone.set_image(path)
+    assert not tab.label_preview.is_movable()
+
+    tab.combo_fit.setCurrentIndex(1)
+    tab.spin_height.setValue(100)
+    assert tab.label_preview.is_movable()
+    before = tab.label_preview.pixmap().toImage()
+    # Half of the photo shows, so moving it by a quarter of that shifts the crop.
+    tab.label_preview.moved.emit(0.25, 0.25)
+    assert tab.crop_position == [0.25, 0.5]
+    assert tab.label_preview.pixmap().toImage() != before
+    tab.chk_mirror.setChecked(True)
+    tab.label_preview.moved.emit(0.25, 0)
+    assert tab.crop_position == [0.5, 0.5]
+    tab.label_preview.moved.emit(-9, 0)
+    assert tab.crop_position == [0.0, 0.5]
+    assert tab.get_settings()[1]["crop_x"] == 0.0
+
+    # Another photo starts from the middle again.
+    tab.slider_brightness.setValue(30)
+    tab.drop_zone.set_image("assets/images/example_input.jpg")
+    assert tab.crop_position == [0.5, 0.5]
+    assert tab.slider_brightness.value() == 0
+
+
+def test_preview_follows_the_settings(qapp):
+    tab = LithophaneTab()
+    tab.drop_zone.set_image("assets/images/example_input.jpg")
+
+    def picture():
+        return tab.label_preview.pixmap().toImage()
+
+    for change in (
+        lambda: tab.slider_brightness.setValue(40),
+        lambda: tab.slider_contrast.setValue(-40),
+        lambda: tab.chk_filament.setChecked(True),
+        lambda: tab.spin_absorption.setValue(3),
+        lambda: tab.spin_max_thick.setValue(5),
+    ):
+        before = picture()
+        change()
+        assert picture() != before
+    tab.spin_max_thick.setValue(1)
+    tab.spin_min_thick.setValue(2)
+    assert "min_thickness" in tab.label_preview.text()
+
+
+def test_settings_are_remembered(qapp, tmp_path):
+    store = QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
+    win = MainWindow()
+    win.litho_tab.combo_fit.setCurrentIndex(2)
+    win.litho_tab.spin_height.setValue(77.5)
+    win.litho_tab.combo_shape.setCurrentIndex(4)
+    win.litho_tab.chk_mirror.setChecked(True)
+    win.spiral_tab.slider_lines.setValue(50)
+    win.parts_tab.spin_shade.setValue(81)
+    win.save_settings(store)
+    store.sync()
+
+    store = QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
+    other = MainWindow()
+    other.restore_settings(store)
+    assert other.litho_tab.get_selected_fit() == "stretch"
+    assert other.litho_tab.spin_height.value() == 77.5
+    assert other.litho_tab.get_selected_shape() == "cylinder"
+    assert other.litho_tab.chk_mirror.isChecked()
+    assert other.spiral_tab.slider_lines.value() == 50
+    assert other.parts_tab.spin_shade.value() == 81
+
+    other.reset_settings()
+    assert other.litho_tab.spin_height.value() == 150
+    assert other.litho_tab.get_selected_shape() == "rect"
+    assert other.parts_tab.spin_shade.value() == 60
+
+
+def test_parts_tab_saves_every_part(qapp, tmp_path, monkeypatch):
+    win = MainWindow()
+    tab = win.parts_tab
+    for name, save in (
+        ("base.3mf", tab.save_base),
+        ("clip.stl", tab.save_clip),
+        ("tile", tab.save_tile),
+    ):
+        answer = (str(tmp_path / name), "3MF Files (*.3mf)")
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_, a=answer: a)
+        save()
+    assert {p.name for p in tmp_path.iterdir()} == {"base.3mf", "clip.stl", "tile.3mf"}
+
+    tab.spin_shade.setValue(30)
+    tab.save_base()
+    assert "needs a shade" in tab.label_status.text()
+
+    tab.absorption_measured.emit(1.75)
+    assert win.litho_tab.get_settings()[1]["absorption_per_mm"] == 1.75
+
+
+def test_batch_dialog(qapp, tmp_path, monkeypatch):
+    shutil.copy("assets/images/example_input.jpg", tmp_path / "a.jpg")
+    (tmp_path / "b.png").write_bytes(b"broken")
+    tab = LithophaneTab()
+    tab.spin_width.setValue(20)
+    tab.slider_res.setValue(1)
+    dialog = BatchDialog(tab, *tab.get_settings())
+    assert not dialog.btn_start.isEnabled()
+    dialog.edit_source.setText(str(tmp_path))
+    dialog.start()
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert (tmp_path / "a.stl").exists()
+    assert "saved: 1. Photos that failed: 1" in dialog.label_status.text()
+    assert "b.png" in dialog.text_errors.toPlainText()
+
+    # Existing files are only replaced after a yes.
+    asked = []
+    monkeypatch.setattr(dialog, "confirm_overwrite", asked.append)
+    dialog.start()
+    assert asked == [1]
+    assert dialog.worker_thread is None
+
+
+def test_closing_the_batch_dialog_stops_it(qapp, tmp_path):
+    for number in range(20):
+        shutil.copy("assets/images/example_input.jpg", tmp_path / f"{number}.jpg")
+    tab = LithophaneTab()
+    dialog = BatchDialog(tab, *tab.get_settings())
+    dialog.edit_source.setText(str(tmp_path))
+    dialog.start()
+    dialog.reject()
+    assert dialog.worker_thread is None
+    assert len(list(tmp_path.glob("*.stl"))) < 20
+
+
+def test_batch_asks_before_a_very_large_photo(qapp, tmp_path, monkeypatch):
+    # 100 mm wide is a normal size, but this photo is 20 times as tall.
+    cv2.imwrite(str(tmp_path / "tall.png"), np.zeros((400, 20), dtype=np.uint8))
+    asked = []
+    monkeypatch.setattr(
+        "lumina.gui.widgets.batch_dialog.confirm_large_file",
+        lambda _, size: asked.append(size),
+    )
+    dialog = BatchDialog(None, *LithophaneTab().get_settings())
+    dialog.edit_source.setText(str(tmp_path))
+    dialog.start()
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert asked[0] > 250 * 1024 * 1024
+    assert not list(tmp_path.glob("*.stl"))
+    assert "Not converted: 1" in dialog.label_status.text()
+
+
+def test_folders_cannot_change_while_converting(qapp, tmp_path):
+    shutil.copy("assets/images/example_input.jpg", tmp_path / "a.jpg")
+    tab = LithophaneTab()
+    tab.spin_width.setValue(20)
+    dialog = BatchDialog(tab, *tab.get_settings())
+    dialog.edit_source.setText(str(tmp_path))
+    choices = [*dialog.folder_buttons, dialog.combo_format]
+    dialog.start()
+    assert not any(widget.isEnabled() for widget in choices)
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert all(widget.isEnabled() for widget in choices)
+    # A second run in the same window works too.
+    (tmp_path / "a.stl").unlink()
+    dialog.start()
+    wait_for(qapp, lambda: dialog.worker_thread is None)
+    assert (tmp_path / "a.stl").exists()

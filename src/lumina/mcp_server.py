@@ -25,6 +25,7 @@ from lumina import (
     get_mesh_stats,
     nightlight_mount,
     open_viewer,
+    save_mesh,
     tealight_base,
 )
 from lumina.core.image_service import (
@@ -33,6 +34,7 @@ from lumina.core.image_service import (
     read_image,
     write_image,
 )
+from lumina.core.mesh_file import MESH_SUFFIXES
 from lumina.core.preview_service import render_backlit
 from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 
@@ -42,7 +44,7 @@ picture when lit from behind. Dark areas become thick, light areas thin.
 
 Usual order: inspect_photo, preview_lithophane to check the look with the user,
 create_lithophane, then create_viewer_page if the user wants to turn the model
-around in a browser.
+around in a browser. The viewer reads .stl files only.
 
 - Paths are absolute, or relative to the first allowed folder.
 - Sizes are in millimeters and include the frame. Give width or height and the
@@ -82,6 +84,42 @@ Normalize = Annotated[
     ),
 ]
 Enhance = Annotated[bool, Field(description="Raise the local contrast.")]
+CropX = Annotated[
+    float,
+    Field(
+        description="With crop, the part to keep of a wide photo. 0 is left, 1 is right.",
+        ge=0,
+        le=1,
+    ),
+]
+CropY = Annotated[
+    float,
+    Field(
+        description="With crop, the part to keep of a tall photo. 0 is top, 1 is bottom.",
+        ge=0,
+        le=1,
+    ),
+]
+Brightness = Annotated[
+    float, Field(description="Brighter above 0, darker below.", ge=-100, le=100)
+]
+Contrast = Annotated[
+    float, Field(description="More contrast above 0, less below.", ge=-100, le=100)
+]
+Absorption = Annotated[
+    float | None,
+    Field(
+        description="How strongly the filament dims light, so the lit tones match the "
+        "photo. Only set a value the user measured with lumina read-tile.",
+        gt=0,
+    ),
+]
+ModelPath = Annotated[
+    str,
+    Field(
+        description="Where to save the model. Ends in .stl, or in .3mf for a file about 4 times smaller."
+    ),
+]
 Mirror = Annotated[
     bool,
     Field(
@@ -162,10 +200,12 @@ class Workspace:
             raise ValueError(f"File not found: {full}")
         return str(full)
 
-    def target(self, path: str, suffix: str, overwrite: bool) -> str:
+    def target(self, path: str, suffixes: Sequence[str], overwrite: bool) -> str:
         full = self.resolve(path)
-        if full.suffix.lower() != suffix:
-            raise ValueError(f"The output path must end in {suffix}: {full.name}")
+        if full.suffix.lower() not in suffixes:
+            raise ValueError(
+                f"The output path must end in {' or '.join(suffixes)}: {full.name}"
+            )
         if full.exists() and not overwrite:
             raise ValueError(
                 f"{full} already exists. Choose another name, or ask the user "
@@ -232,7 +272,7 @@ def lithophane_settings(
 
 
 def save_model(mesh, path: str) -> ModelReport:
-    mesh.save(path)
+    save_mesh(mesh, path)
     stats = get_mesh_stats(mesh)
     return ModelReport(
         path=path,
@@ -288,6 +328,8 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         width_mm: Width = None,
         height_mm: Height = None,
         crop: Crop = False,
+        crop_x: CropX = 0.5,
+        crop_y: CropY = 0.5,
         diameter_mm: Annotated[
             float | None,
             Field(description="Inner diameter in mm, for curved and cylinder only."),
@@ -297,6 +339,9 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         ] = 120.0,
         normalize: Normalize = False,
         enhance: Enhance = False,
+        brightness: Brightness = 0.0,
+        contrast: Contrast = 0.0,
+        absorption_per_mm: Absorption = None,
         mirror: Mirror = False,
         min_thickness_mm: MinThickness = 0.5,
         max_thickness_mm: MaxThickness = 3.0,
@@ -315,8 +360,13 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             angle,
             frame_width_mm,
             crop=crop,
+            crop_x=crop_x,
+            crop_y=crop_y,
             normalize=normalize,
             enhance=enhance,
+            brightness=brightness,
+            contrast=contrast,
+            absorption_per_mm=absorption_per_mm,
             mirror=mirror,
             min_thickness=min_thickness_mm,
             max_thickness=max_thickness_mm,
@@ -329,7 +379,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
     @report_errors
     def create_lithophane(
         photo_path: PhotoPath,
-        output_path: Annotated[str, Field(description="Where to save the .stl file.")],
+        output_path: ModelPath,
         shape: Annotated[
             Shape,
             Field(
@@ -340,6 +390,8 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         width_mm: Width = None,
         height_mm: Height = None,
         crop: Crop = False,
+        crop_x: CropX = 0.5,
+        crop_y: CropY = 0.5,
         diameter_mm: Annotated[
             float | None,
             Field(
@@ -352,6 +404,9 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         ] = 120.0,
         normalize: Normalize = False,
         enhance: Enhance = False,
+        brightness: Brightness = 0.0,
+        contrast: Contrast = 0.0,
+        absorption_per_mm: Absorption = None,
         mirror: Mirror = False,
         min_thickness_mm: MinThickness = 0.5,
         max_thickness_mm: MaxThickness = 3.0,
@@ -374,7 +429,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         ] = False,
         overwrite: Overwrite = False,
     ) -> ModelReport:
-        """Turns a photo into a 3D-printable STL file.
+        """Turns a photo into a 3D-printable STL or 3MF file.
 
         With neither width nor height, the result fits within 100 x 150 mm.
         """
@@ -386,8 +441,13 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
             angle,
             frame_width_mm,
             crop=crop,
+            crop_x=crop_x,
+            crop_y=crop_y,
             normalize=normalize,
             enhance=enhance,
+            brightness=brightness,
+            contrast=contrast,
+            absorption_per_mm=absorption_per_mm,
             mirror=mirror,
             min_thickness=min_thickness_mm,
             max_thickness=max_thickness_mm,
@@ -401,7 +461,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
                 f"The STL would be about {size / 1e6:.0f} MB. Lower the resolution or "
                 "the size, or ask the user before you set allow_large_file to true."
             )
-        target = workspace.target(output_path, ".stl", overwrite)
+        target = workspace.target(output_path, MESH_SUFFIXES, overwrite)
         return save_model(build(photo, **settings), target)
 
     @server.tool(title="Draw a Spiral Betty", annotations=WRITES_FILE)
@@ -425,7 +485,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         The PNG can be printed on paper or passed to create_lithophane.
         """
         photo = workspace.source(photo_path, PHOTO_SUFFIXES)
-        target = workspace.target(output_path, ".png", overwrite)
+        target = workspace.target(output_path, [".png"], overwrite)
         drawing = generate_spiral_betty_png(photo, radius_mm, resolution, lines)
         write_image(target, drawing)
         return FileReport(path=target)
@@ -433,7 +493,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
     @server.tool(title="Create a tea-light base", annotations=WRITES_FILE)
     @report_errors
     def create_tealight_base(
-        output_path: Annotated[str, Field(description="Where to save the .stl file.")],
+        output_path: ModelPath,
         shade_diameter_mm: Annotated[
             float,
             Field(description="Same diameter_mm as the cylinder lampshade."),
@@ -446,12 +506,12 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
     ) -> ModelReport:
         """Makes a base that holds an LED tea light inside a cylinder lampshade."""
         mesh = tealight_base(shade_diameter_mm, light_diameter_mm, tolerance_mm)
-        return save_model(mesh, workspace.target(output_path, ".stl", overwrite))
+        return save_model(mesh, workspace.target(output_path, MESH_SUFFIXES, overwrite))
 
     @server.tool(title="Create a nightlight clip", annotations=WRITES_FILE)
     @report_errors
     def create_nightlight_clip(
-        output_path: Annotated[str, Field(description="Where to save the .stl file.")],
+        output_path: ModelPath,
         socket_diameter_mm: Annotated[
             float, Field(description="Measured diameter of the lamp holder in mm.")
         ],
@@ -469,7 +529,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         mesh = nightlight_mount(
             socket_diameter_mm, panel_thickness_mm, width_mm, tolerance_mm
         )
-        return save_model(mesh, workspace.target(output_path, ".stl", overwrite))
+        return save_model(mesh, workspace.target(output_path, MESH_SUFFIXES, overwrite))
 
     @server.tool(title="Create a 3D viewer page", annotations=WRITES_FILE)
     @report_errors
@@ -483,7 +543,7 @@ def create_server(folders: Sequence[str | Path]) -> MCPServer:
         Give the user the path to open in a browser.
         """
         source = workspace.source(stl_path, [".stl"])
-        target = workspace.target(output_path, ".html", overwrite)
+        target = workspace.target(output_path, [".html"], overwrite)
         return FileReport(path=open_viewer(source, target, open_browser=False))
 
     return server

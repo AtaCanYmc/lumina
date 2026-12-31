@@ -11,10 +11,10 @@ description: Every tool and parameter of the Lumina MCP server, with limits, res
 | :--- | :--- | :--- |
 | [`inspect_photo`](#inspect_photo) | Measure a photo and suggest settings | Nothing |
 | [`preview_lithophane`](#preview_lithophane) | Show the lithophane lit from behind | Nothing |
-| [`create_lithophane`](#create_lithophane) | Turn a photo into a printable model | `.stl` |
+| [`create_lithophane`](#create_lithophane) | Turn a photo into a printable model | `.stl` or `.3mf` |
 | [`create_spiral_betty`](#create_spiral_betty) | Draw a photo as one spiral line | `.png` |
-| [`create_tealight_base`](#create_tealight_base) | Make a base for a cylinder lampshade | `.stl` |
-| [`create_nightlight_clip`](#create_nightlight_clip) | Make a clip that holds a panel in front of a nightlight | `.stl` |
+| [`create_tealight_base`](#create_tealight_base) | Make a base for a cylinder lampshade | `.stl` or `.3mf` |
+| [`create_nightlight_clip`](#create_nightlight_clip) | Make a clip that holds a panel in front of a nightlight | `.stl` or `.3mf` |
 | [`create_viewer_page`](#create_viewer_page) | Show a model in 3D in the browser | `.html` |
 
 ## Run the Server
@@ -56,15 +56,20 @@ It takes the parameters of [`create_lithophane`](#create_lithophane), except `ou
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `photo_path` | string | required | Path to the photo |
-| `output_path` | string | required | Where to save the `.stl` file |
+| `output_path` | string | required | Where to save the model, as `.stl` or `.3mf` |
 | `shape` | string | `rect` | `rect`, `circle`, `heart`, `curved` or `cylinder` |
 | `width_mm` | number | from the photo | Outer width. On curved shapes, measured along the inner wall |
 | `height_mm` | number | from the photo | Outer height |
 | `crop` | boolean | `false` | With both sizes set, crop the photo instead of stretching it |
+| `crop_x` | number | `0.5` | With `crop`, the part of a wide photo to keep, `0` (left) to `1` (right) |
+| `crop_y` | number | `0.5` | With `crop`, the part of a tall photo to keep, `0` (top) to `1` (bottom) |
 | `diameter_mm` | number | none | Inner diameter, for `curved` and `cylinder`. Replaces `width_mm` |
 | `angle` | number | `120` | Arc in degrees for `curved`, 10 to 360 |
 | `normalize` | boolean | `false` | Stretch a flat, grey photo over the full thickness range |
 | `enhance` | boolean | `false` | Raise the local contrast |
+| `brightness` | number | `0` | `-100` to `100` |
+| `contrast` | number | `0` | `-100` to `100` |
+| `absorption_per_mm` | number | none | How strongly the filament dims light, [measured with a test tile](guide/printing.md#match-your-filament) |
 | `mirror` | boolean | `false` | Mirror the image |
 | `min_thickness_mm` | number | `0.5` | Thickness of white areas |
 | `max_thickness_mm` | number | `3.0` | Thickness of black areas |
@@ -95,7 +100,7 @@ Returns `path`.
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `output_path` | string | required | Where to save the `.stl` file |
+| `output_path` | string | required | Where to save the model, as `.stl` or `.3mf` |
 | `shade_diameter_mm` | number | required | The `diameter_mm` of the cylinder |
 | `light_diameter_mm` | number | `38` | Diameter of the LED tea light |
 | `tolerance_mm` | number | `0.3` | Gap on each side. Raise it if parts fit tightly |
@@ -107,7 +112,7 @@ Returns a [model report](#model-report). Use LED lights only: a flame melts PLA.
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `output_path` | string | required | Where to save the `.stl` file |
+| `output_path` | string | required | Where to save the model, as `.stl` or `.3mf` |
 | `socket_diameter_mm` | number | required | Measured diameter of the lamp holder |
 | `panel_thickness_mm` | number | `5.0` | Panel thickness at the bottom, frame included |
 | `width_mm` | number | `40` | Width of the slot |

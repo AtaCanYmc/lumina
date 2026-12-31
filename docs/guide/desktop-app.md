@@ -5,23 +5,31 @@ description: Use Lumina Studio to turn a photo into a lithophane STL without the
 
 # Desktop App
 
-Lumina Studio does the same work as the command line, with a live preview. [Download it](index.md#install) for Mac, Windows or Linux, or run `lumina gui` after installing the `gui` extra. Photos are processed on your own computer.
+Lumina Studio does the same work as the command line, with a preview that follows every setting. [Download it](index.md#install) for Mac, Windows or Linux, or run `lumina gui` after installing the `gui` extra. Photos are processed on your own computer.
 
-![Lumina Studio with size, thickness, frame and shape controls beside a photo preview](../assets/desktop.webp)
+![Lumina Studio with size, photo, thickness and shape controls beside a preview of the lithophane lit from behind](../assets/desktop.webp)
 
 ## Make a Lithophane
 
 1. Drop a photo on the window, or click to choose one.
 2. Set the width. **Photo** decides the height: keep the proportions, crop to fit, or stretch to fit.
 3. Choose a shape. **Curved panel** adds an arc setting. **Cylinder** shows the inside diameter, which you need for a [matching base](lamps.md#tea-light-base).
-4. Check the expected file size under the resolution slider, then press **Generate 3D Lithophane**. The app asks first if the file would be very large.
-5. Check the size and estimated weight, then press **Export STL File** or open the 3D viewer.
+4. Adjust the photo. The preview shows the panel lit from behind.
+    - **Brightness** and **Contrast** change the whole photo. **Normalize** uses the full range from black to white, and **Enhance** brings out small details.
+    - With **Crop to fit**, drag the preview to choose what to keep. You can also click it and use the arrow keys.
+    - **Match filament** bends the thickness to [suit your filament](printing.md#match-your-filament).
+5. Check the expected file size under the resolution slider, then press **Generate Lithophane**. The app asks first if the file would be very large.
+6. Check the size and estimated weight, then press **Save STL or 3MF** or open the 3D viewer.
 
 Tick **Mirror** to view a flat panel from its relief side.
 
+## Convert a Folder
+
+**Convert a Folder** makes a model of every photo in a folder, with the settings of the Lithophane tab. Choose where to save them and the file format. A photo that fails is listed, and the others still finish. You can stop at any time.
+
 ## Make a Spiral Betty Drawing
 
-Open the **Spiral Betty Studio** tab, drop a photo and generate the drawing. You can save it as a PNG or send it to the lithophane tab, which selects the circle shape for you.
+Open the **Spiral Betty** tab, drop a photo and generate the drawing. You can save it as a PNG or send it to the lithophane tab, which selects the circle shape for you.
 
 ## 3D Viewer
 
@@ -33,6 +41,10 @@ You can open any STL the same way from the command line:
 lumina view model.stl -o viewer.html
 ```
 
-## Only on the Command Line
+## Parts
 
-Batch export, the tea-light base and the nightlight clip are not in the app yet. See the [command reference](../CLI.md).
+The **Parts** tab makes the [tea-light base](lamps.md#tea-light-base), the [nightlight clip](lamps.md#nightlight-clip) and the [filament test tile](printing.md#match-your-filament).
+
+## Settings
+
+The app remembers sizes, shape, thickness, filament and part sizes for the next start. Changes made for one photo, such as the crop and brightness, are not kept. **File > Reset Settings** brings back the defaults.

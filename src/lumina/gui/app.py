@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from PySide6.QtCore import QSettings
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -8,8 +11,12 @@ from PySide6.QtWidgets import (
 )
 
 from lumina import __version__
+from lumina.gui.settings import get_value, restore_values, save_values, set_value
 from lumina.gui.widgets.lithophane_tab import LithophaneTab
+from lumina.gui.widgets.parts_tab import PartsTab
 from lumina.gui.widgets.spiral_tab import SpiralTab
+
+ASSETS = Path(__file__).parent.as_posix()
 
 DARK_STYLESHEET = """
 QMainWindow {
@@ -86,7 +93,72 @@ QDoubleSpinBox:focus, QSpinBox:focus, QComboBox:focus {
 
 QComboBox::drop-down {
     border: none;
-    padding-right: 8px;
+    width: 26px;
+}
+
+QComboBox::down-arrow {
+    image: url("ASSETS/arrow_down.png");
+    width: 14px;
+    height: 14px;
+}
+
+QDoubleSpinBox, QSpinBox {
+    padding-right: 20px;
+}
+
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 20px;
+    border: none;
+    background: transparent;
+}
+
+QAbstractSpinBox::up-button {
+    subcontrol-position: top right;
+}
+
+QAbstractSpinBox::down-button {
+    subcontrol-position: bottom right;
+}
+
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {
+    background: #30363d;
+}
+
+QAbstractSpinBox::up-arrow {
+    image: url("ASSETS/arrow_up.png");
+    width: 12px;
+    height: 12px;
+}
+
+QAbstractSpinBox::down-arrow {
+    image: url("ASSETS/arrow_down.png");
+    width: 12px;
+    height: 12px;
+}
+
+QLineEdit, QPlainTextEdit {
+    background-color: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 5px 8px;
+}
+
+QPushButton {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-weight: 600;
+}
+
+QPushButton:hover, QPushButton:focus {
+    background: #30363d;
+    border-color: #58a6ff;
+}
+
+QPushButton:disabled {
+    color: #6e7681;
 }
 
 QSlider::groove:horizontal {
@@ -148,7 +220,7 @@ QStatusBar {
     color: #8b949e;
     font-size: 11px;
 }
-"""
+""".replace("ASSETS", ASSETS)
 
 
 class MainWindow(QMainWindow):
@@ -163,6 +235,10 @@ class MainWindow(QMainWindow):
 
         self.setup_ui()
         self.setup_menu()
+        self.default_values = {
+            name: get_value(widget)
+            for name, widget in self.remembered_widgets().items()
+        }
 
     def setup_ui(self):
         central_widget = QWidget(self)
@@ -174,12 +250,16 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.litho_tab = LithophaneTab(self)
         self.spiral_tab = SpiralTab(self)
+        self.parts_tab = PartsTab(self)
 
         # Chaining signal: Spiral -> Lithophane
         self.spiral_tab.send_to_lithophane.connect(self.on_spiral_chained)
 
-        self.tabs.addTab(self.litho_tab, "🪟 Lithophane 3D Generator")
-        self.tabs.addTab(self.spiral_tab, "🌀 Spiral Betty Studio")
+        self.parts_tab.absorption_measured.connect(self.litho_tab.use_absorption)
+
+        self.tabs.addTab(self.litho_tab, "Lithophane")
+        self.tabs.addTab(self.spiral_tab, "Spiral Betty")
+        self.tabs.addTab(self.parts_tab, "Parts")
 
         layout.addWidget(self.tabs)
 
@@ -197,6 +277,14 @@ class MainWindow(QMainWindow):
         open_action.setShortcut(QKeySequence.Open)
         open_action.triggered.connect(self.open_image_dialog)
         file_menu.addAction(open_action)
+
+        batch_action = QAction("&Convert a Folder...", self)
+        batch_action.triggered.connect(self.litho_tab.open_batch_dialog)
+        file_menu.addAction(batch_action)
+
+        reset_action = QAction("&Reset Settings", self)
+        reset_action.triggered.connect(self.reset_settings)
+        file_menu.addAction(reset_action)
 
         file_menu.addSeparator()
 
@@ -218,12 +306,41 @@ class MainWindow(QMainWindow):
         switch_spiral.triggered.connect(lambda: self.tabs.setCurrentIndex(1))
         view_menu.addAction(switch_spiral)
 
+        switch_parts = QAction("Parts Tab", self)
+        switch_parts.setShortcut("Ctrl+3")
+        switch_parts.triggered.connect(lambda: self.tabs.setCurrentIndex(2))
+        view_menu.addAction(switch_parts)
+
+    def remembered_widgets(self) -> dict[str, QWidget]:
+        return {
+            f"{group}/{name}": widget
+            for group, tab in (
+                ("lithophane", self.litho_tab),
+                ("spiral", self.spiral_tab),
+                ("parts", self.parts_tab),
+            )
+            for name, widget in tab.remembered_widgets().items()
+        }
+
+    def restore_settings(self, store: QSettings) -> None:
+        restore_values(store, self.remembered_widgets())
+
+    def save_settings(self, store: QSettings) -> None:
+        save_values(store, self.remembered_widgets())
+
+    def reset_settings(self) -> None:
+        for name, widget in self.remembered_widgets().items():
+            set_value(widget, self.default_values[name])
+        self.litho_tab.chk_enhance.setChecked(False)
+        self.litho_tab.chk_normalize.setChecked(False)
+        self.litho_tab.reset_photo_edits()
+
     def open_image_dialog(self):
-        current_idx = self.tabs.currentIndex()
-        if current_idx == 0:
-            self.litho_tab.drop_zone.browse_file()
-        else:
+        if self.tabs.currentWidget() is self.spiral_tab:
             self.spiral_tab.drop_zone.browse_file()
+        else:
+            self.tabs.setCurrentWidget(self.litho_tab)
+            self.litho_tab.drop_zone.browse_file()
 
     def on_spiral_chained(self, spiral_png_path: str):
         # Switch to Lithophane tab
