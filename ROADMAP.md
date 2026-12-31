@@ -6,16 +6,48 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 
 | Stage | Focus | Status |
 | :--- | :--- | :--- |
-| [Next](#next) | Signed Mac app | Needs an Apple Developer account |
+| [Now](#now) | Every photo and platform gives a correct result | Proposed |
+| [Next](#next) | Better looking prints, easier to start | Proposed |
+| [Later](#later) | New audiences and kinds of lithophane | To explore |
 | [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
+
+## Now
+
+Fixes that protect results people already rely on. The "Today" column was measured on the current code.
+
+| Item | Today | Done when |
+| :--- | :--- | :--- |
+| Read 16-bit photos | A 16-bit PNG gives a blank panel at minimum thickness, without a warning | 8-bit and 16-bit versions of a photo give the same mesh |
+| Respect partial transparency | Only fully transparent pixels turn white. Soft edges come out as solid, dark plastic | Partly transparent pixels blend into white |
+| Open iPhone photos | HEIC files are rejected as corrupted or unsupported | HEIC works in the app and on the command line, or the error says how to convert the file |
+| Exact dimensions | A 100 x 150 mm panel measures 100.4 x 150.4 mm at 5 px/mm, and 101 x 151 mm at 2 px/mm | The mesh matches the requested size within 0.05 mm |
+| Test what ships | CI runs on Linux only and skips the desktop app tests. Python 3.13 and later are not tested | CI runs the full suite, app included, on Linux, macOS and Windows with every supported Python version |
+| Warn about huge meshes | A 200 x 300 mm panel at 10 px/mm needs over 4 GB of memory and writes a 600 MB file without warning | The app and command line show the expected file size and ask before making a very large one |
 
 ## Next
 
 | Item | Today | Done when |
 | :--- | :--- | :--- |
-| Signed Mac app | macOS blocks the first launch. The build can sign and notarize the app, but no Developer ID certificate is configured | A release opens without a warning on a Mac that has never run Lumina |
+| True tones | Brightness maps to thickness in a straight line, but plastic dims light exponentially, so shades depend on the filament | A printable test tile and a filament setting make mid-tones match the photo |
+| Test prints | No lamp part or slicer preset has been confirmed on a printer. See [#39](https://github.com/AtaCanYmc/lumina/issues/39) | Photos and settings of real prints are in the guide |
+| 3MF export | STL only: 38 MB for the default panel, with no units. A trial with the same mesh came to about 8 MB | `.3mf` files open at the right size in the slicers that have a Lumina preset |
+| Edit the photo in the app | Cropping is always centered, and brightness has to be fixed in another program | The crop can be moved, and brightness and contrast adjusted, with a live preview |
+| Complete desktop app | Batch export and lamp parts are command line only, and settings reset at each start. See [#40](https://github.com/AtaCanYmc/lumina/issues/40) | Everything the command line makes can be made in the app, which remembers the last settings |
+| Windows app | Windows users need Python to run Lumina Studio | An installer runs on a Windows PC without Python |
+| Signed Mac app | macOS blocks the first launch. The build can sign and notarize, but needs an Apple Developer certificate. See [#38](https://github.com/AtaCanYmc/lumina/issues/38) | A release opens without a warning on a Mac that has never run Lumina |
 
-The [contributing guide](docs/CONTRIBUTING.md#signing-the-mac-app) lists what the build needs.
+The [contributing guide](docs/CONTRIBUTING.md#signing-the-mac-app) lists what the signed build needs.
+
+## Later
+
+Larger ideas that need a prototype before they are promised.
+
+| Item | Why | First step |
+| :--- | :--- | :--- |
+| Lumina in the browser | Most lithophane tools run on a web page. This would remove the install step, and photos would still stay on the device | Check that the mesh engine runs in WebAssembly at a usable speed |
+| Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Needs 3MF export and true tones first | Print a small color test tile |
+| Captions and hanging holes | Gifts and window ornaments often need a name, a date or a loop | Raised text on the frame of a rectangle |
+| Custom outlines | Shapes are limited to rectangle, circle and heart | Use a black and white image as the outline |
 
 ## Shipped
 
