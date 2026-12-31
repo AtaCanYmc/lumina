@@ -4,7 +4,7 @@ description: Make curved panels, cylinder lampshades, tea-light bases and nightl
 
 # Lamps and Curved Panels
 
-![A curved lithophane lit from behind, simulated in the Lumina viewer](../assets/curved-on.webp)
+![A wide curved panel showing snowy peaks above a lake, with simulated light](../assets/gallery/curved-panel.jpg)
 
 **Use LED lights only.** A flame or a hot bulb melts PLA.
 
