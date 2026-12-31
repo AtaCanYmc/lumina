@@ -160,6 +160,37 @@ def test_unusable_outlines_are_refused(photo, save_outline):
             build(photo, outline_path=path, shape="heart")
 
 
+@pytest.mark.parametrize("bridge_px", range(2, 40, 3))
+def test_thin_bridges_never_leave_a_gap(photo, save_outline, bridge_px):
+    """The model is in one piece, or refused if the bridge is too thin to print."""
+    img = np.full((400, 1000), 255, dtype=np.uint8)
+    img[:, :400] = img[:, 600:] = 0
+    img[200 : 200 + bridge_px] = 0
+    options = {"outline_path": save_outline(img), "frame_thick_mm": 0}
+    try:
+        mesh = flat_lithophane(photo, width_mm=50, resolution=2, **options)
+    except ValueError as e:
+        assert "2 separate parts" in str(e)
+        assert bridge_px < 25  # 1.25 mm, more than two pixels
+        return
+    assert bridge_px > 5
+    assert is_closed(mesh)
+    assert count_parts(mesh) == 1
+
+
+def count_parts(mesh):
+    points = np.round(mesh.vectors.reshape(-1, 3).astype(float), 3)
+    index = np.unique(points, axis=0, return_inverse=True)[1].reshape(-1, 3)
+    label = np.arange(index.max() + 1)
+    while True:  # Every corner takes the lowest label of its triangles
+        lowest = label.copy()
+        np.minimum.at(lowest, index.ravel(), np.repeat(label[index].min(axis=1), 3))
+        lowest = lowest[lowest]
+        if np.array_equal(lowest, label):
+            return len(np.unique(label))
+        label = lowest
+
+
 @pytest.mark.parametrize("shape", ["rect", "circle", "heart", "ring"])
 @pytest.mark.parametrize("frame", [0, 1])
 def test_loop_is_open_and_on_top(photo, save_outline, shape, frame):

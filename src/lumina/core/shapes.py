@@ -100,14 +100,32 @@ def add_frame(mask: np.ndarray, frame_px: int, shape: ShapeStrategy) -> np.ndarr
     if not isinstance(shape, ImageShape):
         return mask
 
-    mask = drop_specks(mask, 0.01)
-    parts = cv2.connectedComponents(mask.astype(np.uint8), connectivity=4)[0] - 1
+    return keep_one_piece(split_corner_contacts(mask))
+
+
+def valid_cells(mask: np.ndarray) -> np.ndarray:
+    """Marks the cells (quads) that have all 4 corners inside the mask."""
+    return mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:]
+
+
+def keep_one_piece(mask: np.ndarray) -> np.ndarray:
+    """Drops crumbs and refuses an outline that would print as several parts.
+
+    Looks at the cells, because a line of single points has none and leaves a gap.
+    """
+    cells = drop_specks(valid_cells(mask), 0.01)
+    parts = cv2.connectedComponents(cells.astype(np.uint8), connectivity=4)[0] - 1
     if parts > 1:
         raise ValueError(
-            f"The outline has {parts} separate parts. Join them in the outline image, "
-            "or use a wider frame."
+            f"The outline has {parts} separate parts at this size. Join them in the "
+            "outline image, or use a wider frame or a higher resolution."
         )
-    return mask
+    # Keep the 4 corners of every cell that is left.
+    kept = np.zeros_like(mask)
+    for rows in (slice(None, -1), slice(1, None)):
+        for cols in (slice(None, -1), slice(1, None)):
+            kept[rows, cols] |= cells
+    return kept
 
 
 def make_loop(mask: np.ndarray, hole_px: float, wall_px: float) -> np.ndarray:
@@ -145,7 +163,7 @@ def split_corner_contacts(mask: np.ndarray) -> np.ndarray:
     """
     mask = mask.copy()
     while True:
-        cells = np.pad(mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:], 1)
+        cells = np.pad(valid_cells(mask), 1)
         a, b, c, d = cells[:-1, :-1], cells[:-1, 1:], cells[1:, :-1], cells[1:, 1:]
         contacts = (a & d & ~b & ~c) | (b & c & ~a & ~d)
         if not contacts.any():

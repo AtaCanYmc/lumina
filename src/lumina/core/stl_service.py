@@ -10,8 +10,10 @@ from .shapes import (
     ShapeFactory,
     ShapeStrategy,
     add_frame,
+    keep_one_piece,
     make_loop,
     split_corner_contacts,
+    valid_cells,
 )
 
 # Building a mesh takes about 7 times the memory of its STL file. Above this
@@ -233,11 +235,6 @@ def create_solid_lithophane(x, y, z, mask=None) -> mesh.Mesh:
     return mesh_from_faces(vertices, np.concatenate(faces))
 
 
-def valid_cells(mask: np.ndarray) -> np.ndarray:
-    """Marks the cells (quads) that have all 4 corners inside the mask."""
-    return mask[:-1, :-1] & mask[:-1, 1:] & mask[1:, :-1] & mask[1:, 1:]
-
-
 def fit_to_size(used: np.ndarray, size_mm: float) -> np.ndarray:
     """Spaces grid lines so that the cells in use span exactly 0 to size_mm.
 
@@ -394,6 +391,8 @@ def image_to_flat_stl(
         mask = outline | loop
     if shape != "rect" or loop_mm:
         mask = split_corner_contacts(mask)
+        if isinstance(strategy, ImageShape):
+            mask = keep_one_piece(mask)
     cells = valid_cells(outline)
     x1 = fit_to_size(cells.any(axis=0), width_mm)
     y1 = fit_to_size(cells.any(axis=1), height_mm)
