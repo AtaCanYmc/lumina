@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -28,7 +29,9 @@ from PySide6.QtWidgets import (
 from lumina import curved_lithophane, flat_lithophane, get_mesh_stats, open_viewer
 from lumina.core.image_service import crop_to_aspect, fit_dimensions
 from lumina.core.shapes import ShapeFactory
+from lumina.core.stl_service import LARGE_STL_BYTES, estimate_stl_bytes
 from lumina.gui.widgets.dropzone import ImageDropZone
+from lumina.utils.common_utils import format_bytes
 
 PREVIEW_MAX_PX = 1000
 MIN_SIZE_MM, MAX_SIZE_MM = 10.0, 500.0
@@ -159,7 +162,7 @@ class LithophaneTab(QWidget):
         self.spin_height.setEnabled(False)
         self.combo_fit.currentIndexChanged.connect(self.on_fit_changed)
         self.spin_width.valueChanged.connect(self.on_size_changed)
-        self.spin_height.valueChanged.connect(self.update_2d_preview)
+        self.spin_height.valueChanged.connect(self.on_size_changed)
         self.spin_frame_w.valueChanged.connect(self.on_size_changed)
 
         # 4. Shape & Resolution
@@ -198,6 +201,11 @@ class LithophaneTab(QWidget):
         res_box.addWidget(self.label_res)
         shape_layout.addLayout(res_box, 2, 1)
 
+        shape_layout.addWidget(QLabel("File size:"), 3, 0)
+        self.label_file_size = QLabel()
+        shape_layout.addWidget(self.label_file_size, 3, 1)
+        self.slider_res.valueChanged.connect(self.update_file_size)
+
         opt_box = QHBoxLayout()
         self.chk_enhance = QCheckBox("Enhance Contrast")
         self.chk_normalize = QCheckBox("Normalize")
@@ -209,7 +217,7 @@ class LithophaneTab(QWidget):
             "outside. Mirror the image to view it from the other side."
         )
         opt_box.addWidget(self.chk_mirror)
-        shape_layout.addLayout(opt_box, 3, 0, 1, 2)
+        shape_layout.addLayout(opt_box, 4, 0, 1, 2)
         self.on_shape_changed()
 
         left_layout.addWidget(shape_group)
@@ -337,13 +345,10 @@ class LithophaneTab(QWidget):
 
     def on_image_selected(self, path: str):
         self.btn_generate.setEnabled(True)
-        img = cv2.imread(path)
-        self.photo_size = None
-        self.preview_source = None
-        if img is not None:
-            h, w = img.shape[:2]
-            self.photo_size = (w, h)
-            self.preview_source = self.resize_for_preview(img, w, h)
+        img = self.drop_zone.photo
+        h, w = img.shape[:2]
+        self.photo_size = (w, h)
+        self.preview_source = self.resize_for_preview(img, w, h)
         self.on_size_changed()
 
     @staticmethod
@@ -384,7 +389,34 @@ class LithophaneTab(QWidget):
         # A full circle, so the width along the inner wall is its circumference
         diameter = self.spin_width.value() / math.pi
         self.label_diameter.setText(f"{diameter:.1f} mm inside")
+        self.update_file_size()
         self.update_2d_preview()
+
+    def expected_stl_bytes(self) -> int:
+        shape = self.get_selected_shape()
+        return estimate_stl_bytes(
+            self.spin_width.value(),
+            self.spin_height.value(),
+            self.slider_res.value(),
+            "rect" if shape in CURVED_SHAPES else shape,
+        )
+
+    def update_file_size(self):
+        size = self.expected_stl_bytes()
+        self.label_file_size.setText(f"About {format_bytes(size)}")
+        self.label_file_size.setStyleSheet(
+            "color: #d29922;" if size > LARGE_STL_BYTES else ""
+        )
+
+    def confirm_large_file(self, size: int) -> bool:
+        answer = QMessageBox.question(
+            self,
+            "Very large file",
+            f"This makes an STL of about {format_bytes(size)} and needs about "
+            f"{format_bytes(size * 7)} of memory. A lower resolution makes it "
+            "smaller.\n\nContinue?",
+        )
+        return answer == QMessageBox.Yes
 
     def on_shape_changed(self):
         shape = self.get_selected_shape()
@@ -417,7 +449,8 @@ class LithophaneTab(QWidget):
 
             h, w = img.shape[:2]
             outline = "rect" if shape in CURVED_SHAPES else shape
-            mask = ShapeFactory.get_strategy(outline).create_mask(h, w)
+            # Masks start at the bottom row, like the mesh. Images start at the top.
+            mask = np.flipud(ShapeFactory.get_strategy(outline).create_mask(h, w))
 
             # Apply alpha/darkening outside mask
             preview_img = img.copy()
@@ -440,6 +473,9 @@ class LithophaneTab(QWidget):
 
     def start_generation(self):
         if not self.drop_zone.image_path:
+            return
+        size = self.expected_stl_bytes()
+        if size > LARGE_STL_BYTES and not self.confirm_large_file(size):
             return
 
         self.btn_generate.setEnabled(False)

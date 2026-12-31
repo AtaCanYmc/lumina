@@ -78,7 +78,7 @@ make test
 # Or directly: pytest
 ```
 
-All tests must pass. GUI tests are skipped when PySide6 is not installed.
+All tests must pass. GUI tests are skipped when PySide6 is not installed, and HEIC tests without `pi-heif`. CI installs both and runs the suite on Linux, macOS and Windows.
 
 ## Project Architecture
 

@@ -6,6 +6,7 @@ import webbrowser
 from importlib.resources import files
 from typing import Any
 
+import numpy as np
 from stl import mesh
 
 # Three.js files embedded in the page, so it works without a connection.
@@ -40,6 +41,19 @@ def get_viewer_template() -> str:
     return template
 
 
+def mesh_volume(triangles: np.ndarray, chunk: int = 1_000_000) -> float:
+    """Adds up the signed volume between each triangle and the origin.
+
+    numpy-stl's get_mass_properties also checks that the mesh is closed, one
+    triangle at a time. That takes several seconds for a normal lithophane.
+    """
+    total = 0.0
+    for start in range(0, len(triangles), chunk):
+        a, b, c = np.moveaxis(triangles[start : start + chunk].astype(np.float64), 1, 0)
+        total += float(np.einsum("ij,ij->", a, np.cross(b, c)))
+    return total / 6
+
+
 def get_mesh_stats(mesh_obj: mesh.Mesh, density_g_cm3: float = 1.24) -> dict[str, Any]:
     """Calculates physical and geometric statistics for a 3D STL mesh.
 
@@ -60,13 +74,7 @@ def get_mesh_stats(mesh_obj: mesh.Mesh, density_g_cm3: float = 1.24) -> dict[str
     height = round(maxy - miny, 2)
     depth = round(maxz - minz, 2)
 
-    try:
-        vol_mm3, _, _ = mesh_obj.get_mass_properties()
-        volume_mm3 = max(0.0, float(vol_mm3))
-    except Exception:
-        volume_mm3 = 0.0
-
-    volume_cm3 = round(volume_mm3 / 1000.0, 2)
+    volume_cm3 = round(max(0.0, mesh_volume(mesh_obj.vectors)) / 1000.0, 2)
     weight_g = round(volume_cm3 * density_g_cm3, 2)
 
     return {

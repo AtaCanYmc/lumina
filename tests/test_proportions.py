@@ -113,8 +113,8 @@ def test_read_image_applies_exif_rotation(tmp_path):
 @pytest.mark.parametrize(
     ("args", "expected"),
     [
-        (["-w", "40"], "40.5 × 20.5 mm"),
-        (["-w", "20", "-h", "20", "--crop"], "20.5 × 20.5 mm"),
+        (["-w", "40"], "40.0 × 20.0 mm"),
+        (["-w", "20", "-h", "20", "--crop"], "20.0 × 20.0 mm"),
     ],
 )
 def test_cli_reports_final_size(wide_photo, args, expected):

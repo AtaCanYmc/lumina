@@ -6,23 +6,9 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 
 | Stage | Focus | Status |
 | :--- | :--- | :--- |
-| [Now](#now) | Every photo and platform gives a correct result | Proposed |
 | [Next](#next) | Better looking prints, easier to start | Proposed |
 | [Later](#later) | New audiences and kinds of lithophane | To explore |
 | [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
-
-## Now
-
-Fixes that protect results people already rely on. The "Today" column was measured on the current code.
-
-| Item | Today | Done when |
-| :--- | :--- | :--- |
-| Read 16-bit photos | A 16-bit PNG gives a blank panel at minimum thickness, without a warning | 8-bit and 16-bit versions of a photo give the same mesh |
-| Respect partial transparency | Only fully transparent pixels turn white. Soft edges come out as solid, dark plastic | Partly transparent pixels blend into white |
-| Open iPhone photos | HEIC files are rejected as corrupted or unsupported | HEIC works in the app and on the command line, or the error says how to convert the file |
-| Exact dimensions | A 100 x 150 mm panel measures 100.4 x 150.4 mm at 5 px/mm, and 101 x 151 mm at 2 px/mm | The mesh matches the requested size within 0.05 mm |
-| Test what ships | CI runs on Linux only and skips the desktop app tests. Python 3.13 and later are not tested | CI runs the full suite, app included, on Linux, macOS and Windows with every supported Python version |
-| Warn about huge meshes | A 200 x 300 mm panel at 10 px/mm needs over 4 GB of memory and writes a 600 MB file without warning | The app and command line show the expected file size and ask before making a very large one |
 
 ## Next
 
@@ -64,6 +50,11 @@ Larger ideas that need a prototype before they are promised.
 - [x] Batch command for a folder of photos.
 - [x] [Slicer presets](presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura.
 - [x] Mac app for Intel.
+- [x] 16-bit photos, soft transparent edges and iPhone HEIC photos give a correct relief.
+- [x] Models measure exactly what was asked for, hearts included.
+- [x] Size and weight summary without a wait. It took about 7 seconds for the default panel.
+- [x] Expected file size before a mesh is built, and a question before a very large one.
+- [x] Automatic tests of the desktop app, and of Lumina on Linux, macOS and Windows.
 
 ### 1.3.0
 

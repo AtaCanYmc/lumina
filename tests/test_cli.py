@@ -20,6 +20,7 @@ class TestCliUi:
         assert format_bytes(500) == "500 B"
         assert format_bytes(1024) == "1.0 KB"
         assert format_bytes(2 * 1024 * 1024) == "2.00 MB"
+        assert format_bytes(3 * 1024 * 1024 * 1024) == "3.00 GB"
 
     def test_format_duration(self):
         assert format_duration(0.25) == "250 ms"

@@ -14,7 +14,7 @@ Lumina Studio does the same work as the command line, with a live preview. Open 
 1. Drop a photo on the window, or click to choose one.
 2. Set the width. **Photo** decides the height: keep the proportions, crop to fit, or stretch to fit.
 3. Choose a shape. **Curved panel** adds an arc setting. **Cylinder** shows the inside diameter, which you need for a [matching base](lamps.md#tea-light-base).
-4. Press **Generate 3D Lithophane**.
+4. Check the expected file size under the resolution slider, then press **Generate 3D Lithophane**. The app asks first if the file would be very large.
 5. Check the size and estimated weight, then press **Export STL File** or open the 3D viewer.
 
 Tick **Mirror** to view a flat panel from its relief side.

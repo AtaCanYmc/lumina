@@ -1,9 +1,10 @@
+import math
 import os
+import sys
 import time
 from pathlib import Path
 
 import click
-import cv2
 
 from lumina import (
     __version__,
@@ -15,6 +16,14 @@ from lumina import (
     open_viewer,
     tealight_base,
 )
+from lumina.core.image_service import (
+    PHOTO_SUFFIXES,
+    fit_dimensions,
+    read_image,
+    write_image,
+)
+from lumina.core.stl_service import LARGE_STL_BYTES, estimate_stl_bytes
+from lumina.utils.common_utils import format_bytes
 
 BANNER = """
   __                     _
@@ -23,15 +32,6 @@ BANNER = """
 / /___/ /_/ / / / / / / / / / / /_/ /
 /_____/\\__,_/_/ /_/ /_/_/_/ /_/\\__,_/
 """
-
-
-def format_bytes(size_bytes: int) -> str:
-    """Formats bytes into human readable binary units."""
-    if size_bytes < 1024:
-        return f"{size_bytes} B"
-    if size_bytes < 1024 * 1024:
-        return f"{size_bytes / 1024:.1f} KB"
-    return f"{size_bytes / (1024 * 1024):.2f} MB"
 
 
 def format_duration(seconds: float) -> str:
@@ -174,6 +174,52 @@ preview_option = click.option(
     default=False,
     help="Launch 3D WebGL viewport in browser upon completion.",
 )
+yes_option = click.option(
+    "--yes",
+    "-y",
+    is_flag=True,
+    default=False,
+    help="Make very large files without asking.",
+)
+
+
+def expected_stl_bytes(input_path: str, settings: dict) -> int:
+    """Estimates the STL size for the settings of a lithophane command."""
+    width, height = settings["width_mm"], settings["height_mm"]
+    angle = settings.get("angle")
+    if settings.get("diameter_mm") is not None:
+        width = math.pi * settings["diameter_mm"] * angle / 360
+    if width is None or height is None:
+        photo_height, photo_width = read_image(input_path, is_grayscale=True).shape
+        width, height = fit_dimensions(
+            photo_width,
+            photo_height,
+            width,
+            height,
+            frame_mm=settings["frame_thick_mm"],
+            side_frames=angle != 360,
+        )
+    return estimate_stl_bytes(
+        width, height, settings["resolution"], settings.get("shape", "rect")
+    )
+
+
+def is_interactive() -> bool:
+    return sys.stdin.isatty()
+
+
+def confirm_large_file(size: int, yes: bool) -> None:
+    """Warns about a very large STL. Asks first when someone is there to answer."""
+    if size <= LARGE_STL_BYTES:
+        return
+    click.secho(
+        f"This makes a very large STL of about {format_bytes(size)} and needs about "
+        f"{format_bytes(size * 7)} of memory. A lower --resolution makes it smaller.",
+        fg="yellow",
+        err=True,
+    )
+    if not yes and is_interactive():
+        click.confirm("Continue?", abort=True)
 
 
 def save_mesh(mesh_obj, output: str) -> None:
@@ -189,6 +235,7 @@ def generate_stl(
     output: str | None,
     shape_rows: list[tuple[str, str]],
     preview: bool,
+    yes: bool,
     settings: dict,
 ) -> None:
     """Builds a lithophane, saves it and prints a summary."""
@@ -196,6 +243,10 @@ def generate_stl(
     click.secho(f"Processing {input_path}...", fg="cyan")
 
     try:
+        expected = expected_stl_bytes(input_path, settings)
+        click.secho(f"→ Expected file size: {format_bytes(expected)}", dim=True)
+        confirm_large_file(expected, yes)
+
         click.secho(f"→ [1/3] Reading image and building mesh ({label})...", dim=True)
         mesh_obj = build(image_path=input_path, **settings)
 
@@ -241,6 +292,8 @@ def generate_stl(
             click.secho("\nLaunching 3D interactive viewport in browser...", fg="cyan")
             open_viewer(output)
 
+    except click.Abort:
+        raise
     except Exception as e:
         raise click.ClickException(str(e)) from e
 
@@ -280,7 +333,15 @@ def lithophane_settings(
 @shared_options
 @shape_option
 @preview_option
-def flat(input_path: str, output: str | None, shape: str, preview: bool, **options):
+@yes_option
+def flat(
+    input_path: str,
+    output: str | None,
+    shape: str,
+    preview: bool,
+    yes: bool,
+    **options,
+):
     """Generates a flat lithophane STL from an image.
 
     The photo keeps its proportions unless both --width and --height are set.
@@ -298,6 +359,7 @@ def flat(input_path: str, output: str | None, shape: str, preview: bool, **optio
         output=output,
         shape_rows=[("Shape", shape)],
         preview=preview,
+        yes=yes,
         settings={**lithophane_settings(**options), "shape": shape},
     )
 
@@ -322,12 +384,14 @@ def flat(input_path: str, output: str | None, shape: str, preview: bool, **optio
     help="Inner diameter in mm. Use it instead of --width.",
 )
 @preview_option
+@yes_option
 def curved(
     input_path: str,
     output: str | None,
     angle: float,
     diameter: float | None,
     preview: bool,
+    yes: bool,
     **options,
 ):
     """Generates a curved panel or a cylinder lampshade from an image.
@@ -345,6 +409,7 @@ def curved(
         output=output,
         shape_rows=[("Shape", "cylinder" if angle == 360 else f"{angle:g}° arc")],
         preview=preview,
+        yes=yes,
         settings={
             **lithophane_settings(**options),
             "angle": angle,
@@ -353,7 +418,17 @@ def curved(
     )
 
 
-PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png"}
+def largest_stl_bytes(photos: list[Path], settings: dict) -> int:
+    """Estimates the largest STL of a batch. Unreadable photos are reported later."""
+    if settings["width_mm"] is not None and settings["height_mm"] is not None:
+        return expected_stl_bytes("", settings)
+    sizes = [0]
+    for photo in photos:
+        try:
+            sizes.append(expected_stl_bytes(str(photo), settings))
+        except (OSError, ValueError):
+            continue
+    return max(sizes)
 
 
 @cli.command(short_help="Turn a folder of photos into flat lithophane STLs.")
@@ -366,8 +441,11 @@ PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png"}
 )
 @shared_options
 @shape_option
-def batch(input_dir: str, output: str | None, shape: str, **options):
-    """Turns every JPG and PNG in a folder into a flat lithophane STL.
+@yes_option
+def batch(input_dir: str, output: str | None, shape: str, yes: bool, **options):
+    """Turns every photo in a folder into a flat lithophane STL.
+
+    Reads JPG, PNG, WebP, BMP and TIFF files, and HEIC with the heic extra.
 
     All photos share the same settings. A photo that fails does not stop the
     others, but the command then exits with an error. Subfolders are skipped.
@@ -382,7 +460,7 @@ def batch(input_dir: str, output: str | None, shape: str, **options):
         and not path.name.startswith(".")
     )
     if not photos:
-        raise click.ClickException(f"No JPG or PNG photos found in {input_dir}")
+        raise click.ClickException(f"No photos found in {input_dir}")
 
     settings = {**lithophane_settings(**options), "shape": shape}
     output_dir = Path(output or input_dir)
@@ -390,6 +468,7 @@ def batch(input_dir: str, output: str | None, shape: str, **options):
     # full names. So does photo.jpg.png, whose stem is another photo's full name.
     names = [path.name.lower() for path in photos]
     stems = [path.stem.lower() for path in photos]
+    confirm_large_file(largest_stl_bytes(photos, settings), yes)
     failed = 0
     for number, photo in enumerate(photos, start=1):
         stem = photo.stem.lower()
@@ -579,7 +658,7 @@ def spiral(
             os.makedirs(output_dir, exist_ok=True)
 
         click.secho(f"→ [2/2] Saving image to {output}...", dim=True)
-        cv2.imwrite(output, result)
+        write_image(output, result)
 
         elapsed = time.perf_counter() - start_time
         file_size = os.path.getsize(output) if os.path.exists(output) else 0

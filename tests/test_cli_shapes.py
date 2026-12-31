@@ -74,7 +74,7 @@ def test_batch_reports_failures_and_continues(tmp_path):
 def test_batch_without_photos(tmp_path):
     result = run("batch", tmp_path)
     assert result.exit_code != 0
-    assert "No JPG or PNG photos" in result.output
+    assert "No photos found" in result.output
 
 
 def test_accessory_commands(tmp_path):

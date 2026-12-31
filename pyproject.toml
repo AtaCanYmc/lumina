@@ -17,6 +17,8 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Environment :: Console",
     "Topic :: Artistic Software",
@@ -33,6 +35,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.5.0"]
+heic = ["pi-heif>=1.0.0"]
 
 [project.urls]
 "Homepage" = "https://atacanymc.com.tr/lumina/"

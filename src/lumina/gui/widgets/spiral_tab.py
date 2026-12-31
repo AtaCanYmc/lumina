@@ -2,7 +2,7 @@ import os
 import tempfile
 import time
 
-import cv2
+import numpy as np
 from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from lumina import generate_spiral_betty_png
+from lumina.core.image_service import write_image
 from lumina.gui.widgets.dropzone import ImageDropZone
 
 
@@ -242,11 +243,12 @@ class SpiralTab(QWidget):
         # Save temp PNG for chaining
         fd, self.temp_png_path = tempfile.mkstemp(prefix="spiral_art_", suffix=".png")
         os.close(fd)
-        cv2.imwrite(self.temp_png_path, result_img)
+        write_image(self.temp_png_path, result_img)
 
-        # Display preview
+        # Display preview. The line is black, so its opacity is the drawing on white.
         h, w = result_img.shape[:2]
-        qimg = QImage(result_img.data, w, h, w, QImage.Format_Grayscale8)
+        drawing = np.ascontiguousarray(255 - result_img[:, :, 3])
+        qimg = QImage(drawing.data, w, h, w, QImage.Format_Grayscale8)
         pixmap = QPixmap.fromImage(qimg)
 
         scaled = pixmap.scaled(
@@ -282,7 +284,7 @@ class SpiralTab(QWidget):
             "PNG Images (*.png);;All Files (*)",
         )
         if file_path:
-            cv2.imwrite(file_path, self.result_img)
+            write_image(file_path, self.result_img)
 
     def chain_to_lithophane(self):
         if self.temp_png_path and os.path.exists(self.temp_png_path):

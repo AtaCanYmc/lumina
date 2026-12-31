@@ -7,7 +7,7 @@ description: Choose the size, shape, thickness, frame and resolution of a lithop
 
 ## Size
 
-Sizes are in millimeters and include the frame.
+Sizes are in millimeters and include the frame. The finished model measures what you ask for, whatever the shape or resolution.
 
 | You set | Result |
 | :--- | :--- |
@@ -58,6 +58,8 @@ A flat panel reads the right way round from its smooth side, with the lamp behin
 | 3 px/mm | 276,012 | 14 MB |
 | 5 px/mm (default) | 760,012 | 38 MB |
 
+Lumina prints the expected file size before it starts. Above 250 MB it also asks first, because building a mesh takes about seven times that much memory. A 200 x 300 mm panel at 10 px/mm makes a 600 MB file.
+
 A 0.4 mm nozzle cannot print detail finer than its own width, so 3 px/mm is enough for most prints.
 
 ## Many Photos at Once
@@ -66,4 +68,4 @@ A 0.4 mm nozzle cannot print detail finer than its own width, so 3 px/mm is enou
 lumina batch photos/ -o stl/ --width 80
 ```
 
-Every JPG and PNG in the folder gets the same settings. The [command reference](../CLI.md#lumina-batch) covers names and errors.
+Every photo in the folder gets the same settings. The [command reference](../CLI.md#lumina-batch) covers names and errors.

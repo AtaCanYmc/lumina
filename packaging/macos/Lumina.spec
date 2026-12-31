@@ -25,6 +25,7 @@ hiddenimports = [
     "PySide6.QtGui",
     "PySide6.QtWidgets",
     "cv2",
+    "pi_heif",
     "numpy",
     "stl",
     "stl.mesh",

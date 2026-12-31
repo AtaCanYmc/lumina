@@ -51,7 +51,7 @@ def flat_lithophane(
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `image_path` | `str` | *required* | Path to the source image file (`.jpg`, `.png`). |
+| `image_path` | `str` | *required* | Path to the photo: JPG, PNG, WebP, BMP or TIFF, or HEIC with the `heic` extra. Transparent pixels blend into white. |
 | `width_mm` | `float \| None` | `None` | Target width in millimeters, frame included. |
 | `height_mm` | `float \| None` | `None` | Target height in millimeters, frame included. |
 | `max_thickness` | `float` | `3.0` | Maximum thickness in millimeters, mapped to black pixels. |
@@ -76,6 +76,8 @@ The size depends on which dimensions you pass:
 ### Returns
 
 - `stl.mesh.Mesh`: A `numpy-stl` mesh. Call `.save(path)` to write a binary STL.
+
+The mesh measures the requested size, frame included, for every `shape`.
 
 The image reads correctly from the flat side of the mesh. With `mirror=True` it reads correctly from the relief side.
 

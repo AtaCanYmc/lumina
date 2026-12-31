@@ -169,3 +169,58 @@ def test_lithophane_tab_generates_each_kind_of_shape(qapp, index):
     assert tab.mesh_obj is not None, tab.label_preview.text()
     assert tab.worker.kwargs["mirror"] is True
     os.remove(tab.temp_stl_path)
+
+
+def test_file_size_estimate_and_warning(qapp, monkeypatch):
+    tab = LithophaneTab()
+    tab.drop_zone.set_image("assets/images/example_input.jpg")
+    before = tab.label_file_size.text()
+    tab.slider_res.setValue(8)
+    assert tab.label_file_size.text() != before
+
+    tab.spin_width.setValue(500)
+    asked = []
+    monkeypatch.setattr(tab, "confirm_large_file", lambda size: asked.append(size))
+    tab.start_generation()
+    assert len(asked) == 1
+    assert tab.worker_thread is None
+
+
+def test_dropzone_reports_unreadable_file(qapp, tmp_path):
+    path = tmp_path / "broken.png"
+    path.write_bytes(b"nope")
+    zone = ImageDropZone()
+    zone.set_image(str(path))
+    assert zone.image_path is None
+    assert "corrupted" in zone.text_label.text()
+
+
+def test_spiral_preview_shows_the_drawing(qapp):
+    tab = SpiralTab()
+    tab.drop_zone.set_image("assets/images/example_input.jpg")
+    tab.slider_res.setValue(tab.slider_res.minimum())
+    tab.start_generation()
+    deadline = time.monotonic() + 20
+    while tab.result_img is None and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.01)
+
+    image = tab.label_preview.pixmap().toImage()
+    # White paper in the corners, which the round drawing does not reach
+    corner = image.pixelColor(2, 2)
+    assert corner.lightness() > 250
+    os.remove(tab.temp_png_path)
+
+
+def test_heart_preview_points_down(qapp, tmp_path):
+    path = str(tmp_path / "white.png")
+    cv2.imwrite(path, np.full((100, 100), 255, dtype=np.uint8))
+    tab = LithophaneTab()
+    tab.combo_shape.setCurrentIndex(2)
+    tab.drop_zone.set_image(path)
+
+    image = tab.label_preview.pixmap().toImage()
+    left, right = image.width() // 5, image.width() * 4 // 5
+    top, bottom = image.height() // 5, image.height() * 4 // 5
+    assert all(image.pixelColor(x, top).lightness() > 250 for x in (left, right))
+    assert all(image.pixelColor(x, bottom).lightness() < 100 for x in (left, right))

@@ -77,7 +77,7 @@ def flat_lithophane(
     Returns:
         mesh.Mesh: Generated STL mesh.
     """
-    img, _, _ = _prepare_photo(
+    img, width_mm, height_mm = _prepare_photo(
         image_path=image_path,
         width_mm=width_mm,
         height_mm=height_mm,
@@ -99,6 +99,8 @@ def flat_lithophane(
         frame_height_mm=frame_height_mm,
         resolution=resolution,
         shape=shape,
+        width_mm=width_mm,
+        height_mm=height_mm,
     )
 
 

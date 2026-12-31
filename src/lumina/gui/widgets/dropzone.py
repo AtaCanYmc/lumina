@@ -1,8 +1,14 @@
 import os
 
+import cv2
+import numpy as np
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QDragEnterEvent, QDropEvent, QPixmap
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QImage, QPixmap
 from PySide6.QtWidgets import QFileDialog, QFrame, QLabel, QPushButton, QVBoxLayout
+
+from lumina.core.image_service import PHOTO_SUFFIXES, read_image
+
+THUMBNAIL_PX = (180, 100)
 
 
 class ImageDropZone(QFrame):
@@ -14,6 +20,7 @@ class ImageDropZone(QFrame):
         super().__init__(parent)
         self.setAcceptDrops(True)
         self.image_path: str | None = None
+        self.photo: np.ndarray | None = None  # BGR pixels of the selected image
         self.default_title = title
 
         self.setObjectName("dropZone")
@@ -40,6 +47,7 @@ class ImageDropZone(QFrame):
 
         self.text_label = QLabel(self.default_title)
         self.text_label.setAlignment(Qt.AlignCenter)
+        self.text_label.setWordWrap(True)
         self.text_label.setStyleSheet(
             "color: #8b949e; font-size: 13px; font-weight: 500; background: transparent;"
         )
@@ -89,7 +97,7 @@ class ImageDropZone(QFrame):
             self,
             "Select Source Image",
             "",
-            "Image Files (*.jpg *.jpeg *.png *.webp *.bmp);;All Files (*)",
+            f"Image Files ({' '.join(f'*{s}' for s in PHOTO_SUFFIXES)});;All Files (*)",
         )
         if file_path:
             self.set_image(file_path)
@@ -100,7 +108,7 @@ class ImageDropZone(QFrame):
             if urls:
                 path = urls[0].toLocalFile()
                 ext = os.path.splitext(path)[1].lower()
-                if ext in [".jpg", ".jpeg", ".png", ".webp", ".bmp"]:
+                if ext in PHOTO_SUFFIXES:
                     event.acceptProposedAction()
                     self.setStyleSheet("""
                         #dropZone {
@@ -137,27 +145,39 @@ class ImageDropZone(QFrame):
                 event.acceptProposedAction()
 
     def set_image(self, file_path: str):
-        self.image_path = file_path
-        filename = os.path.basename(file_path)
+        try:
+            photo = read_image(file_path, is_grayscale=False)
+        except (OSError, ValueError) as e:
+            self.clear_image()
+            self.text_label.setText(str(e))
+            return
 
-        pixmap = QPixmap(file_path)
-        if not pixmap.isNull():
-            scaled = pixmap.scaled(
-                180, 100, Qt.KeepAspectRatio, Qt.SmoothTransformation
-            )
-            self.preview_label.setPixmap(scaled)
-            self.preview_label.show()
-            self.icon_label.hide()
-            self.text_label.hide()
-            self.path_label.setText(filename)
-            self.path_label.show()
-            self.clear_btn.show()
-            self.image_selected.emit(file_path)
+        self.image_path = file_path
+        self.photo = photo
+        # Qt cannot open every format that Lumina reads, so draw the pixels.
+        h, w = photo.shape[:2]
+        scale = min(1.0, 2 * THUMBNAIL_PX[0] / max(h, w))
+        size = (max(1, round(w * scale)), max(1, round(h * scale)))
+        small = cv2.resize(photo, size, interpolation=cv2.INTER_AREA)
+        image = QImage(small.data, *size, 3 * size[0], QImage.Format_BGR888)
+        scaled = QPixmap.fromImage(image).scaled(
+            *THUMBNAIL_PX, Qt.KeepAspectRatio, Qt.SmoothTransformation
+        )
+        self.preview_label.setPixmap(scaled)
+        self.preview_label.show()
+        self.icon_label.hide()
+        self.text_label.hide()
+        self.path_label.setText(os.path.basename(file_path))
+        self.path_label.show()
+        self.clear_btn.show()
+        self.image_selected.emit(file_path)
 
     def clear_image(self):
         self.image_path = None
+        self.photo = None
         self.preview_label.hide()
         self.path_label.hide()
         self.clear_btn.hide()
         self.icon_label.show()
+        self.text_label.setText(self.default_title)
         self.text_label.show()
