@@ -45,7 +45,7 @@ else
     exit 1
 fi
 echo "Using Python: ${PYTHON_BIN}"
-"${PYTHON_BIN}" -m PyInstaller --noconfirm --clean "${SCRIPT_DIR}/Lumina.spec"
+"${PYTHON_BIN}" -m PyInstaller --noconfirm --clean "${ROOT_DIR}/packaging/Lumina.spec"
 
 APP_PATH="${ROOT_DIR}/dist/Lumina.app"
 if [[ ! -d "${APP_PATH}" ]]; then

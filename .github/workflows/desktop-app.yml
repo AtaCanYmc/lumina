@@ -1,0 +1,206 @@
+name: Build Desktop App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "packaging/**"
+      - "src/**"
+      - "assets/icons/**"
+      - "pyproject.toml"
+      - ".github/workflows/desktop-app.yml"
+    tags:
+      - 'v*'
+      - 'lumina-tools-v*'
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "src/lumina/gui/**"
+      - "assets/icons/**"
+      - "pyproject.toml"
+      - ".github/workflows/desktop-app.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            runner: macos-latest
+            artifact: Lumina-macos
+          - name: macOS (Intel)
+            runner: macos-15-intel
+            artifact: Lumina-macos-intel
+          - name: Windows
+            runner: windows-latest
+            artifact: Lumina-windows
+          # The oldest runner, because the app needs the glibc it was built with
+          # or a newer one.
+          - name: Linux
+            runner: ubuntu-22.04
+            artifact: Lumina-linux
+    defaults:
+      run:
+        shell: bash
+    env:
+      PHOTO: tests/data/dark_left.heic
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies and packaging tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[gui,heic]" pyinstaller
+
+      # Signing needs an Apple Developer ID certificate. Without the secrets the
+      # app is built unsigned.
+      - name: Import signing certificate
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE_P12" ]; then
+            echo "No signing certificate configured. Building an unsigned app."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Developer ID Application/ {print $2; exit}')"
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::The certificate is not a valid Developer ID Application certificate."
+            exit 1
+          fi
+          echo "MACOS_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Build the macOS disk image
+        if: runner.os == 'macOS'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: PYTHON=python bash packaging/macos/build_dmg.sh
+
+      - name: Test the macOS app from the disk image
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" dist/Lumina-macos*.dmg
+          "$RUNNER_TEMP/dmg/Lumina.app/Contents/MacOS/Lumina" --self-test "$PHOTO" self-test || STATUS=$?
+          cat self-test/result.txt
+          exit "${STATUS:-0}"
+
+      - name: Build the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+          ./packaging/windows/build_installer.ps1
+
+      - name: Install, test and uninstall the Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Start-Process dist/Lumina-windows-setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "The installer failed with code $($setup.ExitCode)." }
+          $folder = "$env:LOCALAPPDATA\Programs\Lumina Studio"
+          $app = Start-Process "$folder\Lumina.exe" "--self-test $env:PHOTO self-test" -Wait -PassThru
+          Get-Content self-test/result.txt
+          if ($app.ExitCode -ne 0) { throw "The self-test failed." }
+          Start-Process "$folder\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
+          if (Test-Path "$folder\Lumina.exe") { throw "The uninstaller left the app behind." }
+
+      - name: Install Linux display libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends xvfb libegl1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+
+      - name: Build the Linux AppImage
+        if: runner.os == 'Linux'
+        run: PYTHON=python bash packaging/linux/build_appimage.sh
+
+      # Another distribution, with only a display and fonts, shows whether the
+      # AppImage brings its own libraries.
+      - name: Test the Linux AppImage on Fedora
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e PHOTO fedora:latest bash -c '
+            dnf install -qy xorg-x11-server-Xvfb mesa-libGL mesa-libEGL dejavu-sans-fonts > /dev/null 2>&1
+            Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
+            sleep 2
+            DISPLAY=:99 QT_QPA_PLATFORM=xcb dist/Lumina-linux.AppImage --appimage-extract-and-run \
+              --self-test "$PHOTO" self-test
+          ' || STATUS=$?
+          cat self-test/result.txt
+          exit "${STATUS:-0}"
+
+      - name: Upload the self-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}-self-test
+          path: self-test
+          if-no-files-found: ignore
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Attach to the latest release
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Download the apps
+        uses: actions/download-artifact@v8
+        with:
+          path: apps
+
+      - name: Attach the apps
+        run: |
+          TAG="${RELEASE_TAG:-$(gh release view --json tagName --jq .tagName)}"
+          find apps -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' \) -print0 |
+            xargs -0 gh release upload "$TAG" --clobber

@@ -30,7 +30,7 @@
 - GUI tests `tests/test_gui.py` skip automatically without PySide6 (`pytest.importorskip`); `.venv` has PySide6. HEIC tests skip without `pi-heif`.
 - `scripts/run_locale_tests.py` ad-hoc smoke test writing to gitignored `assets/stl/`; NOT part of pytest. Release helpers `scripts/bump_version.py`, `scripts/check_dist_version.py`.
 - `make build` = `python -m build`; `make macos-app`/`make macos-dmg` PyInstaller + `packaging/macos` (`Lumina-macos.dmg` on arm64, `Lumina-macos-intel.dmg` on x86_64; signs when `MACOS_SIGN_IDENTITY` is set); `packaging/homebrew`. `presets/` holds slicer profiles, checked by `tests/test_presets.py`. `make clean` removes `build/`, `dist/`, `*.egg-info`, caches.
-- CI: `ci.yml` (push/PR to `main`, Linux py3.10-3.14, macOS and Windows on 3.10 and 3.14, with the `gui`, `heic` and `mcp` extras; linters on Linux only; `ruff check .`, `ruff check src tests`, style checks, `pytest`); `well-document-gate.yml`, `macos-app.yml`, `release-please.yml`, `release.yml`, `publish.yml`, `pages.yml`. No Docker.
+- CI: `ci.yml` (push/PR to `main`, Linux py3.10-3.14, macOS and Windows on 3.10 and 3.14, with the `gui`, `heic` and `mcp` extras; linters on Linux only; `ruff check .`, `ruff check src tests`, style checks, `pytest`); `well-document-gate.yml`, `desktop-app.yml`, `release-please.yml`, `release.yml`, `publish.yml`, `pages.yml`. No Docker.
 
 ## CLI gotchas
 

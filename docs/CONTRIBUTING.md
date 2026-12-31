@@ -125,7 +125,7 @@ lumina/
 
 ## Signing the Mac App
 
-The `macos-app.yml` workflow builds one DMG for Apple Silicon and one for Intel. Without the secrets below, both are unsigned and macOS blocks their first launch.
+The `desktop-app.yml` workflow builds one DMG for Apple Silicon and one for Intel. Without the secrets below, both are unsigned and macOS blocks their first launch.
 
 | Repository secret | Value |
 | :--- | :--- |
