@@ -36,7 +36,15 @@ def render_backlit(
     Returns:
         np.ndarray: BGR uint8 image whose longest side is about size_px.
     """
+    # Refuse what curved_lithophane refuses, so a preview never shows a model that
+    # cannot be made.
+    if angle is not None and min_thickness <= 0:
+        raise ValueError("min_thickness must be positive for a curved lithophane.")
     if diameter_mm is not None:
+        if width_mm is not None:
+            raise ValueError("Set width_mm or diameter_mm, not both.")
+        if diameter_mm <= 0:
+            raise ValueError("diameter_mm must be a positive number.")
         width_mm = math.pi * diameter_mm * angle / 360
     options = {
         "image_path": photo_path,

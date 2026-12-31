@@ -136,13 +136,20 @@ print(get_mesh_stats(mesh)["weight_grams"])
 
 ## AI Agents
 
-Lumina has an [MCP](https://modelcontextprotocol.io) server. Add it to Claude Code with the folder that holds your photos:
+Lumina has [skills](https://github.com/AtaCanYmc/lumina/tree/main/skills) that teach an agent to pick settings, check a lit preview and prepare the print. In Claude Code:
+
+```text
+/plugin marketplace add AtaCanYmc/lumina
+/plugin install lumina@lumina
+```
+
+For agents that cannot run commands, there is an [MCP](https://modelcontextprotocol.io) server. Add it with the folder that holds your photos:
 
 ```bash
 claude mcp add lumina -- uvx --from "lumina-tools[mcp]" lumina mcp ~/Pictures
 ```
 
-Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The agent only reaches the folders you name. [Setup for other clients and privacy](https://atacanymc.com.tr/lumina/guide/ai-agents/), [every tool and parameter](https://atacanymc.com.tr/lumina/MCP/).
+Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The server only reaches the folders you name. [Setup for other clients and privacy](https://atacanymc.com.tr/lumina/guide/ai-agents/), [every tool and parameter](https://atacanymc.com.tr/lumina/MCP/).
 
 ## Lumina Studio
 

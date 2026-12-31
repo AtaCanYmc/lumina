@@ -16,6 +16,7 @@ from lumina import (
     tealight_base,
 )
 from lumina.core.image_service import PHOTO_SUFFIXES, write_image
+from lumina.core.preview_service import render_backlit
 from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 from lumina.utils.common_utils import format_bytes
 
@@ -761,6 +762,66 @@ def gui():
         ) from e
 
     launch_gui()
+
+
+@cli.command("preview")
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "--output",
+    "-o",
+    default=None,
+    help="Output PNG path. Defaults to the input name with _preview.png.",
+)
+@shared_options
+@shape_option
+@click.option(
+    "--angle",
+    "-a",
+    type=click.FloatRange(10, 360),
+    default=None,
+    help="Arc of a curved lithophane in degrees. 360 for a cylinder.",
+)
+@click.option(
+    "--diameter",
+    "-d",
+    type=float,
+    default=None,
+    help="Inner diameter of a curved lithophane in mm.",
+)
+def preview_command(
+    input_path: str,
+    output: str | None,
+    shape: str,
+    angle: float | None,
+    diameter: float | None,
+    **options,
+):
+    """Saves a picture of a lithophane lit from behind, without making an STL.
+
+    Takes the options of flat and curved, so you can check them first. The light
+    is simulated. Curved shapes are shown unrolled. The resolution and the frame
+    height make no difference here.
+
+    INPUT_PATH: Path to the source image file.
+    """
+    if diameter is not None and angle is None:
+        angle = 120.0  # The default of the curved command
+    if angle is not None and shape != "rect":
+        raise click.UsageError("--shape cannot be combined with --angle or --diameter.")
+
+    settings = lithophane_settings(**options)
+    del settings["resolution"], settings["frame_height_mm"]
+    if output is None:
+        output = f"{os.path.splitext(input_path)[0]}_preview.png"
+    try:
+        picture = render_backlit(
+            input_path, shape=shape, angle=angle, diameter_mm=diameter, **settings
+        )
+        os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+        write_image(output, picture)
+    except Exception as e:
+        raise click.ClickException(str(e)) from e
+    click.secho(f"Preview saved to: {output}", fg="green")
 
 
 @cli.command("mcp", short_help="Let AI agents make lithophanes, over MCP.")
