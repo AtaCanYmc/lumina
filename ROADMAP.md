@@ -30,7 +30,7 @@ The [contributing guide](docs/CONTRIBUTING.md#signing-the-mac-app) lists what th
 - [x] Cylinder lampshades with no gap at the seam.
 - [x] Tea-light base and nightlight clip with adjustable fit.
 - [x] Batch command for a folder of photos.
-- [x] [Slicer presets](presets/README.md) for Bambu Studio, PrusaSlicer and Cura.
+- [x] [Slicer presets](presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura.
 - [x] Mac app for Intel.
 
 ### 1.3.0
