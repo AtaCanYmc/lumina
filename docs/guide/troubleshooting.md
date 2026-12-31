@@ -27,7 +27,9 @@ chmod +x Lumina-linux.AppImage
 ./Lumina-linux.AppImage
 ```
 
-If it reports a problem with FUSE, start it with `--appimage-extract-and-run`. It needs glibc 2.35 or newer, which Ubuntu 22.04, Debian 12 and later versions have. On an older system or an ARM computer, install the [Python package](index.md#install).
+On an ARM computer, the file is called `Lumina-linux-arm64.AppImage`. `uname -m` shows what you have: `x86_64` for Intel and AMD, or `aarch64` for ARM.
+
+If it reports a problem with FUSE, start it with `--appimage-extract-and-run`. It needs glibc 2.35 or newer, which Ubuntu 22.04, Debian 12 and later versions have. The ARM version needs glibc 2.39 or newer, as in Ubuntu 24.04 and Debian 13. On an older system, install the [Python package](index.md#install).
 
 ## `lumina gui` says PySide6 is required
 

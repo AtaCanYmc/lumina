@@ -64,8 +64,8 @@
 | :--- | :--- |
 | To try it without installing | [Browser app](https://atacanymc.com.tr/lumina/app/). The photo stays on your device |
 | Desktop app for Mac | [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg), macOS 12 or later |
-| Desktop app for Windows | [Installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe), 64-bit Windows 10 or 11 |
-| Desktop app for Linux | [AppImage](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage), 64-bit Intel or AMD, Ubuntu 22.04 or newer |
+| Desktop app for Windows | [Installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe), 64-bit Windows 10 or 11, also on ARM with Windows 11 |
+| Desktop app for Linux | AppImage for [Intel and AMD](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage), Ubuntu 22.04 or newer, or for [ARM](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux-arm64.AppImage), Ubuntu 24.04 or newer |
 | Desktop app, command line and library | `pipx install "lumina-tools[gui]"` |
 | The same, with HEIC photos from an iPhone | `pipx install "lumina-tools[gui,heic]"` |
 | Command line and library | `pip install lumina-tools` |

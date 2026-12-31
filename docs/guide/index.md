@@ -14,13 +14,13 @@ Lumina turns a photo into a lithophane: a thin relief that shows the picture whe
 | To try it first | Nothing. Open the [browser app](https://atacanymc.com.tr/lumina/app/) |
 | The desktop app on a Mac | Download for [Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) |
 | The desktop app on Windows | Download the [installer](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-windows-setup.exe) |
-| The desktop app on Linux | Download the [AppImage](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage) and [make it executable](troubleshooting.md#the-linux-app-does-not-start) |
+| The desktop app on Linux | Download the AppImage for [Intel and AMD](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux.AppImage) or [ARM](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-linux-arm64.AppImage) and [make it executable](troubleshooting.md#the-linux-app-does-not-start) |
 | The app and the command line | `pipx install "lumina-tools[gui]"` |
 | The command line and the Python library | `pip install lumina-tools` |
 | HEIC photos from an iPhone as well | Add the `heic` extra: `pip install "lumina-tools[heic]"` or `"lumina-tools[gui,heic]"` |
 | The command line, with Homebrew | `brew install AtaCanYmc/tap/lumina` |
 
-The Python packages need Python 3.10 or later and run on macOS, Linux and Windows. The desktop app downloads need no Python. They run on macOS 12 or later, 64-bit Windows 10 and 11, and 64-bit Intel or AMD Linux from the time of Ubuntu 22.04 or newer. If your system blocks the app, see [macOS](troubleshooting.md#macos-will-not-open-the-app) or [Windows](troubleshooting.md#windows-protected-your-pc).
+The Python packages need Python 3.10 or later and run on macOS, Linux and Windows. The desktop app downloads need no Python. They run on macOS 12 or later, 64-bit Windows 10 and 11, and 64-bit Linux from the time of Ubuntu 22.04 or newer. On ARM computers, Windows 11 runs the normal installer, and Linux has to be from the time of Ubuntu 24.04 or newer. If your system blocks the app, see [macOS](troubleshooting.md#macos-will-not-open-the-app) or [Windows](troubleshooting.md#windows-protected-your-pc).
 
 ## Make Your First Lithophane
 

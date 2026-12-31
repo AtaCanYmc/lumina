@@ -50,6 +50,10 @@ jobs:
           - name: Linux
             runner: ubuntu-22.04
             artifact: Lumina-linux
+          # Qt for ARM needs the glibc of Ubuntu 24.04.
+          - name: Linux (ARM)
+            runner: ubuntu-24.04-arm
+            artifact: Lumina-linux-arm64
     defaults:
       run:
         shell: bash
@@ -128,15 +132,7 @@ jobs:
       - name: Install, test and uninstall the Windows app
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          $setup = Start-Process dist/Lumina-windows-setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
-          if ($setup.ExitCode -ne 0) { throw "The installer failed with code $($setup.ExitCode)." }
-          $folder = "$env:LOCALAPPDATA\Programs\Lumina Studio"
-          $app = Start-Process "$folder\Lumina.exe" "--self-test $env:PHOTO self-test" -Wait -PassThru
-          Get-Content self-test/result.txt
-          if ($app.ExitCode -ne 0) { throw "The self-test failed." }
-          Start-Process "$folder\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
-          if (Test-Path "$folder\Lumina.exe") { throw "The uninstaller left the app behind." }
+        run: ./packaging/windows/test_installer.ps1 $env:PHOTO
 
       - name: Install Linux display libraries
         if: runner.os == 'Linux'
@@ -159,7 +155,7 @@ jobs:
             dnf install -qy xorg-x11-server-Xvfb mesa-libGL mesa-libEGL dejavu-sans-fonts google-noto-color-emoji-fonts > /dev/null 2>&1
             Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
             sleep 2
-            DISPLAY=:99 QT_QPA_PLATFORM=xcb dist/Lumina-linux.AppImage --appimage-extract-and-run \
+            DISPLAY=:99 QT_QPA_PLATFORM=xcb dist/Lumina-linux*.AppImage --appimage-extract-and-run \
               --self-test "$PHOTO" self-test
           ' || STATUS=$?
           cat self-test/result.txt
@@ -182,6 +178,34 @@ jobs:
             dist/*.exe
             dist/*.AppImage
           if-no-files-found: error
+
+  # ARM computers run the normal Windows app through the emulation in Windows 11.
+  # An ARM version would lack HEIC photos, because pi-heif has no build for it.
+  windows-arm:
+    name: Windows on ARM
+    needs: build
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download the installer
+        uses: actions/download-artifact@v8
+        with:
+          name: Lumina-windows
+          path: dist
+
+      - name: Install, test and uninstall the Windows app
+        shell: pwsh
+        run: ./packaging/windows/test_installer.ps1 tests/data/dark_left.heic
+
+      - name: Upload the self-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Lumina-windows-arm-self-test
+          path: self-test
+          if-no-files-found: ignore
 
   extension:
     name: Claude Desktop extension (${{ matrix.runner }})
@@ -229,7 +253,7 @@ jobs:
   release:
     name: Attach to the latest release
     if: github.event_name != 'pull_request'
-    needs: [build, extension]
+    needs: [build, windows-arm, extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write
