@@ -2,7 +2,7 @@
 # Built with Zensical, which reads this file. docs/index.html is the hand-written
 # landing page, copied unchanged.
 site_name: Lumina
-site_description: Turn a photo into a 3D-printable lithophane, with a desktop app, a command line and a Python API.
+site_description: Free, open source lithophane generator. Turn a photo into a 3D-printable STL with a desktop app, a command line or Python.
 site_url: https://atacanymc.com.tr/lumina/
 repo_url: https://github.com/AtaCanYmc/lumina
 repo_name: AtaCanYmc/lumina
@@ -74,6 +74,7 @@ validation:
 nav:
   - Guide:
       - Get started: guide/index.md
+      - What is a lithophane?: guide/what-is-a-lithophane.md
       - Sizes and shapes: guide/shapes.md
       - Lamps and curved panels: guide/lamps.md
       - Desktop app: guide/desktop-app.md

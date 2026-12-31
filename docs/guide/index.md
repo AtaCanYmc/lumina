@@ -1,5 +1,6 @@
 ---
-description: Install Lumina and turn your first photo into a 3D-printable lithophane.
+title: Make a lithophane from a photo
+description: Install Lumina on macOS, Windows or Linux and turn your first photo into a 3D-printable lithophane STL with the app, one command or Python.
 ---
 
 # Get Started

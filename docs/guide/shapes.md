@@ -1,5 +1,6 @@
 ---
-description: Set the size, outline, thickness and frame of a lithophane.
+title: Lithophane sizes, shapes and thickness
+description: Choose the size, shape, thickness, frame and resolution of a lithophane. Make rectangles, circles, hearts and Spiral Betty drawings from a photo.
 ---
 
 # Sizes and Shapes

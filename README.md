@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>Turn a photo into a 3D-printable lithophane: a thin relief that shows the picture when lit from behind.</strong><br>
+  <strong>Free lithophane generator: turn a photo into a 3D-printable STL that shows the picture when lit from behind.</strong><br>
   Desktop app, command line and Python library. Your photos stay on your computer.
 </p>
 

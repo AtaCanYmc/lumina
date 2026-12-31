@@ -1,3 +1,8 @@
+---
+title: Contributing
+description: Set up a development environment for Lumina, run the tests and linters, and open a pull request.
+---
+
 # Contributing to Lumina
 
 Thank you for contributing to Lumina. This document outlines the development workflow, code standards, and pull request verification requirements.
