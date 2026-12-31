@@ -54,7 +54,7 @@ Lumina uses 0.5 mm for white and 3 mm for black. If dark areas merge into one, [
 
 ### Can a lithophane be in color?
 
-Lumina makes single-color lithophanes, which show brightness only. A warm or cool LED changes the tint of the whole picture.
+Yes, on a printer that changes between four filaments. Lumina can make [color lithophanes](color.md) from white, cyan, magenta and yellow. An ordinary lithophane shows brightness only, and a warm or cool LED changes the tint of the whole picture.
 
 ### Which photos work best?
 

@@ -48,7 +48,7 @@ flat_lithophane("photo.jpg").save("photo.stl")
 
 Lumina reads JPG, PNG, WebP, BMP and TIFF files, with 8 or 16 bits per channel. HEIC works in the downloaded desktop app and with the `heic` extra.
 
-- **Strong contrast** works best. A lithophane only shows brightness, not color.
+- **Strong contrast** works best. An ordinary lithophane only shows brightness, not color.
 - **A clear subject** reads better than fine detail. At the default resolution, one pixel is 0.2 mm.
 - **A flat, grey photo** gains from `--normalize`, which stretches it to the full brightness range, or `--enhance`, which raises local contrast.
 
@@ -56,5 +56,6 @@ Lumina reads JPG, PNG, WebP, BMP and TIFF files, with 8 or 16 bits per channel. 
 
 - Choose a [size and shape](shapes.md).
 - Build a [lamp](lamps.md) from a curved panel or cylinder.
+- Make a [color lithophane](color.md) on a multi-color printer.
 - Set up your slicer with the [print settings](printing.md).
 - Let an [AI agent](ai-agents.md) do it for you.

@@ -105,6 +105,16 @@ lumina batch photos/ -o stl/ --width 80
 
 Every photo gets the same settings. STL files with the same name in the output folder are replaced, so use a new folder. If one photo fails, the rest still finish and the command exits with an error that names it.
 
+## Color, for multi-color printers
+
+Only when the user has a printer that changes between four filaments by itself:
+
+```bash
+lumina color photo.jpg --width 80 --picture result.png
+```
+
+This writes `photo_color.3mf` and a simulated picture of the result. Look at the picture before you hand over the model. It is a flat rectangle and prints lying flat. No color lithophane from Lumina has been test printed, so say so and suggest a small one first.
+
 ## Show it in 3D
 
 ```bash

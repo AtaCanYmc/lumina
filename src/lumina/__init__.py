@@ -6,6 +6,11 @@ import numpy as np
 from stl import mesh
 
 from .core.accessory_service import nightlight_mount, tealight_base
+from .core.color_service import (
+    color_lithophane,
+    color_test_tile,
+    measure_color_absorption,
+)
 from .core.curved_service import FULL_CIRCLE, image_to_curved_stl
 from .core.filament_service import filament_test_tile, measure_absorption
 from .core.image_service import (
@@ -15,7 +20,7 @@ from .core.image_service import (
     resize_image,
     to_spiral,
 )
-from .core.mesh_file import save_mesh
+from .core.mesh_file import save_color_3mf, save_mesh
 from .core.shapes import ShapeFactory
 from .core.stl_service import image_to_flat_stl
 from .core.viewer import generate_viewer_html, get_mesh_stats, open_viewer
@@ -24,6 +29,10 @@ __all__ = [
     "__version__",
     "flat_lithophane",
     "curved_lithophane",
+    "color_lithophane",
+    "color_test_tile",
+    "measure_color_absorption",
+    "save_color_3mf",
     "tealight_base",
     "nightlight_mount",
     "filament_test_tile",

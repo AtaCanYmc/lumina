@@ -7,14 +7,18 @@ import click
 
 from lumina import (
     __version__,
+    color_lithophane,
+    color_test_tile,
     curved_lithophane,
     filament_test_tile,
     flat_lithophane,
     generate_spiral_betty_png,
     get_mesh_stats,
     measure_absorption,
+    measure_color_absorption,
     nightlight_mount,
     open_viewer,
+    save_color_3mf,
     save_mesh,
     tealight_base,
 )
@@ -25,9 +29,10 @@ from lumina.core.batch_service import (
     run_batch,
 )
 from lumina.core.caption_service import DEFAULT_CAPTION_MM
+from lumina.core.color_service import BASE_MM, COLOR_ABSORPTION_PER_MM, render_color
 from lumina.core.image_service import write_image
 from lumina.core.mesh_file import MESH_SUFFIXES
-from lumina.core.preview_service import render_backlit
+from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
 from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 from lumina.utils.common_utils import format_bytes
 
@@ -95,8 +100,8 @@ def cli(ctx: click.Context):
         click.echo(ctx.get_help())
 
 
-def shared_options(command):
-    """Adds the photo, thickness and frame options common to every lithophane command."""
+def photo_options(command):
+    """Adds the size, crop and tone options, which color lithophanes have too."""
     options = [
         click.option(
             "--width",
@@ -135,6 +140,30 @@ def shared_options(command):
             help="Mirror the image, to view the lithophane from its other side.",
         ),
         click.option(
+            "--resolution", "-r", default=5, help="Resolution in pixels per mm."
+        ),
+        click.option(
+            "--brightness",
+            type=click.FloatRange(-100, 100),
+            default=0.0,
+            help="Make the photo brighter or darker, from -100 to 100.",
+        ),
+        click.option(
+            "--contrast",
+            type=click.FloatRange(-100, 100),
+            default=0.0,
+            help="Raise or lower the contrast, from -100 to 100.",
+        ),
+    ]
+    for option in reversed(options):
+        command = option(command)
+    return command
+
+
+def shared_options(command):
+    """Adds the photo, thickness and frame options common to every lithophane command."""
+    options = [
+        click.option(
             "--max-thick",
             default=3.0,
             help="Maximum thickness (for dark areas) in mm.",
@@ -155,9 +184,6 @@ def shared_options(command):
             help="Height of the frame border in mm (0 to auto-match max height).",
         ),
         click.option(
-            "--resolution", "-r", default=5, help="Resolution in pixels per mm."
-        ),
-        click.option(
             "--enhance/--no-enhance",
             default=False,
             help="Enhance image contrast before processing.",
@@ -166,18 +192,6 @@ def shared_options(command):
             "--normalize/--no-normalize",
             default=False,
             help="Normalize image before processing.",
-        ),
-        click.option(
-            "--brightness",
-            type=click.FloatRange(-100, 100),
-            default=0.0,
-            help="Make the photo brighter or darker, from -100 to 100.",
-        ),
-        click.option(
-            "--contrast",
-            type=click.FloatRange(-100, 100),
-            default=0.0,
-            help="Raise or lower the contrast, from -100 to 100.",
         ),
         click.option(
             "--absorption",
@@ -200,7 +214,7 @@ def shared_options(command):
     ]
     for option in reversed(options):
         command = option(command)
-    return command
+    return photo_options(command)
 
 
 output_option = click.option(
@@ -658,6 +672,181 @@ def mount(
         width_mm=width,
         tolerance_mm=tolerance,
     )
+
+
+def tile_options(command):
+    """Adds the layers of the color stack, which the tile and the photo share."""
+    options = [
+        click.option(
+            "--color-layers",
+            type=click.IntRange(1, 20),
+            default=5,
+            show_default=True,
+            help="Most layers of each color.",
+        ),
+        click.option(
+            "--layer-height",
+            type=click.FloatRange(0.04, 0.4),
+            default=0.12,
+            show_default=True,
+            help="Layer height you print with, in mm. The first layer must be 0.2 mm.",
+        ),
+    ]
+    for option in reversed(options):
+        command = option(command)
+    return command
+
+
+@cli.command("color", short_help="Color lithophane for multi-color printers.")
+@click.argument("input_path", type=click.Path(exists=True, dir_okay=False))
+@click.option(
+    "--output",
+    "-o",
+    default=None,
+    help="Output .3mf file. Defaults to the input name with _color.3mf.",
+)
+@photo_options
+@click.option(
+    "--max-thick",
+    default=2.4,
+    show_default=True,
+    help="Largest thickness of the white relief in mm, on top of the color layers.",
+)
+@click.option(
+    "--min-thick",
+    default=0.4,
+    show_default=True,
+    help="Smallest thickness of the white relief in mm.",
+)
+@click.option(
+    "--frame-thick",
+    default=2.0,
+    show_default=True,
+    help="Width of the white frame in mm.",
+)
+@click.option(
+    "--absorption",
+    type=float,
+    default=ABSORPTION_PER_MM,
+    show_default=True,
+    help="How strongly the white filament dims light per mm.",
+)
+@click.option(
+    "--color-absorption",
+    type=float,
+    nargs=3,
+    default=(COLOR_ABSORPTION_PER_MM,) * 3,
+    show_default=True,
+    metavar="CYAN MAGENTA YELLOW",
+    help="How strongly each colored filament dims light per mm. Measure it with "
+    "color-tile and read-color-tile.",
+)
+@tile_options
+@click.option(
+    "--picture",
+    type=click.Path(dir_okay=False),
+    default=None,
+    help="Also save a PNG of the simulated result, lit from behind.",
+)
+def color(
+    input_path: str,
+    output: str | None,
+    max_thick: float,
+    min_thick: float,
+    frame_thick: float,
+    absorption: float,
+    color_absorption: tuple[float, float, float],
+    color_layers: int,
+    layer_height: float,
+    picture: str | None,
+    **options,
+):
+    """Turns a photo into a color lithophane of white, cyan, magenta and yellow.
+
+    For printers that change filament by themselves. Print it lying flat with a
+    first layer of 0.2 mm, the other layers at --layer-height and 100% infill. The
+    filament slots are 1 white, 2 yellow, 3 magenta and 4 cyan.
+
+    INPUT_PATH: Path to the source image file.
+    """
+    settings = {
+        "width_mm": options.pop("width"),
+        "height_mm": options.pop("height"),
+        "max_thickness": max_thick,
+        "min_thickness": min_thick,
+        "frame_thick_mm": frame_thick,
+        "absorption_per_mm": absorption,
+        "color_absorption": color_absorption,
+        "color_layers": color_layers,
+        "layer_mm": layer_height,
+        **options,
+    }
+    if output is None:
+        output = f"{os.path.splitext(input_path)[0]}_color.3mf"
+    start_time = time.perf_counter()
+    click.secho(f"Processing {input_path}...", fg="cyan")
+    try:
+        if picture is not None:
+            drawing = {k: v for k, v in settings.items() if k != "resolution"}
+            os.makedirs(os.path.dirname(os.path.abspath(picture)), exist_ok=True)
+            write_image(picture, render_color(input_path, **drawing))
+            click.secho(f"Picture saved to: {picture}", fg="green")
+        parts = color_lithophane(input_path, **settings)
+        save_color_3mf(parts, output)
+    except Exception as e:
+        raise click.ClickException(str(e)) from e
+    width, height, depth = parts["white"].vectors.max(axis=(0, 1))
+    click.secho(f"\nSuccess! 3MF saved to: {output}", fg="green", bold=True)
+    rows = [
+        ("Output File", os.path.abspath(output)),
+        ("Dimensions", f"{width:.1f} × {height:.1f} × {depth:.1f} mm"),
+        ("Filaments", ", ".join(parts)),
+        ("Layer Height", f"{layer_height:g} mm, first layer {BASE_MM:g} mm"),
+        ("Triangles", f"{sum(len(part) for part in parts.values()):,} facets"),
+        ("File Size", format_bytes(os.path.getsize(output))),
+        ("Time Elapsed", format_duration(time.perf_counter() - start_time)),
+    ]
+    click.echo(render_box("Lumina Color Lithophane Summary", rows))
+
+
+@cli.command("color-tile", short_help="Test chart to measure colored filaments with.")
+@click.option("--output", "-o", default="color_tile.3mf", show_default=True)
+@tile_options
+def color_tile(output: str, color_layers: int, layer_height: float):
+    """Generates a chart with 0 to 5 layers of cyan, magenta and yellow.
+
+    Print it lying flat, with the filaments and settings of your color lithophanes.
+    Light it from behind, take a photo of the smooth side and run "lumina
+    read-color-tile".
+    """
+    try:
+        save_color_3mf(color_test_tile(color_layers, layer_height), output)
+    except (OSError, ValueError) as e:
+        raise click.ClickException(str(e)) from e
+    click.secho(f"3MF saved to: {output}", fg="green", bold=True)
+
+
+@cli.command(
+    "read-color-tile", short_help="Measure colored filaments from a photo of the chart."
+)
+@click.argument("photo_path", type=click.Path(exists=True, dir_okay=False))
+@tile_options
+def read_color_tile(photo_path: str, color_layers: int, layer_height: float):
+    """Measures cyan, magenta and yellow filament, for the --color-absorption option.
+
+    Crop the photo to the edges of the chart, with cyan at the top and the clear
+    fields on the left. Use the layer options that the chart was made with. The
+    result is an estimate, because phones adjust photos.
+
+    PHOTO_PATH: Photo of the printed chart, lit evenly from behind.
+    """
+    try:
+        measured = measure_color_absorption(photo_path, color_layers, layer_height)
+    except (OSError, ValueError) as e:
+        raise click.ClickException(str(e)) from e
+    values = " ".join(f"{value:g}" for value in measured)
+    click.secho(f"Cyan, magenta, yellow: {values} per mm", fg="green", bold=True)
+    click.echo(f"Add this to your color lithophanes: --color-absorption {values}")
 
 
 @cli.command("test-tile", short_help="Test strip to measure a filament with.")

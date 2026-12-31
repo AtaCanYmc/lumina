@@ -9,12 +9,15 @@ description: Every lumina command and option for flat, curved and batch lithopha
 | :--- | :--- |
 | [`lumina flat`](#lumina-flat) | Turn an image into a lithophane |
 | [`lumina curved`](#lumina-curved) | Turn an image into a curved panel or cylinder lampshade |
+| [`lumina color`](#lumina-color) | Turn an image into a color lithophane for multi-color printers |
 | [`lumina batch`](#lumina-batch) | Turn a folder of photos into flat lithophanes |
 | [`lumina preview`](#lumina-preview) | Save a picture of the lit result without making an STL |
 | [`lumina base`](#lumina-base) | Make a tea-light base for a cylinder |
 | [`lumina mount`](#lumina-mount) | Make a clip that holds a panel in front of a nightlight |
 | [`lumina test-tile`](#lumina-test-tile) | Make a test strip to measure a filament with |
 | [`lumina read-tile`](#lumina-read-tile) | Measure a filament from a photo of the strip |
+| [`lumina color-tile`](#lumina-color-tile) | Make a test chart to measure colored filaments with |
+| [`lumina read-color-tile`](#lumina-read-color-tile) | Measure colored filaments from a photo of the chart |
 | [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
 | [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
 | [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
@@ -231,6 +234,54 @@ lumina read-tile tile.jpg
 ```
 
 Light the tile evenly from behind and crop the photo to its edges. The [printing guide](guide/printing.md#match-your-filament) describes each step.
+
+---
+
+### `lumina color`
+
+Turns an image into a flat color lithophane of white, cyan, magenta and yellow parts, for printers that change filament by themselves. The [color guide](guide/color.md) explains how to print it.
+
+```bash
+lumina color [OPTIONS] INPUT_PATH
+```
+
+`--width`, `--height`, `--crop`, `--crop-x`, `--crop-y`, `--mirror`, `--resolution`, `--brightness` and `--contrast` work as in [`lumina flat`](#lumina-flat). The other options are:
+
+| Option | Short | Default | Description |
+| :--- | :---: | :--- | :--- |
+| `--output` | `-o` | `<input>_color.3mf` | Path of the model. It has to be a `.3mf` file, because STL has no colors. |
+| `--max-thick` | | `2.4` | Largest thickness of the white relief in millimeters. The color layers, 2 mm by default, come on top of that. |
+| `--min-thick` | | `0.4` | Smallest thickness of the white relief in millimeters. |
+| `--frame-thick` | | `2.0` | Width of the white frame in millimeters. |
+| `--absorption` | | `1.2` | How strongly the white filament dims light per mm. Measure it with [`lumina read-tile`](#lumina-read-tile). |
+| `--color-absorption` | | `4.0 4.0 4.0` | The same for cyan, magenta and yellow, in that order. Measure it with [`lumina read-color-tile`](#lumina-read-color-tile). |
+| `--color-layers` | | `5` | Most layers of each color, from 1 to 20. |
+| `--layer-height` | | `0.12` | Layer height you print with, in millimeters. The first layer must be 0.2 mm. |
+| `--picture` | | none | Also saves a PNG of the simulated result, lit from behind. |
+
+---
+
+### `lumina color-tile`
+
+Generates a chart with 0 to 5 layers of cyan, magenta and yellow, to measure the filaments with. Print it lying flat.
+
+```bash
+lumina color-tile
+```
+
+`--output`, or `-o`, defaults to `color_tile.3mf`. `--color-layers` and `--layer-height` work as in [`lumina color`](#lumina-color).
+
+---
+
+### `lumina read-color-tile`
+
+Measures the three colored filaments from a photo of the printed chart. It prints the values for `--color-absorption`.
+
+```bash
+lumina read-color-tile chart.jpg
+```
+
+Crop the photo to the edges of the chart, with cyan at the top and the clear fields on the left. Pass the same `--color-layers` and `--layer-height` that the chart was made with.
 
 ---
 
