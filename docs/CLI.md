@@ -5,6 +5,10 @@
 | Command | Purpose |
 | :--- | :--- |
 | [`lumina flat`](#lumina-flat) | Turn an image into a lithophane STL |
+| [`lumina curved`](#lumina-curved) | Turn an image into a curved panel or cylinder lampshade |
+| [`lumina batch`](#lumina-batch) | Turn a folder of photos into flat lithophanes |
+| [`lumina base`](#lumina-base) | Make a tea-light base for a cylinder |
+| [`lumina mount`](#lumina-mount) | Make a clip that holds a panel in front of a nightlight |
 | [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
 | [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
 | [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
@@ -16,6 +20,10 @@
 - [Interactive Wizard](#interactive-wizard)
 - [Commands](#commands)
   - [`lumina flat`](#lumina-flat)
+  - [`lumina curved`](#lumina-curved)
+  - [`lumina batch`](#lumina-batch)
+  - [`lumina base`](#lumina-base)
+  - [`lumina mount`](#lumina-mount)
   - [`lumina spiral`](#lumina-spiral)
   - [`lumina view`](#lumina-view)
   - [`lumina gui`](#lumina-gui)
@@ -57,6 +65,8 @@ The wizard prompts step-by-step for:
 4. Output file path (a default is suggested).
 5. Final confirmation prompt before processing.
 
+The wizard covers `flat` and `spiral`. Use the commands below for curved shapes, batches and accessories.
+
 ---
 
 ## Commands
@@ -79,6 +89,7 @@ lumina flat [OPTIONS] INPUT_PATH
 | `--width` | `-w` | From photo | Target width in millimeters. |
 | `--height` | `-h` | From photo | Target height in millimeters. |
 | `--crop / --no-crop` | | `False` | With both dimensions set, crop the photo around its center instead of stretching it. |
+| `--mirror / --no-mirror` | | `False` | Mirror the image, so it reads correctly from the relief side instead of the flat side. |
 | `--max-thick` | | `3.0` | Maximum thickness in mm for darkest pixels. |
 | `--min-thick` | | `0.5` | Minimum thickness in mm for lightest pixels. |
 | `--frame-thick` | | `1.0` | Border frame width in millimeters. |
@@ -88,6 +99,85 @@ lumina flat [OPTIONS] INPUT_PATH
 | `--enhance / --no-enhance` | | `False` | Apply contrast enhancement before meshing. |
 | `--normalize / --no-normalize` | | `False` | Normalize grayscale levels across dynamic range before processing. |
 | `--preview` | `-p` | `False` | Launch 3D WebGL viewport in browser upon completion. |
+
+---
+
+### `lumina curved`
+
+Generates a curved panel that stands on its own, or a closed cylinder. The relief is on the outside, and the STL stands upright.
+
+```bash
+lumina curved [OPTIONS] INPUT_PATH
+```
+
+It takes every option of [`lumina flat`](#lumina-flat) except `--shape`, with the same size rules. `--mirror` makes the image read correctly from the inside.
+
+#### Options for `curved`
+
+| Option | Short | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--width` | `-w` | From photo | Width in millimeters, measured along the smooth inner wall. |
+| `--diameter` | `-d` | `None` | Inner diameter in millimeters. Use it instead of `--width`. |
+| `--angle` | `-a` | `120` | Arc in degrees, from 10 to 360. `360` makes a closed cylinder with a rim at the top and bottom. |
+
+`--min-thick` must be more than 0. A full cylinder from a portrait photo gets tall: at 80 mm diameter, a 2:3 photo is 379 mm high. Set `--height` with `--crop` to limit it.
+
+---
+
+### `lumina batch`
+
+Turns every JPG and PNG in a folder into a flat lithophane with shared settings. Subfolders are skipped.
+
+```bash
+lumina batch [OPTIONS] INPUT_DIR
+```
+
+It takes every option of [`lumina flat`](#lumina-flat) except `--preview`. `--output` is a folder and defaults to the input folder. Existing STL files with the same name are replaced.
+
+A photo that fails does not stop the others, but the command then exits with an error. If two photos differ only in their extension, the STL names keep it, as in `photo.jpg.stl`.
+
+---
+
+### `lumina base`
+
+Generates a base that holds an LED tea light. The cylinder slides over a raised plug and rests on the lip around it.
+
+```bash
+lumina base --diameter 80
+```
+
+#### Options for `base`
+
+| Option | Short | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--diameter` | `-d` | *required* | Inner diameter of the cylinder in millimeters. Use the value you gave `lumina curved`. |
+| `--light-diameter` | | `38.0` | Diameter of the tea light in millimeters. |
+| `--tolerance` | `-t` | `0.3` | Gap on each side in millimeters. Raise it if the parts fit too tightly. |
+| `--output` | `-o` | `tealight_base.stl` | Path for the destination STL file. |
+
+Use LED lights only. A flame melts PLA.
+
+---
+
+### `lumina mount`
+
+Generates a clip that snaps around a nightlight's round lamp holder and holds a flat panel in front of it.
+
+```bash
+lumina mount --socket-diameter 30
+```
+
+#### Options for `mount`
+
+| Option | Short | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--socket-diameter` | `-d` | *required* | Outer diameter of the lamp holder in millimeters. Nightlights differ, so measure yours. |
+| `--panel-thickness` | | `5.0` | Thickness of the panel at its bottom edge in millimeters, frame included. |
+| `--width` | `-w` | `40.0` | Width of the slot in millimeters. |
+| `--tolerance` | `-t` | `0.3` | Gap on each side in millimeters. Raise it if the parts fit too tightly. |
+| `--output` | `-o` | `nightlight_mount.stl` | Path for the destination STL file. |
+
+The default panel thickness matches a panel made with default settings: 3 mm of image plus 2 mm of frame. Use LED lights only. A hot bulb melts PLA.
 
 ---
 
@@ -106,7 +196,7 @@ lumina view [OPTIONS] STL_PATH
 | `--output` | `-o` | `None` | Save the generated standalone HTML viewer file. |
 | `--no-browser` | | `False` | Generate the HTML without opening the default web browser. |
 
-The page loads Three.js from a CDN, so viewing it requires an internet connection.
+The page includes the mesh and Three.js, so it opens without an internet connection.
 
 ---
 
@@ -150,6 +240,7 @@ Features:
 - Native drag-and-drop file ingestion zone with live thumbnail preview.
 - Dual-mode tabs: 3D Lithophane STL generator and Spiral Betty continuous line studio.
 - Live 2D boundary shape masking (`rect`, `circle`, `heart`).
+- Curved panels and cylinders, with the inside diameter shown for a matching base.
 - One-click chaining: Pipe generated Spiral Betty raster into a 3D circular lithophane STL.
 - Integrated button to launch the WebGL 3D physical backlight simulation.
 
@@ -175,13 +266,26 @@ lumina flat portrait.jpg --shape circle --width 120.0 --height 120.0 --crop --fr
 lumina flat photo.jpg --shape heart --width 100 --height 100 --crop --enhance --max-thick 3.2 --min-thick 0.6
 ```
 
-### 4. Standard Spiral Betty Art
+### 4. Cylinder Lampshade with a Matching Base
+
+```bash
+lumina curved panorama.jpg --angle 360 --diameter 80 --height 120 --crop
+lumina base --diameter 80
+```
+
+### 5. Folder of Photos at 80 mm Width
+
+```bash
+lumina batch photos/ --output stl/ --width 80
+```
+
+### 6. Standard Spiral Betty Art
 
 ```bash
 lumina spiral portrait.jpg --radius 80.0 --lines 35
 ```
 
-### 5. High-Resolution Spiral for Laser Engraving
+### 7. High-Resolution Spiral for Laser Engraving
 
 ```bash
 lumina spiral sketch.jpg --radius 150.0 --lines 60 --resolution 10 --angle-step 0.02

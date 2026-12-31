@@ -78,10 +78,10 @@
           </p>
           <div class="hero-actions">
             <a class="button" href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Mac</a>
-            <a class="quiet-link" href="#install">Install with pip or Homebrew</a>
+            <a class="quiet-link" href="#install">Intel Mac, pip or Homebrew</a>
           </div>
           <p class="hero-note">
-            Free and MIT licensed. The Mac app needs Apple Silicon and macOS 12 or later.
+            Free and MIT licensed. The Mac app needs macOS 12 or later.
             <span class="version">Current release: 1.3.0</span> <!-- x-release-please-version -->
           </p>
         </div>
@@ -150,6 +150,13 @@
             <code>lumina spiral photo.jpg --lines 45</code>
           </li>
         </ul>
+        <h3>Or bend it into a lamp</h3>
+        <p class="section-intro">
+          Curved panels stand on their own. A full cylinder has no gap where the photo's
+          edges meet, and fits over a printed base for an LED tea light.
+        </p>
+        <div class="command"><code>lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop</code><button type="button" class="copy">Copy</button></div>
+        <div class="command"><code>lumina base --diameter 80</code><button type="button" class="copy">Copy</button></div>
       </div>
     </section>
 
@@ -174,8 +181,8 @@
               brightness and distance, or switch to the solid and wireframe views.
             </p>
             <p>
-              It opens in your browser and loads Three.js from a CDN, so the viewer needs
-              an internet connection. The mesh itself stays in the local file.
+              It opens in your browser as a single local file that holds the mesh and the
+              viewer, so it works without an internet connection.
             </p>
           </div>
           <img src="assets/viewport.webp" width="1800" height="1067" alt="The Lumina viewer showing a backlit lithophane with controls for light temperature, intensity, contrast and distance" loading="lazy">
@@ -199,6 +206,7 @@
             <tr><th scope="row">Filament</th><td>White or natural PLA</td></tr>
             <tr><th scope="row">Orientation</th><td>Vertical, aligned with the Y axis</td></tr>
             <tr><th scope="row">Mesh resolution</th><td>5 px/mm by default; 3 px/mm makes a file about a third of the size</td></tr>
+            <tr><th scope="row">Slicer presets</th><td><a href="https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md">Bambu Studio, PrusaSlicer and Cura</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -210,8 +218,9 @@
         <div class="install-list">
           <div class="install-item">
             <h3>Mac app</h3>
-            <p>Lumina Studio for Apple Silicon, macOS 12 or later. No Python needed.</p>
-            <a class="button" href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Mac</a>
+            <p>Lumina Studio for macOS 12 or later. No Python needed.</p>
+            <a class="button" href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg">Download for Apple Silicon</a>
+            <a class="quiet-link" href="https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg">Download for Intel</a>
           </div>
           <div class="install-item">
             <h3>Python: desktop app and command line</h3>
@@ -246,8 +255,8 @@
             <p>Set only the width or the height, and the other follows the photo. If you need both, add <code>--crop</code> to trim the photo around its center. For a true circle, set width and height to the same value and crop.</p>
           </details>
           <details>
-            <summary>Why is the relief side mirrored?</summary>
-            <p>The picture reads the right way round from the flat side. Put the lamp behind the relief and look at the flat face, or mirror the model in your slicer if you want the relief facing you.</p>
+            <summary>Which side should face me?</summary>
+            <p>A flat panel reads the right way round from its flat side, with the lamp behind the relief. Add <code>--mirror</code> if you want the relief facing you. Curved shapes have the relief on the outside and read correctly from there.</p>
           </details>
           <details>
             <summary>macOS will not open the app. What do I do?</summary>

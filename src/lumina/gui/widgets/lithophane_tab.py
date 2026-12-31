@@ -1,3 +1,4 @@
+import math
 import os
 import tempfile
 import time
@@ -11,18 +12,20 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
+    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSlider,
     QVBoxLayout,
     QWidget,
 )
 
-from lumina import flat_lithophane, get_mesh_stats, open_viewer
+from lumina import curved_lithophane, flat_lithophane, get_mesh_stats, open_viewer
 from lumina.core.image_service import crop_to_aspect, fit_dimensions
 from lumina.core.shapes import ShapeFactory
 from lumina.gui.widgets.dropzone import ImageDropZone
@@ -30,19 +33,30 @@ from lumina.gui.widgets.dropzone import ImageDropZone
 PREVIEW_MAX_PX = 1000
 MIN_SIZE_MM, MAX_SIZE_MM = 10.0, 500.0
 
+# Label and internal name, in the order shown
+SHAPES = [
+    ("Rectangle", "rect"),
+    ("Circle", "circle"),
+    ("Heart", "heart"),
+    ("Curved panel", "curved"),
+    ("Cylinder", "cylinder"),
+]
+CURVED_SHAPES = ("curved", "cylinder")
+
 
 class LithophaneWorker(QObject):
     finished = Signal(object, float)  # mesh_obj, elapsed
     error = Signal(str)
 
-    def __init__(self, kwargs):
+    def __init__(self, build, kwargs):
         super().__init__()
+        self.build = build
         self.kwargs = kwargs
 
     def run(self):
         try:
             start = time.perf_counter()
-            mesh_obj = flat_lithophane(**self.kwargs)
+            mesh_obj = self.build(**self.kwargs)
             elapsed = time.perf_counter() - start
             self.finished.emit(mesh_obj, elapsed)
         except Exception as e:
@@ -155,11 +169,23 @@ class LithophaneTab(QWidget):
 
         shape_layout.addWidget(QLabel("Shape:"), 0, 0)
         self.combo_shape = QComboBox()
-        self.combo_shape.addItems(["Rectangle", "Circle", "Heart"])
-        self.combo_shape.currentIndexChanged.connect(self.update_2d_preview)
+        self.combo_shape.addItems([label for label, _ in SHAPES])
+        self.combo_shape.currentIndexChanged.connect(self.on_shape_changed)
         shape_layout.addWidget(self.combo_shape, 0, 1)
 
-        shape_layout.addWidget(QLabel("Resolution:"), 1, 0)
+        self.label_curve = QLabel()
+        shape_layout.addWidget(self.label_curve, 1, 0)
+        self.spin_angle = QDoubleSpinBox()
+        self.spin_angle.setRange(10.0, 350.0)
+        self.spin_angle.setDecimals(0)
+        self.spin_angle.setSingleStep(10.0)
+        self.spin_angle.setValue(120.0)
+        self.spin_angle.setSuffix("°")
+        shape_layout.addWidget(self.spin_angle, 1, 1)
+        self.label_diameter = QLabel()
+        shape_layout.addWidget(self.label_diameter, 1, 1)
+
+        shape_layout.addWidget(QLabel("Resolution:"), 2, 0)
         res_box = QHBoxLayout()
         self.slider_res = QSlider(Qt.Horizontal)
         self.slider_res.setRange(1, 8)
@@ -170,14 +196,21 @@ class LithophaneTab(QWidget):
         )
         res_box.addWidget(self.slider_res)
         res_box.addWidget(self.label_res)
-        shape_layout.addLayout(res_box, 1, 1)
+        shape_layout.addLayout(res_box, 2, 1)
 
         opt_box = QHBoxLayout()
         self.chk_enhance = QCheckBox("Enhance Contrast")
         self.chk_normalize = QCheckBox("Normalize")
         opt_box.addWidget(self.chk_enhance)
         opt_box.addWidget(self.chk_normalize)
-        shape_layout.addLayout(opt_box, 2, 0, 1, 2)
+        self.chk_mirror = QCheckBox("Mirror")
+        self.chk_mirror.setToolTip(
+            "Flat shapes read correctly from the flat side, curved shapes from the "
+            "outside. Mirror the image to view it from the other side."
+        )
+        opt_box.addWidget(self.chk_mirror)
+        shape_layout.addLayout(opt_box, 3, 0, 1, 2)
+        self.on_shape_changed()
 
         left_layout.addWidget(shape_group)
 
@@ -211,7 +244,17 @@ class LithophaneTab(QWidget):
         left_layout.addWidget(self.btn_generate)
 
         left_layout.addStretch()
-        main_layout.addWidget(left_panel)
+
+        # Scroll in short windows instead of squeezing the controls
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(left_panel)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setFixedWidth(
+            left_panel.minimumWidth() + scroll.verticalScrollBar().sizeHint().width()
+        )
+        main_layout.addWidget(scroll)
 
         # Right Column: Preview & Results
         right_panel = QWidget()
@@ -328,6 +371,7 @@ class LithophaneTab(QWidget):
                 width_mm=self.spin_width.value(),
                 height_mm=None,
                 frame_mm=self.spin_frame_w.value(),
+                side_frames=self.get_selected_shape() != "cylinder",
             )
             self.spin_height.blockSignals(True)
             # A derived height may exceed the limits for manual input. Widen the
@@ -337,11 +381,22 @@ class LithophaneTab(QWidget):
             )
             self.spin_height.setValue(height)
             self.spin_height.blockSignals(False)
+        # A full circle, so the width along the inner wall is its circumference
+        diameter = self.spin_width.value() / math.pi
+        self.label_diameter.setText(f"{diameter:.1f} mm inside")
         self.update_2d_preview()
 
+    def on_shape_changed(self):
+        shape = self.get_selected_shape()
+        self.label_curve.setVisible(shape in CURVED_SHAPES)
+        self.label_curve.setText("Arc:" if shape == "curved" else "Diameter:")
+        self.spin_angle.setVisible(shape == "curved")
+        self.label_diameter.setVisible(shape == "cylinder")
+        # A cylinder has no side frames, so its height can change too.
+        self.on_size_changed()
+
     def get_selected_shape(self) -> str:
-        idx = self.combo_shape.currentIndex()
-        return ["rect", "circle", "heart"][idx]
+        return SHAPES[self.combo_shape.currentIndex()][1]
 
     def update_2d_preview(self):
         if not self.drop_zone.image_path or self.preview_source is None:
@@ -350,7 +405,8 @@ class LithophaneTab(QWidget):
         try:
             img = self.preview_source
             frame = 2 * self.spin_frame_w.value()
-            inner_w = self.spin_width.value() - frame
+            shape = self.get_selected_shape()
+            inner_w = self.spin_width.value() - (0 if shape == "cylinder" else frame)
             inner_h = self.spin_height.value() - frame
             fit = self.get_selected_fit()
             if fit != "keep" and inner_w > 0 and inner_h > 0:
@@ -360,8 +416,8 @@ class LithophaneTab(QWidget):
                     img = self.resize_for_preview(img, inner_w, inner_h)
 
             h, w = img.shape[:2]
-            shape = self.get_selected_shape()
-            mask = ShapeFactory.get_strategy(shape).create_mask(h, w)
+            outline = "rect" if shape in CURVED_SHAPES else shape
+            mask = ShapeFactory.get_strategy(outline).create_mask(h, w)
 
             # Apply alpha/darkening outside mask
             preview_img = img.copy()
@@ -402,11 +458,18 @@ class LithophaneTab(QWidget):
             "resolution": self.slider_res.value(),
             "enhance": self.chk_enhance.isChecked(),
             "normalize": self.chk_normalize.isChecked(),
-            "shape": self.get_selected_shape(),
+            "mirror": self.chk_mirror.isChecked(),
         }
+        shape = self.get_selected_shape()
+        if shape in CURVED_SHAPES:
+            build = curved_lithophane
+            kwargs["angle"] = 360.0 if shape == "cylinder" else self.spin_angle.value()
+        else:
+            build = flat_lithophane
+            kwargs["shape"] = shape
 
         self.worker_thread = QThread()
-        self.worker = LithophaneWorker(kwargs)
+        self.worker = LithophaneWorker(build, kwargs)
         self.worker.moveToThread(self.worker_thread)
 
         self.worker_thread.started.connect(self.worker.run)
@@ -427,8 +490,15 @@ class LithophaneTab(QWidget):
 
         # Update stats
         stats = get_mesh_stats(mesh_obj)
-        self.lbl_stat_dims.setText(f"{stats['width_mm']} × {stats['height_mm']} mm")
-        self.lbl_stat_thick.setText(f"{stats['min_z']} .. {stats['max_z']} mm")
+        size = f"{stats['width_mm']} × {stats['height_mm']}"
+        relief = f"{stats['min_z']} .. {stats['max_z']}"
+        if self.worker.build is curved_lithophane:
+            # A curved mesh stands upright, so z is its height
+            size += f" × {stats['depth_mm']}"
+            settings = self.worker.kwargs
+            relief = f"{settings['min_thickness']} .. {settings['max_thickness']}"
+        self.lbl_stat_dims.setText(f"{size} mm")
+        self.lbl_stat_thick.setText(f"{relief} mm")
         self.lbl_stat_facets.setText(f"{stats['facets']:,} facets")
         self.lbl_stat_weight.setText(f"{stats['weight_grams']} g (PLA)")
 

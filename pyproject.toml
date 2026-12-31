@@ -39,7 +39,7 @@ gui = ["PySide6>=6.5.0"]
 lumina = "lumina.cli:main"
 
 [tool.setuptools.package-data]
-lumina = ["templates/*.html"]
+lumina = ["templates/*.html", "templates/vendor/*"]
 
 [tool.ruff]
 line-length = 120

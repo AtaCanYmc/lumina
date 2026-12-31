@@ -159,6 +159,7 @@ figcaption { margin-top: 0.5rem; color: var(--text-soft); font-size: 0.9375rem; 
 .shapes { background: var(--dusk); color: #e9edf0; --focus: #ffc987; }
 .section-intro { color: #c3ccd6; }
 .shape-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 3rem; }
+.shape-list + h3 { margin-top: 3.5rem; }
 .shape-list h3 { margin-top: 1.25rem; }
 .shape-list code { display: block; margin-top: 0.5rem; color: #c3ccd6; line-height: 1.6; }
 .shape-list img { filter: drop-shadow(0 0 2.25rem rgb(255 190 115 / 0.3)); }

@@ -1,9 +1,10 @@
 import os
+import re
 from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from lumina import flat_lithophane
+from lumina import curved_lithophane, flat_lithophane
 from lumina.cli import cli
 from lumina.core.viewer import generate_viewer_html, get_mesh_stats, open_viewer
 
@@ -122,3 +123,24 @@ def test_cli_flat_with_preview_flag(tmp_path):
         assert result.exit_code == 0
         assert "Launching 3D interactive viewport in browser..." in result.output
         assert mock_open.called
+
+
+def test_viewer_page_needs_no_network():
+    html = generate_viewer_html(b"solid test\nendsolid test")
+    assert not re.search(r"(?:src|href|from|import)\W{0,4}https?://", html)
+    assert "unpkg" not in html
+    # Three.js and its two add-ons are embedded, with no placeholder left over
+    assert html.count("data:text/javascript;base64,") == 3
+    assert not re.search(r"__[A-Z_0-9]+__", html)
+
+
+def test_curved_stl_header_tells_the_viewer_its_radius(tmp_path):
+    path = tmp_path / "curved.stl"
+    curved_lithophane(
+        "assets/images/example_input.jpg",
+        angle=360,
+        diameter_mm=40,
+        height_mm=30,
+        resolution=1,
+    ).save(str(path))
+    assert b"lumina-curved r=20.000" in path.read_bytes()[:80]

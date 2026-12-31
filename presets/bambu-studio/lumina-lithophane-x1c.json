@@ -1,0 +1,11 @@
+{
+  "type": "process",
+  "name": "Lumina Lithophane @BBL X1C",
+  "print_settings_id": "Lumina Lithophane @BBL X1C",
+  "from": "User",
+  "inherits": "0.12mm Fine @BBL X1C",
+  "version": "1.9.0.0",
+  "layer_height": "0.12",
+  "sparse_infill_density": "100%",
+  "sparse_infill_pattern": "zig-zag"
+}

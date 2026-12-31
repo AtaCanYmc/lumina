@@ -1,0 +1,11 @@
+{
+  "type": "process",
+  "name": "Lumina Lithophane @BBL A1",
+  "print_settings_id": "Lumina Lithophane @BBL A1",
+  "from": "User",
+  "inherits": "0.12mm Fine @BBL A1",
+  "version": "1.9.0.0",
+  "layer_height": "0.12",
+  "sparse_infill_density": "100%",
+  "sparse_infill_pattern": "zig-zag"
+}

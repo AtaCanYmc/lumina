@@ -1,4 +1,5 @@
 import os
+import time
 
 import cv2
 import numpy as np
@@ -128,3 +129,43 @@ def test_cli_gui_help():
     result = runner.invoke(cli, ["gui", "--help"])
     assert result.exit_code == 0
     assert "Lumina Studio" in result.output
+
+
+def test_curved_shapes_in_lithophane_tab(qapp, tmp_path):
+    path = str(tmp_path / "wide.png")
+    cv2.imwrite(path, np.tile(np.arange(200, dtype=np.uint8), (100, 1)))
+
+    tab = LithophaneTab()
+    tab.drop_zone.set_image(path)
+    assert tab.spin_angle.isHidden()
+    assert tab.spin_height.value() == 51.0  # (100 - 2) / 2 + 2
+
+    tab.combo_shape.setCurrentIndex(3)
+    assert tab.get_selected_shape() == "curved"
+    assert not tab.spin_angle.isHidden()
+
+    tab.combo_shape.setCurrentIndex(4)
+    assert tab.get_selected_shape() == "cylinder"
+    assert tab.spin_angle.isHidden()
+    assert tab.label_diameter.text() == "31.8 mm inside"
+    assert tab.spin_height.value() == 52.0  # no side frames: 100 / 2 + 2
+
+
+@pytest.mark.parametrize("index", [0, 3, 4])
+def test_lithophane_tab_generates_each_kind_of_shape(qapp, index):
+    tab = LithophaneTab()
+    tab.drop_zone.set_image("assets/images/example_input.jpg")
+    tab.spin_width.setValue(40)
+    tab.slider_res.setValue(1)
+    tab.combo_shape.setCurrentIndex(index)
+    tab.chk_mirror.setChecked(True)
+
+    tab.start_generation()
+    deadline = time.monotonic() + 20
+    while tab.mesh_obj is None and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.01)
+
+    assert tab.mesh_obj is not None, tab.label_preview.text()
+    assert tab.worker.kwargs["mirror"] is True
+    os.remove(tab.temp_stl_path)

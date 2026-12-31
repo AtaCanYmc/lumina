@@ -1,15 +1,19 @@
 import os
 import time
+from pathlib import Path
 
 import click
 import cv2
 
 from lumina import (
     __version__,
+    curved_lithophane,
     flat_lithophane,
     generate_spiral_betty_png,
     get_mesh_stats,
+    nightlight_mount,
     open_viewer,
+    tealight_base,
 )
 
 BANNER = """
@@ -85,114 +89,115 @@ def cli(ctx: click.Context):
         click.echo(ctx.get_help())
 
 
-@cli.command()
-@click.argument("input_path", type=click.Path(exists=True))
-@click.option(
+def shared_options(command):
+    """Adds the photo, thickness and frame options common to every lithophane command."""
+    options = [
+        click.option(
+            "--width",
+            "-w",
+            type=float,
+            default=None,
+            help="Width in mm. Leave out to match the photo's proportions.",
+        ),
+        click.option(
+            "--height",
+            "-h",
+            type=float,
+            default=None,
+            help="Height in mm. Leave out to match the photo's proportions.",
+        ),
+        click.option(
+            "--crop/--no-crop",
+            default=False,
+            help="With both dimensions set, crop the photo instead of stretching it.",
+        ),
+        click.option(
+            "--mirror/--no-mirror",
+            default=False,
+            help="Mirror the image, to view the lithophane from its other side.",
+        ),
+        click.option(
+            "--max-thick",
+            default=3.0,
+            help="Maximum thickness (for dark areas) in mm.",
+        ),
+        click.option(
+            "--min-thick",
+            default=0.5,
+            help="Minimum thickness (for light areas) in mm.",
+        ),
+        click.option(
+            "--frame-thick",
+            default=1.0,
+            help="Width of the frame border in mm.",
+        ),
+        click.option(
+            "--frame-height",
+            default=2.0,
+            help="Height of the frame border in mm (0 to auto-match max height).",
+        ),
+        click.option(
+            "--resolution", "-r", default=5, help="Resolution in pixels per mm."
+        ),
+        click.option(
+            "--enhance/--no-enhance",
+            default=False,
+            help="Enhance image contrast before processing.",
+        ),
+        click.option(
+            "--normalize/--no-normalize",
+            default=False,
+            help="Normalize image before processing.",
+        ),
+    ]
+    for option in reversed(options):
+        command = option(command)
+    return command
+
+
+output_option = click.option(
     "--output",
     "-o",
     default=None,
     help="Output STL file path. Defaults to input filename with .stl extension.",
 )
-@click.option(
-    "--width",
-    "-w",
-    type=float,
-    default=None,
-    help="Width in mm. Leave out to match the photo's proportions.",
-)
-@click.option(
-    "--height",
-    "-h",
-    type=float,
-    default=None,
-    help="Height in mm. Leave out to match the photo's proportions.",
-)
-@click.option(
-    "--crop/--no-crop",
-    default=False,
-    help="With both --width and --height, crop the photo instead of stretching it.",
-)
-@click.option(
-    "--max-thick", default=3.0, help="Maximum thickness (for dark areas) in mm."
-)
-@click.option(
-    "--min-thick", default=0.5, help="Minimum thickness (for light areas) in mm."
-)
-@click.option("--frame-thick", default=1.0, help="Thickness of the frame border in mm.")
-@click.option(
-    "--frame-height",
-    default=2.0,
-    help="Height of the frame border in mm (0 to auto-match max height).",
-)
-@click.option("--resolution", "-r", default=5, help="Resolution in pixels per mm.")
-@click.option(
+shape_option = click.option(
     "--shape",
     type=click.Choice(["rect", "circle", "heart"]),
     default="rect",
     help="Shape of the lithophane.",
 )
-@click.option(
-    "--enhance/--no-enhance",
-    default=False,
-    help="Enhance image contrast before processing.",
-)
-@click.option(
-    "--normalize/--no-normalize",
-    default=False,
-    help="Normalize image before processing.",
-)
-@click.option(
+preview_option = click.option(
     "--preview",
     "-p",
     is_flag=True,
     default=False,
     help="Launch 3D WebGL viewport in browser upon completion.",
 )
-def flat(
+
+
+def save_mesh(mesh_obj, output: str) -> None:
+    """Saves a mesh as STL, creating the folder if needed."""
+    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
+    mesh_obj.save(output)
+
+
+def generate_stl(
+    label: str,
+    build,
     input_path: str,
     output: str | None,
-    width: float | None,
-    height: float | None,
-    crop: bool,
-    max_thick: float,
-    min_thick: float,
-    frame_thick: float,
-    frame_height: float,
-    resolution: int,
-    shape: str,
-    enhance: bool,
-    normalize: bool,
+    shape_rows: list[tuple[str, str]],
     preview: bool,
-):
-    """Generates a flat lithophane STL from an image.
-
-    The photo keeps its proportions unless both --width and --height are set.
-    With neither, the result fits within 100 x 150 mm.
-
-    INPUT_PATH: Path to the source image file.
-    """
+    settings: dict,
+) -> None:
+    """Builds a lithophane, saves it and prints a summary."""
     start_time = time.perf_counter()
     click.secho(f"Processing {input_path}...", fg="cyan")
 
     try:
-        click.secho(
-            f"→ [1/3] Reading image and building mesh ({shape})...",
-            dim=True,
-        )
-        mesh_obj = flat_lithophane(
-            image_path=input_path,
-            width_mm=width,
-            height_mm=height,
-            max_thickness=max_thick,
-            min_thickness=min_thick,
-            frame_thick_mm=frame_thick,
-            frame_height_mm=frame_height,
-            resolution=resolution,
-            enhance=enhance,
-            normalize=normalize,
-            shape=shape,
-            crop=crop,
-        )
+        click.secho(f"→ [1/3] Reading image and building mesh ({label})...", dim=True)
+        mesh_obj = build(image_path=input_path, **settings)
 
         click.secho("→ [2/3] Lithophane mesh computation complete.", dim=True)
 
@@ -200,30 +205,34 @@ def flat(
             base, _ = os.path.splitext(input_path)
             output = f"{base}.stl"
 
-        output_dir = os.path.dirname(os.path.abspath(output))
-        if output_dir:
-            os.makedirs(output_dir, exist_ok=True)
-
         click.secho(f"→ [3/3] Saving STL to {output}...", dim=True)
-        mesh_obj.save(output)
+        save_mesh(mesh_obj, output)
 
         elapsed = time.perf_counter() - start_time
-        file_size = os.path.getsize(output) if os.path.exists(output) else 0
         stats = get_mesh_stats(mesh_obj)
-        triangle_count = stats["facets"]
-        weight_str = f"{stats['weight_grams']} g (PLA)"
+        size = f"{stats['width_mm']:.1f} × {stats['height_mm']:.1f}"
+        if build is curved_lithophane:
+            size += f" × {stats['depth_mm']:.1f}"
 
         click.secho(f"\nSuccess! STL saved to: {output}", fg="green", bold=True)
         summary_rows = [
             ("Output File", os.path.abspath(output)),
-            ("Dimensions", f"{stats['width_mm']:.1f} × {stats['height_mm']:.1f} mm"),
-            ("Thickness", f"{min_thick:.2f} mm (min) .. {max_thick:.2f} mm (max)"),
-            ("Frame", f"{frame_thick:.1f} mm width, {frame_height:.1f} mm height"),
-            ("Shape", shape),
-            ("Resolution", f"{resolution} px/mm"),
-            ("Triangles", f"{triangle_count:,} facets"),
-            ("Est. Weight", weight_str),
-            ("File Size", format_bytes(file_size)),
+            ("Dimensions", f"{size} mm"),
+            (
+                "Thickness",
+                f"{settings['min_thickness']:.2f} mm (min) .. "
+                f"{settings['max_thickness']:.2f} mm (max)",
+            ),
+            (
+                "Frame",
+                f"{settings['frame_thick_mm']:.1f} mm width, "
+                f"{settings['frame_height_mm']:.1f} mm height",
+            ),
+            *shape_rows,
+            ("Resolution", f"{settings['resolution']} px/mm"),
+            ("Triangles", f"{stats['facets']:,} facets"),
+            ("Est. Weight", f"{stats['weight_grams']} g (PLA)"),
+            ("File Size", format_bytes(os.path.getsize(output))),
             ("Time Elapsed", format_duration(elapsed)),
         ]
         click.echo(render_box("Lumina Lithophane Summary", summary_rows))
@@ -234,6 +243,267 @@ def flat(
 
     except Exception as e:
         raise click.ClickException(str(e)) from e
+
+
+def lithophane_settings(
+    width,
+    height,
+    crop,
+    mirror,
+    max_thick,
+    min_thick,
+    frame_thick,
+    frame_height,
+    resolution,
+    enhance,
+    normalize,
+) -> dict:
+    """Maps the values of shared_options to the Python API's argument names."""
+    return {
+        "width_mm": width,
+        "height_mm": height,
+        "crop": crop,
+        "mirror": mirror,
+        "max_thickness": max_thick,
+        "min_thickness": min_thick,
+        "frame_thick_mm": frame_thick,
+        "frame_height_mm": frame_height,
+        "resolution": resolution,
+        "enhance": enhance,
+        "normalize": normalize,
+    }
+
+
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@output_option
+@shared_options
+@shape_option
+@preview_option
+def flat(input_path: str, output: str | None, shape: str, preview: bool, **options):
+    """Generates a flat lithophane STL from an image.
+
+    The photo keeps its proportions unless both --width and --height are set.
+    With neither, the result fits within 100 x 150 mm.
+
+    The image reads correctly from the flat side. Add --mirror to view it from
+    the relief side.
+
+    INPUT_PATH: Path to the source image file.
+    """
+    generate_stl(
+        label=shape,
+        build=flat_lithophane,
+        input_path=input_path,
+        output=output,
+        shape_rows=[("Shape", shape)],
+        preview=preview,
+        settings={**lithophane_settings(**options), "shape": shape},
+    )
+
+
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@output_option
+@shared_options
+@click.option(
+    "--angle",
+    "-a",
+    type=click.FloatRange(10, 360),
+    default=120.0,
+    show_default=True,
+    help="Arc in degrees. 360 makes a closed cylinder.",
+)
+@click.option(
+    "--diameter",
+    "-d",
+    type=float,
+    default=None,
+    help="Inner diameter in mm. Use it instead of --width.",
+)
+@preview_option
+def curved(
+    input_path: str,
+    output: str | None,
+    angle: float,
+    diameter: float | None,
+    preview: bool,
+    **options,
+):
+    """Generates a curved panel or a cylinder lampshade from an image.
+
+    The relief is on the outside and the image reads correctly from there. The
+    width is measured along the smooth inner wall. The STL stands upright, ready
+    to print.
+
+    INPUT_PATH: Path to the source image file.
+    """
+    generate_stl(
+        label="cylinder" if angle == 360 else f"{angle:g}° arc",
+        build=curved_lithophane,
+        input_path=input_path,
+        output=output,
+        shape_rows=[("Shape", "cylinder" if angle == 360 else f"{angle:g}° arc")],
+        preview=preview,
+        settings={
+            **lithophane_settings(**options),
+            "angle": angle,
+            "diameter_mm": diameter,
+        },
+    )
+
+
+PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png"}
+
+
+@cli.command(short_help="Turn a folder of photos into flat lithophane STLs.")
+@click.argument("input_dir", type=click.Path(exists=True, file_okay=False))
+@click.option(
+    "--output",
+    "-o",
+    default=None,
+    help="Folder for the STL files. Defaults to the input folder.",
+)
+@shared_options
+@shape_option
+def batch(input_dir: str, output: str | None, shape: str, **options):
+    """Turns every JPG and PNG in a folder into a flat lithophane STL.
+
+    All photos share the same settings. A photo that fails does not stop the
+    others, but the command then exits with an error. Subfolders are skipped.
+
+    INPUT_DIR: Folder with the source photos.
+    """
+    photos = sorted(
+        path
+        for path in Path(input_dir).iterdir()
+        if path.is_file()
+        and path.suffix.lower() in PHOTO_SUFFIXES
+        and not path.name.startswith(".")
+    )
+    if not photos:
+        raise click.ClickException(f"No JPG or PNG photos found in {input_dir}")
+
+    settings = {**lithophane_settings(**options), "shape": shape}
+    output_dir = Path(output or input_dir)
+    # photo.jpg and photo.png would both be saved as photo.stl
+    stems = [path.stem.lower() for path in photos]
+    failed = 0
+    for number, photo in enumerate(photos, start=1):
+        shared_stem = stems.count(photo.stem.lower()) > 1
+        target = output_dir / f"{photo.name if shared_stem else photo.stem}.stl"
+        progress = f"[{number}/{len(photos)}] {photo.name}"
+        try:
+            save_mesh(flat_lithophane(image_path=str(photo), **settings), str(target))
+        except Exception as e:
+            failed += 1
+            click.secho(f"{progress}: {e}", fg="red", err=True)
+        else:
+            click.echo(f"{progress} → {target} ({format_bytes(target.stat().st_size)})")
+
+    if failed:
+        raise click.ClickException(f"{failed} of {len(photos)} photos failed.")
+    click.secho(f"\nSuccess! {len(photos)} STL files saved.", fg="green", bold=True)
+
+
+tolerance_option = click.option(
+    "--tolerance",
+    "-t",
+    default=0.3,
+    show_default=True,
+    help="Gap on each side in mm. Raise it if the parts fit too tightly.",
+)
+
+
+def generate_part(build, output: str, **settings) -> None:
+    """Builds an accessory, saves it and prints its size."""
+    try:
+        mesh_obj = build(**settings)
+        save_mesh(mesh_obj, output)
+    except Exception as e:
+        raise click.ClickException(str(e)) from e
+    stats = get_mesh_stats(mesh_obj)
+    click.secho(f"Success! STL saved to: {output}", fg="green", bold=True)
+    click.echo(
+        f"{stats['width_mm']:.1f} × {stats['height_mm']:.1f} × "
+        f"{stats['depth_mm']:.1f} mm, {stats['weight_grams']} g (PLA)"
+    )
+
+
+@cli.command(short_help="Tea-light base for a cylinder lampshade.")
+@click.option(
+    "--diameter",
+    "-d",
+    type=float,
+    required=True,
+    help="Inner diameter of the cylinder in mm.",
+)
+@click.option(
+    "--light-diameter",
+    default=38.0,
+    show_default=True,
+    help="Diameter of the LED tea light in mm.",
+)
+@tolerance_option
+@click.option("--output", "-o", default="tealight_base.stl", show_default=True)
+def base(diameter: float, light_diameter: float, tolerance: float, output: str):
+    """Generates a base that holds an LED tea light inside a cylinder.
+
+    Use the same --diameter as for "lumina curved --angle 360". Use LED lights
+    only: a flame or a hot bulb melts PLA.
+    """
+    generate_part(
+        tealight_base,
+        output,
+        shade_diameter_mm=diameter,
+        light_diameter_mm=light_diameter,
+        tolerance_mm=tolerance,
+    )
+
+
+@cli.command(short_help="Clip that holds a flat panel in front of a nightlight.")
+@click.option(
+    "--socket-diameter",
+    "-d",
+    type=float,
+    required=True,
+    help="Outer diameter of the nightlight's round lamp holder in mm.",
+)
+@click.option(
+    "--panel-thickness",
+    default=5.0,
+    show_default=True,
+    help="Thickness of the panel at its bottom edge in mm, frame included.",
+)
+@click.option(
+    "--width",
+    "-w",
+    default=40.0,
+    show_default=True,
+    help="Width of the slot in mm.",
+)
+@tolerance_option
+@click.option("--output", "-o", default="nightlight_mount.stl", show_default=True)
+def mount(
+    socket_diameter: float,
+    panel_thickness: float,
+    width: float,
+    tolerance: float,
+    output: str,
+):
+    """Generates a clip that holds a flat panel in front of a nightlight.
+
+    Nightlights differ, so measure the lamp holder first. Use LED lights only: a
+    hot bulb melts PLA.
+    """
+    generate_part(
+        nightlight_mount,
+        output,
+        socket_diameter_mm=socket_diameter,
+        panel_thickness_mm=panel_thickness,
+        width_mm=width,
+        tolerance_mm=tolerance,
+    )
 
 
 @cli.command(
@@ -382,6 +652,7 @@ def interactive(ctx: click.Context):
             width=width,
             height=height or None,
             crop=False,
+            mirror=False,
             max_thick=max_thick,
             min_thick=min_thick,
             frame_thick=frame_thick,

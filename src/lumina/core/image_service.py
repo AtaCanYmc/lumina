@@ -131,6 +131,7 @@ def fit_dimensions(
     width_mm: float | None,
     height_mm: float | None,
     frame_mm: float = 0.0,
+    side_frames: bool = True,
 ) -> tuple[float, float]:
     """Fills in missing outer dimensions so the photo keeps its proportions.
 
@@ -143,6 +144,7 @@ def fit_dimensions(
         width_mm (float | None): Outer width, or None to derive it.
         height_mm (float | None): Outer height, or None to derive it.
         frame_mm (float): Frame width on each side in mm.
+        side_frames (bool): False if only the top and bottom have a frame, as on a cylinder.
 
     Returns:
         tuple[float, float]: Outer width and height in mm. With neither given,
@@ -152,16 +154,15 @@ def fit_dimensions(
         return width_mm, height_mm
 
     border = 2 * frame_mm
+    side = border if side_frames else 0.0
     if width_mm is not None:
-        return width_mm, (width_mm - border) * photo_height / photo_width + border
+        return width_mm, (width_mm - side) * photo_height / photo_width + border
     if height_mm is not None:
-        return (height_mm - border) * photo_width / photo_height + border, height_mm
+        return (height_mm - border) * photo_width / photo_height + side, height_mm
 
     max_width, max_height = DEFAULT_SIZE_MM
-    scale = min(
-        (max_width - border) / photo_width, (max_height - border) / photo_height
-    )
-    return photo_width * scale + border, photo_height * scale + border
+    scale = min((max_width - side) / photo_width, (max_height - border) / photo_height)
+    return photo_width * scale + side, photo_height * scale + border
 
 
 def crop_to_aspect(img: np.ndarray, width: float, height: float) -> np.ndarray:

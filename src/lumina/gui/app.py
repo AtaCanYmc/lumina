@@ -158,7 +158,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"Lumina Studio • v{__version__}")
-        self.resize(1020, 720)
+        self.resize(1040, 800)
         self.setMinimumSize(880, 620)
         self.setStyleSheet(DARK_STYLESHEET)
 
