@@ -265,7 +265,7 @@ def generate_spiral_betty_png(
 
     Args:
         image_path (str | np.ndarray): Path to the input image, or a grayscale image
-            that was already read.
+            that was already read, uint8 or float from 0 to 1.
         radius_mm (float, optional): Target radius in mm. Defaults to 100.0.
         resolution (int, optional): Image resolution in pixels per mm. Defaults to 5.
         lines (int, optional): Number of lines. Defaults to 30.
@@ -288,6 +288,8 @@ def generate_spiral_betty_png(
         if isinstance(image_path, np.ndarray)
         else read_image(image_path, is_grayscale=True)
     )
+    if img.dtype != np.uint8:
+        img = np.round(img * 255).astype(np.uint8)
 
     img = resize_image(
         img=img, width=radius_mm * 2, height=radius_mm * 2, resolution=resolution

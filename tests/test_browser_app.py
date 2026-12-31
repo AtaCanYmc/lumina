@@ -194,3 +194,19 @@ def test_parts_and_filament(bridge, tmp_path):
     assert is_closed(mesh.Mesh.from_file(path))
     wrong = json.dumps(["base", {**sizes, "light_diameter_mm": 100}, path])
     assert "error" in json.loads(bridge.call("save_part", wrong))
+
+
+def test_spiral_keeps_the_tones_after_an_adjustment(bridge, tmp_path):
+    # Dark on the left, light on the right
+    photo = np.tile(np.linspace(20, 235, 300).astype(np.uint8), (300, 1))
+    cv2.imwrite(str(tmp_path / "photo.png"), photo)
+    call(bridge, "load_photo", str(tmp_path / "photo.png"))
+    settings = {"lines": 20, "contrast": 0, "crop_x": 0.5, "crop_y": 0.5}
+    ink = {}
+    for brightness in (-20, 0, 20):
+        path = str(tmp_path / "spiral.png")
+        call(bridge, "draw_spiral", {**settings, "brightness": brightness}, path)
+        line = cv2.imread(path, cv2.IMREAD_UNCHANGED)[:, :, 3]
+        assert line[:, :500].mean() > 1.3 * line[:, 500:].mean()
+        ink[brightness] = line.mean()
+    assert ink[-20] > ink[0] > ink[20]

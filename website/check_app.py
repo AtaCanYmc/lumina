@@ -133,6 +133,11 @@ def check_spiral(page: Page, folder: Path) -> None:
     expect(preview).not_to_have_attribute("src", drawn)
     picture = cv2.imread(path, cv2.IMREAD_UNCHANGED)
     assert picture.shape == (1000, 1000, 4), picture.shape
+    page.get_by_label("Brightness").fill("60")
+    brighter = cv2.imread(
+        str(download(page, "Download PNG", folder)), cv2.IMREAD_UNCHANGED
+    )
+    assert brighter[:, :, 3].mean() < picture[:, :, 3].mean()
     # The line crosses the way from the middle to the edge once per turn.
     line = picture[500, 500:, 3] > 127
     assert abs(np.count_nonzero(np.diff(line.astype(int)) == 1) - 20) <= 1

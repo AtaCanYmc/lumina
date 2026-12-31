@@ -126,9 +126,7 @@ def save_viewer(path: str) -> dict:
 
 def draw_spiral(settings: dict, path: str) -> dict:
     """Draws the middle or the chosen part of the photo, cropped to a square."""
-    photo = crop_to_aspect(
-        state["small"], 1, 1, settings["crop_x"], settings["crop_y"]
-    )
+    photo = crop_to_aspect(state["small"], 1, 1, settings["crop_x"], settings["crop_y"])
     photo = adjust_tones(photo, settings["brightness"], settings["contrast"])
     cv2.imwrite(path, lumina.generate_spiral_betty_png(photo, lines=settings["lines"]))
     return {}
