@@ -13,13 +13,16 @@ Lumina Studio does the same work as the command line, with a preview that follow
 
 1. Drop a photo on the window, or click to choose one.
 2. Set the width. **Photo** decides the height: keep the proportions, crop to fit, or stretch to fit.
-3. Choose a shape. **Curved panel** adds an arc setting. **Cylinder** shows the inside diameter, which you need for a [matching base](lamps.md#tea-light-base).
+3. Choose a shape. **Curved panel** adds an arc setting. **Cylinder** shows the inside diameter, which you need for a [matching base](lamps.md#tea-light-base). **Custom outline** takes the [shape from a picture](shapes.md#your-own-outline).
 4. Adjust the photo. The preview shows the panel lit from behind.
     - **Brightness** and **Contrast** change the whole photo. **Normalize** uses the full range from black to white, and **Enhance** brings out small details.
     - With **Crop to fit**, drag the preview to choose what to keep. You can also click it and use the arrow keys.
+    - **Caption** adds a line of text below the photo.
     - **Match filament** bends the thickness to [suit your filament](printing.md#match-your-filament).
 5. Check the expected file size under the resolution slider, then press **Generate Lithophane**. The app asks first if the file would be very large.
 6. Check the size and estimated weight, then press **Save STL or 3MF** or open the 3D viewer.
+
+Set **Loop hole** to add a loop on top of a flat shape. 4 mm suits string.
 
 Tick **Mirror** to view a flat panel from its relief side.
 

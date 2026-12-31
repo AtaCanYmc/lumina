@@ -1,5 +1,7 @@
 import shutil
 
+import cv2
+import numpy as np
 import pytest
 from click.testing import CliRunner
 from stl import mesh
@@ -119,3 +121,25 @@ def test_tile_commands(tmp_path):
     result = runner.invoke(cli, ["read-tile", PHOTO])
     assert result.exit_code == 1
     assert "Crop the photo" in result.output
+
+
+def test_caption_outline_and_loop(tmp_path):
+    photo, outline = str(tmp_path / "photo.png"), str(tmp_path / "outline.png")
+    cv2.imwrite(photo, np.full((200, 300), 128, dtype=np.uint8))
+    img = np.full((100, 100), 255, dtype=np.uint8)
+    cv2.circle(img, (50, 50), 40, 0, -1)
+    cv2.imwrite(outline, img)
+    model, picture = str(tmp_path / "a.stl"), str(tmp_path / "a.png")
+    runner = CliRunner()
+    small = ["-w", "50", "-r", "2"]
+    for options in (["--caption", "Hi"], ["--outline", outline, "--loop", "4"]):
+        result = runner.invoke(cli, ["flat", photo, "-o", model, *small, *options])
+        assert result.exit_code == 0, result.output
+        assert ("custom outline" in result.output) == ("--outline" in options)
+        result = runner.invoke(cli, ["preview", photo, "-o", picture, *options])
+        assert result.exit_code == 0, result.output
+
+    for options in (["--loop", "4"], ["--outline", outline]):
+        result = runner.invoke(cli, ["preview", photo, "--angle", "90", *options])
+        assert result.exit_code == 2
+        assert "--loop cannot be combined" in result.output

@@ -21,8 +21,10 @@
 | `--brightness` | 0 | -100 to 100 |
 | `--contrast` | 0 | -100 to 100 |
 | `--absorption` | off | Matches the tones to a filament. Only use a value from `lumina read-tile` |
+| `--caption` | none | One line below the photo. Not for circles, hearts and outlines |
+| `--caption-height` | 8.0 | mm, part of the height |
 
-- `flat` and `preview` add `--shape rect|circle|heart`.
+- `flat`, `batch` and `preview` add `--shape rect|circle|heart`, `--outline FILE` and `--loop MM`.
 - `curved` and `preview` add `--angle` (10 to 360) and `--diameter`.
 - `batch` adds `--format 3mf`.
 - `flat` and `curved` add `--preview`, which opens the 3D viewer in a browser, and `--yes`, which skips the question before a very large file.

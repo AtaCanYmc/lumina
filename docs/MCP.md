@@ -70,6 +70,10 @@ It takes the parameters of [`create_lithophane`](#create_lithophane), except `ou
 | `brightness` | number | `0` | `-100` to `100` |
 | `contrast` | number | `0` | `-100` to `100` |
 | `absorption_per_mm` | number | none | How strongly the filament dims light, [measured with a test tile](guide/printing.md#match-your-filament) |
+| `caption` | string | none | One line of text below the photo, for `rect`, `curved` and `cylinder` |
+| `caption_height_mm` | number | `8` | Height of the caption |
+| `outline_path` | string | none | Picture to use as the shape: black on a white or transparent background, in one piece. Leave `shape` at `rect`. Without both sizes, the model keeps the proportions of the outline |
+| `loop_mm` | number | `0` | Adds a loop on top of a flat shape, with a hole of this diameter. It comes on top of `height_mm` |
 | `mirror` | boolean | `false` | Mirror the image |
 | `min_thickness_mm` | number | `0.5` | Thickness of white areas |
 | `max_thickness_mm` | number | `3.0` | Thickness of black areas |

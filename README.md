@@ -53,6 +53,7 @@
 - **Parts for a lamp.** A base for an LED tea light and a clip for a nightlight, both with adjustable tolerance.
 - **See it lit before you print.** The 3D viewer simulates a lamp behind the mesh, in one HTML file that works offline.
 - **Tones that fit your filament.** A printed test tile measures how much light the plastic blocks, and the thickness follows it.
+- **Made for gifts.** Add a caption or a hanging loop, or take the outline from a picture.
 - **Made to automate.** Convert a folder with one command, or call the Python API.
 - **Works with AI agents.** Claude and other MCP clients can inspect a photo, preview it lit and save the STL.
 
@@ -113,6 +114,9 @@ The lithophanes and parts are rendered from models Lumina made, with simulated l
 | Cylinder lampshade | `lumina curved photo.jpg --angle 360 --diameter 80 -h 120 --crop` |
 | Tea-light base | `lumina base --diameter 80` |
 | Nightlight clip | `lumina mount --socket-diameter 30` |
+| Your own outline | `lumina flat photo.jpg --outline star.png -w 100` |
+| Loop for hanging | `lumina flat photo.jpg --loop 4` |
+| Caption | `lumina flat photo.jpg --caption "Ayşe & Çağrı"` |
 | Keep the top of a tall photo | `lumina flat photo.jpg -w 100 -h 100 --crop --crop-y 0` |
 | 3MF, about a quarter of the size | `lumina flat photo.jpg -o photo.3mf` |
 | Filament test tile | `lumina test-tile` |
