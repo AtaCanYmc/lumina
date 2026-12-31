@@ -5,6 +5,7 @@ const statusLine = $("status");
 let photo = null; // { file, name, width, height }
 let outline = null; // { file, width, height }
 let photoInWorker = false;
+let outlineInWorker = false;
 
 function say(message, isError = false) {
   statusLine.textContent = message;
@@ -21,6 +22,7 @@ function dropWorker() {
   worker?.terminate();
   worker = null;
   photoInWorker = false;
+  outlineInWorker = false;
   for (const { reject } of waiting.values()) {
     reject(new Error("Something went wrong in the mesh engine. Check your connection and try again."));
   }
@@ -103,10 +105,10 @@ async function openPhoto(file) {
 
 /** Sends the files again if the worker had to be replaced. */
 async function restoreFiles() {
-  if (photoInWorker) return;
-  await sendFile("load_photo", "/tmp/photo", photo.file);
-  if (outline) await sendFile("load_outline", "/tmp/outline", outline.file);
+  if (!photoInWorker) await sendFile("load_photo", "/tmp/photo", photo.file);
   photoInWorker = true;
+  if (outline && !outlineInWorker) await sendFile("load_outline", "/tmp/outline", outline.file);
+  outlineInWorker = Boolean(outline);
 }
 
 // Settings
@@ -127,13 +129,15 @@ function showShapeFields() {
 /** Which side of the photo is cut off: "x", "y" or none. */
 function cropAxis() {
   const shape = $("shape").value;
-  const width = $("width").valueAsNumber;
-  const height = $("height").valueAsNumber;
+  // The photo fills the area inside the frame. A cylinder has no side frames.
+  const frame = 2 * $("frame-width").valueAsNumber;
+  let width = $("width").valueAsNumber;
+  width = shape === "cylinder" ? width * Math.PI : width - frame;
+  const height = $("height").valueAsNumber - frame;
   let target = width / height;
   if (shape === "circle" || shape === "heart") target = 1;
-  if (shape === "cylinder") target *= Math.PI;
   if (shape === "outline" && outline && !height) target = outline.width / outline.height;
-  if (!photo || !target) return null;
+  if (!photo || !(target > 0)) return null;
   const ratio = photo.width / photo.height / target;
   if (Math.abs(ratio - 1) < 0.01) return null;
   return ratio > 1 ? "x" : "y";
@@ -210,8 +214,7 @@ async function refresh() {
     image.hidden = false;
     if (!outdated) say("");
   } catch (error) {
-    $("make").disabled = true;
-    say(error.message, true);
+    say(`No preview: ${error.message}`, true); // The model has its own checks
   }
   drawing = false;
   $("stage").removeAttribute("aria-busy");
@@ -336,6 +339,7 @@ $("outline").addEventListener("input", async (event) => {
   try {
     await restoreFiles();
     if (file) outline = await loadImage("load_outline", "/tmp/outline", file);
+    outlineInWorker = Boolean(outline);
     refresh();
   } catch (error) {
     $("make").disabled = true;

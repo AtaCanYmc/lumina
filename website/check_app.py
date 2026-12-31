@@ -81,6 +81,8 @@ def check(page: Page, folder: Path) -> None:
     corners = np.stack([np.cos(turn), np.sin(turn)], axis=1) * radius[:, None] + 150
     cv2.fillPoly(star, [corners.astype(np.int32)], (0, 0, 0, 255))
     cv2.imwrite(str(folder / "star.png"), star)
+    tall = np.tile(np.linspace(0, 255, 480, dtype=np.uint8), (1000, 1))
+    cv2.imwrite(str(folder / "tall.png"), tall)
     page.get_by_label("Shape", exact=True).select_option("outline")
     expect(status).to_have_text("Choose a picture of the shape.")
     page.get_by_label("Picture of the shape").set_input_files(folder / "star.png")
@@ -91,6 +93,21 @@ def check(page: Page, folder: Path) -> None:
     model = mesh.Mesh.from_file(str(download(page, "Download STL", folder)))
     assert is_closed(model)
     assert abs(np.ptp(model.x) - 100) < 0.01
+
+    # A crashed engine is replaced and gets both files again
+    page.evaluate("workers.at(-1).dispatchEvent(new Event('error'))")
+    drawn = preview.get_attribute("src")
+    page.locator("#photo").set_input_files(folder / "tall.png")
+    expect(preview).not_to_have_attribute("src", drawn)
+    expect(status).to_have_text("")
+    assert page.evaluate("workers.length") == 2
+
+    # The frame changes which side of this photo is cut off
+    page.get_by_label("Shape", exact=True).select_option("rect")
+    page.get_by_label("Height (mm)", exact=True).fill("200")
+    expect(page.locator("#crop-label")).to_have_text("Move the photo up or down")
+    page.get_by_label("Frame width (mm)").fill("10")
+    expect(page.locator("#crop-label")).to_have_text("Move the photo sideways")
 
     # Mistakes
     page.get_by_label("Shape", exact=True).select_option("cylinder")
@@ -124,6 +141,11 @@ def main(site: str, browser_name: str = "chrome") -> None:
                 else problems.append(f"Request to {request.url}")
             ),
         )
+        context.add_init_script("""
+            window.workers = [];
+            window.Worker = class extends Worker {
+                constructor(...args) { super(...args); workers.push(this); }
+            };""")
         page = context.new_page()
         page.on("pageerror", lambda error: problems.append(str(error)))
         page.goto(address + "app/")
