@@ -7,15 +7,7 @@ from stl import mesh
 
 from .core.accessory_service import nightlight_mount, tealight_base
 from .core.curved_service import FULL_CIRCLE, image_to_curved_stl
-from .core.image_service import (
-    crop_to_aspect,
-    enhance_contrast,
-    fit_dimensions,
-    normalize_image,
-    read_image,
-    resize_image,
-    to_spiral,
-)
+from .core.image_service import prepare_photo, read_image, resize_image, to_spiral
 from .core.stl_service import image_to_flat_stl
 from .core.viewer import generate_viewer_html, get_mesh_stats, open_viewer
 
@@ -77,7 +69,7 @@ def flat_lithophane(
     Returns:
         mesh.Mesh: Generated STL mesh.
     """
-    img, width_mm, height_mm = _prepare_photo(
+    img, width_mm, height_mm = prepare_photo(
         image_path=image_path,
         width_mm=width_mm,
         height_mm=height_mm,
@@ -158,7 +150,7 @@ def curved_lithophane(
             raise ValueError("diameter_mm must be a positive number.")
         width_mm = math.pi * diameter_mm * angle / FULL_CIRCLE
 
-    img, width_mm, height_mm = _prepare_photo(
+    img, width_mm, height_mm = prepare_photo(
         image_path=image_path,
         width_mm=width_mm,
         height_mm=height_mm,
@@ -184,71 +176,6 @@ def curved_lithophane(
         frame_height_mm=frame_height_mm,
         resolution=resolution,
     )
-
-
-def _prepare_photo(
-    image_path: str,
-    width_mm: float | None,
-    height_mm: float | None,
-    max_thickness: float,
-    min_thickness: float,
-    frame_mm: float,
-    resolution: int,
-    enhance: bool,
-    normalize: bool,
-    crop: bool,
-    mirror: bool,
-    side_frames: bool = True,
-) -> tuple[np.ndarray, float, float]:
-    """Validates the settings and resizes the photo to the area inside the frame.
-
-    Returns:
-        tuple[np.ndarray, float, float]: Grayscale image, and the outer width and height in mm.
-    """
-    if any(size is not None and size <= 0 for size in (width_mm, height_mm)):
-        raise ValueError("width_mm and height_mm must be positive numbers.")
-    if resolution <= 0:
-        raise ValueError("resolution must be a positive number.")
-    if frame_mm < 0:
-        raise ValueError("frame_thick_mm cannot be negative.")
-    if min_thickness < 0:
-        raise ValueError("min_thickness cannot be negative.")
-    if min_thickness >= max_thickness:
-        raise ValueError("min_thickness must be less than max_thickness.")
-
-    img = read_image(image_path, is_grayscale=True)
-    width_mm, height_mm = fit_dimensions(
-        photo_width=img.shape[1],
-        photo_height=img.shape[0],
-        width_mm=width_mm,
-        height_mm=height_mm,
-        frame_mm=frame_mm,
-        side_frames=side_frames,
-    )
-
-    inner_width = width_mm - (2 * frame_mm if side_frames else 0)
-    inner_height = height_mm - 2 * frame_mm
-    if inner_width <= 0 or inner_height <= 0:
-        raise ValueError(
-            f"Frame thickness ({frame_mm} mm) is too large for image dimensions "
-            f"({width_mm:g}x{height_mm:g} mm). Inner area must be greater than zero."
-        )
-
-    if crop:
-        img = crop_to_aspect(img, inner_width, inner_height)
-
-    if normalize:
-        img = normalize_image(img)
-
-    if enhance:
-        img = enhance_contrast(img)
-
-    img = resize_image(
-        img=img, width=inner_width, height=inner_height, resolution=resolution
-    )
-    if mirror:
-        img = np.fliplr(img)
-    return img, width_mm, height_mm
 
 
 def generate_spiral_betty_png(

@@ -37,6 +37,7 @@
 - [Quick Start](#quick-start)
 - [Examples](#examples)
 - [Python Library](#python-library)
+- [AI Agents](#ai-agents)
 - [Lumina Studio](#lumina-studio)
 - [Printing](#printing)
 - [How It Works](#how-it-works)
@@ -52,6 +53,7 @@
 - **Parts for a lamp.** A base for an LED tea light and a clip for a nightlight, both with adjustable tolerance.
 - **See it lit before you print.** The 3D viewer simulates a lamp behind the mesh, in one HTML file that works offline.
 - **Made to automate.** Convert a folder with one command, or call the Python API.
+- **Works with AI agents.** Claude and other MCP clients can inspect a photo, preview it lit and save the STL.
 
 ## Install
 
@@ -129,6 +131,16 @@ print(get_mesh_stats(mesh)["weight_grams"])
 ```
 
 `flat_lithophane`, `curved_lithophane`, `tealight_base` and `nightlight_mount` return a [numpy-stl](https://pypi.org/project/numpy-stl/) mesh. The [API reference](https://atacanymc.com.tr/lumina/API/) documents every public function.
+
+## AI Agents
+
+Lumina has an [MCP](https://modelcontextprotocol.io) server. Add it to Claude Code with the folder that holds your photos:
+
+```bash
+claude mcp add lumina -- uvx --from "lumina-tools[mcp]" lumina mcp ~/Pictures
+```
+
+Then ask for "a heart lithophane of beach.jpg, 10 cm wide". The agent only reaches the folders you name. [Setup for other clients, tools and privacy](https://atacanymc.com.tr/lumina/guide/ai-agents/).
 
 ## Lumina Studio
 

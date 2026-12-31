@@ -1,7 +1,10 @@
+import math
+
 import cv2
 import numpy as np
 from stl import Mesh, mesh
 
+from .image_service import fit_dimensions, read_image
 from .shapes import ShapeFactory
 
 # Building a mesh takes about 7 times the memory of its STL file. Above this
@@ -19,6 +22,27 @@ def estimate_stl_bytes(
     """
     filled = ShapeFactory.get_strategy(shape).create_mask(200, 200).mean()
     return int(width_mm * height_mm * resolution**2 * filled * 100)
+
+
+def expected_stl_bytes(photo_path: str, settings: dict) -> int:
+    """Estimates the STL size for the arguments of a lithophane function."""
+    width, height = settings["width_mm"], settings["height_mm"]
+    angle = settings.get("angle")
+    if settings.get("diameter_mm") is not None:
+        width = math.pi * settings["diameter_mm"] * angle / 360
+    if width is None or height is None:
+        photo_height, photo_width = read_image(photo_path, is_grayscale=True).shape
+        width, height = fit_dimensions(
+            photo_width,
+            photo_height,
+            width,
+            height,
+            frame_mm=settings["frame_thick_mm"],
+            side_frames=angle != 360,
+        )
+    return estimate_stl_bytes(
+        width, height, settings["resolution"], settings.get("shape", "rect")
+    )
 
 
 def add_frame_to_z(

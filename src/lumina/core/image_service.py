@@ -233,6 +233,71 @@ def crop_to_aspect(img: np.ndarray, width: float, height: float) -> np.ndarray:
     return img[top : top + crop_h, left : left + crop_w]
 
 
+def prepare_photo(
+    image_path: str,
+    width_mm: float | None,
+    height_mm: float | None,
+    max_thickness: float,
+    min_thickness: float,
+    frame_mm: float,
+    resolution: float,
+    enhance: bool,
+    normalize: bool,
+    crop: bool,
+    mirror: bool,
+    side_frames: bool = True,
+) -> tuple[np.ndarray, float, float]:
+    """Validates the settings and resizes the photo to the area inside the frame.
+
+    Returns:
+        tuple[np.ndarray, float, float]: Grayscale image, and the outer width and height in mm.
+    """
+    if any(size is not None and size <= 0 for size in (width_mm, height_mm)):
+        raise ValueError("width_mm and height_mm must be positive numbers.")
+    if resolution <= 0:
+        raise ValueError("resolution must be a positive number.")
+    if frame_mm < 0:
+        raise ValueError("frame_thick_mm cannot be negative.")
+    if min_thickness < 0:
+        raise ValueError("min_thickness cannot be negative.")
+    if min_thickness >= max_thickness:
+        raise ValueError("min_thickness must be less than max_thickness.")
+
+    img = read_image(image_path, is_grayscale=True)
+    width_mm, height_mm = fit_dimensions(
+        photo_width=img.shape[1],
+        photo_height=img.shape[0],
+        width_mm=width_mm,
+        height_mm=height_mm,
+        frame_mm=frame_mm,
+        side_frames=side_frames,
+    )
+
+    inner_width = width_mm - (2 * frame_mm if side_frames else 0)
+    inner_height = height_mm - 2 * frame_mm
+    if inner_width <= 0 or inner_height <= 0:
+        raise ValueError(
+            f"Frame thickness ({frame_mm} mm) is too large for image dimensions "
+            f"({width_mm:g}x{height_mm:g} mm). Inner area must be greater than zero."
+        )
+
+    if crop:
+        img = crop_to_aspect(img, inner_width, inner_height)
+
+    if normalize:
+        img = normalize_image(img)
+
+    if enhance:
+        img = enhance_contrast(img)
+
+    img = resize_image(
+        img=img, width=inner_width, height=inner_height, resolution=resolution
+    )
+    if mirror:
+        img = np.fliplr(img)
+    return img, width_mm, height_mm
+
+
 def scale_image(
     img: np.ndarray, width_mm: int = 100, resolution: int = 10
 ) -> np.ndarray:

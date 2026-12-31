@@ -1,4 +1,3 @@
-import math
 import os
 import sys
 import time
@@ -16,13 +15,8 @@ from lumina import (
     open_viewer,
     tealight_base,
 )
-from lumina.core.image_service import (
-    PHOTO_SUFFIXES,
-    fit_dimensions,
-    read_image,
-    write_image,
-)
-from lumina.core.stl_service import LARGE_STL_BYTES, estimate_stl_bytes
+from lumina.core.image_service import PHOTO_SUFFIXES, write_image
+from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 from lumina.utils.common_utils import format_bytes
 
 BANNER = """
@@ -181,27 +175,6 @@ yes_option = click.option(
     default=False,
     help="Make very large files without asking.",
 )
-
-
-def expected_stl_bytes(input_path: str, settings: dict) -> int:
-    """Estimates the STL size for the settings of a lithophane command."""
-    width, height = settings["width_mm"], settings["height_mm"]
-    angle = settings.get("angle")
-    if settings.get("diameter_mm") is not None:
-        width = math.pi * settings["diameter_mm"] * angle / 360
-    if width is None or height is None:
-        photo_height, photo_width = read_image(input_path, is_grayscale=True).shape
-        width, height = fit_dimensions(
-            photo_width,
-            photo_height,
-            width,
-            height,
-            frame_mm=settings["frame_thick_mm"],
-            side_frames=angle != 360,
-        )
-    return estimate_stl_bytes(
-        width, height, settings["resolution"], settings.get("shape", "rect")
-    )
 
 
 def is_interactive() -> bool:
@@ -788,6 +761,32 @@ def gui():
         ) from e
 
     launch_gui()
+
+
+@cli.command("mcp", short_help="Let AI agents make lithophanes, over MCP.")
+@click.argument("folders", nargs=-1, type=click.Path(exists=True, file_okay=False))
+def mcp_command(folders: tuple[str, ...]):
+    """Runs an MCP server, so AI agents can use Lumina on this computer.
+
+    An MCP client such as Claude starts this command itself and talks to it over
+    standard input and output.
+
+    FOLDERS: Folders the agent may read photos from and save files to. Defaults
+    to the current folder.
+    """
+    try:
+        from lumina.mcp_server import create_server
+    except ImportError as e:
+        raise click.ClickException(
+            "The MCP server needs an extra package. "
+            'Install it with: pip install "lumina-tools[mcp]"'
+        ) from e
+
+    try:
+        server = create_server(folders or [os.getcwd()])
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+    server.run()
 
 
 cli.add_command(interactive, name="wizard")

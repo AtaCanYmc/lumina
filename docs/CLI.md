@@ -130,6 +130,18 @@ A photo that fails does not stop the others, but the command then exits with an 
 
 ---
 
+### `lumina mcp`
+
+Runs an MCP server, so AI agents can use Lumina on this computer. The agent's app starts this command itself. See [AI agents](guide/ai-agents.md) for the setup.
+
+```bash
+lumina mcp [FOLDER]...
+```
+
+The agent can only read and write inside the given folders, or the current folder if you name none. The whole disk is refused. It needs `pip install "lumina-tools[mcp]"`.
+
+---
+
 ### `lumina base`
 
 Generates a base that holds an LED tea light. The cylinder slides over a raised plug and rests on the lip around it.

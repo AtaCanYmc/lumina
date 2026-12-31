@@ -52,3 +52,4 @@ Lumina reads JPG, PNG, WebP, BMP and TIFF files, with 8 or 16 bits per channel. 
 - Choose a [size and shape](shapes.md).
 - Build a [lamp](lamps.md) from a curved panel or cylinder.
 - Set up your slicer with the [print settings](printing.md).
+- Let an [AI agent](ai-agents.md) do it for you.
