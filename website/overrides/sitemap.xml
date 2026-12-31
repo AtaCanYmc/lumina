@@ -1,8 +1,11 @@
-{#- Adds the landing page, which Zensical copies as a plain file and leaves out. -#}
+{#- Adds the landing page and the browser app, which Zensical copies as plain files and leaves out. -#}
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>{{ config.site_url }}</loc>
+  </url>
+  <url>
+    <loc>{{ config.site_url }}app/</loc>
   </url>
   {%- for page in pages -%}
     {%- if page.canonical_url %}
