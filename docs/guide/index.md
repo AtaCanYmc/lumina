@@ -1,0 +1,50 @@
+---
+description: Install Lumina and turn your first photo into a 3D-printable lithophane.
+---
+
+# Get Started
+
+Lumina turns a photo into a lithophane: a thin relief that shows the picture when light shines through it. You get an STL file to slice and print.
+
+## Install
+
+| You want | Install |
+| :--- | :--- |
+| A desktop app on a Mac | [Download for Apple Silicon](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos.dmg) or [Intel](https://github.com/AtaCanYmc/lumina/releases/latest/download/Lumina-macos-intel.dmg) |
+| The app and the command line | `pipx install "lumina-tools[gui]"` |
+| The command line and the Python library | `pip install lumina-tools` |
+| The command line, with Homebrew | `brew install AtaCanYmc/tap/lumina` |
+
+The Python packages need Python 3.10 or later and run on macOS, Linux and Windows. The Mac app needs macOS 12 or later and no Python. If macOS blocks it, see [Troubleshooting](troubleshooting.md#macos-will-not-open-the-app).
+
+## Make Your First Lithophane
+
+On the command line:
+
+```bash
+lumina flat photo.jpg --preview
+```
+
+This writes `photo.stl` next to the photo and opens it in the 3D viewer, lit from behind. The result fits within 100 x 150 mm and keeps the photo's proportions.
+
+In the [desktop app](desktop-app.md), drop a photo on the window, press **Generate 3D Lithophane**, then **Export STL File**.
+
+In Python:
+
+```python
+from lumina import flat_lithophane
+
+flat_lithophane("photo.jpg").save("photo.stl")
+```
+
+## Pick a Good Photo
+
+- **Strong contrast** works best. A lithophane only shows brightness, not color.
+- **A clear subject** reads better than fine detail. At the default resolution, one pixel is 0.2 mm.
+- **A flat, grey photo** gains from `--normalize`, which stretches it to the full brightness range, or `--enhance`, which raises local contrast.
+
+## Next Steps
+
+- Choose a [size and shape](shapes.md).
+- Build a [lamp](lamps.md) from a curved panel or cylinder.
+- Set up your slicer with the [print settings](printing.md).

@@ -1,0 +1,88 @@
+# Documentation at https://atacanymc.com.tr/lumina/guide/
+# Built with Zensical, which reads this file. docs/index.html is the hand-written
+# landing page, copied unchanged.
+site_name: Lumina
+site_description: Turn a photo into a 3D-printable lithophane, with a desktop app, a command line and a Python API.
+site_url: https://atacanymc.com.tr/lumina/
+repo_url: https://github.com/AtaCanYmc/lumina
+repo_name: AtaCanYmc/lumina
+edit_uri: edit/main/docs/
+copyright: MIT License
+
+docs_dir: docs
+
+theme:
+  name: material
+  custom_dir: website/overrides
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  font: false # no requests to Google Fonts
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme)"
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-auto
+        name: Use light theme
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Use dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Follow system theme
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+extra_css:
+  - stylesheets/docs.css
+
+extra:
+  homepage: https://atacanymc.com.tr/lumina/
+
+plugins:
+  - search
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Guide:
+      - Get started: guide/index.md
+      - Sizes and shapes: guide/shapes.md
+      - Lamps and curved panels: guide/lamps.md
+      - Desktop app: guide/desktop-app.md
+      - Printing: guide/printing.md
+      - Troubleshooting: guide/troubleshooting.md
+  - Reference:
+      - Command line: CLI.md
+      - Python API: API.md
+  - Project:
+      - Contributing: CONTRIBUTING.md
+      - Roadmap: https://github.com/AtaCanYmc/lumina/blob/main/ROADMAP.md
+      - Changelog: https://github.com/AtaCanYmc/lumina/blob/main/CHANGELOG.md
