@@ -20,6 +20,21 @@ def test_bambu_preset(path):
     assert preset["sparse_infill_density"] == "100%"
 
 
+@pytest.mark.parametrize(
+    "path",
+    sorted((PRESETS / "anycubic-slicer-next").glob("*.json")),
+    ids=lambda p: p.stem,
+)
+def test_anycubic_preset(path):
+    preset = json.loads(path.read_text(encoding="utf-8"))
+    printer = preset["name"].removeprefix("Lumina Lithophane ")
+    assert printer.startswith("@Anycubic Kobra ") and printer.endswith(" 0.4 nozzle")
+    assert preset["version"] and preset["print_settings_id"] == preset["name"]
+    assert preset["inherits"] == f"0.12mm Standard {printer}"
+    assert preset["layer_height"] == "0.12"
+    assert preset["sparse_infill_density"] == "100%"
+
+
 def test_prusaslicer_preset():
     parser = configparser.ConfigParser(interpolation=None)
     parser.read(PRESETS / "prusaslicer" / "lumina-lithophane.ini", encoding="utf-8")

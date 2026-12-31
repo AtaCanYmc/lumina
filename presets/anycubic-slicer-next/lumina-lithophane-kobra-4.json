@@ -1,0 +1,11 @@
+{
+  "type": "process",
+  "name": "Lumina Lithophane @Anycubic Kobra 4 0.4 nozzle",
+  "print_settings_id": "Lumina Lithophane @Anycubic Kobra 4 0.4 nozzle",
+  "from": "User",
+  "inherits": "0.12mm Standard @Anycubic Kobra 4 0.4 nozzle",
+  "version": "1.3.0.0",
+  "layer_height": "0.12",
+  "sparse_infill_density": "100%",
+  "sparse_infill_pattern": "zig-zag"
+}

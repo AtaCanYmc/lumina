@@ -148,7 +148,7 @@ Open any STL in the 3D viewer from the app, or with `lumina view model.stl`. You
 | Layer height | 0.12 mm or finer |
 | Filament | White or natural PLA |
 
-[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, PrusaSlicer and Cura set the infill and layer height. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
+[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura set the infill and layer height. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
 
 ## How It Works
 

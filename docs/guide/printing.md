@@ -17,7 +17,7 @@ Flat panels need to be stood upright in the slicer. Curved panels and cylinders 
 
 ## Slicer Presets
 
-Starting profiles set the infill and layer height for Bambu Studio, PrusaSlicer and Cura. [Download them and read how to import each one](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md).
+Starting profiles set the infill and layer height for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura. [Download them and read how to import each one](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md).
 
 ## Check Before You Print
 
