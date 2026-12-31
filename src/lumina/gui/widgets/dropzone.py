@@ -41,10 +41,6 @@ class ImageDropZone(QFrame):
         layout.setAlignment(Qt.AlignCenter)
         layout.setContentsMargins(16, 16, 16, 16)
 
-        self.icon_label = QLabel("📷")
-        self.icon_label.setAlignment(Qt.AlignCenter)
-        self.icon_label.setStyleSheet("font-size: 32px; background: transparent;")
-
         self.text_label = QLabel(self.default_title)
         self.text_label.setAlignment(Qt.AlignCenter)
         self.text_label.setWordWrap(True)
@@ -82,7 +78,6 @@ class ImageDropZone(QFrame):
         self.clear_btn.clicked.connect(self.clear_image)
         self.clear_btn.hide()
 
-        layout.addWidget(self.icon_label)
         layout.addWidget(self.text_label)
         layout.addWidget(self.preview_label)
         layout.addWidget(self.path_label)
@@ -165,7 +160,6 @@ class ImageDropZone(QFrame):
         )
         self.preview_label.setPixmap(scaled)
         self.preview_label.show()
-        self.icon_label.hide()
         self.text_label.hide()
         self.path_label.setText(os.path.basename(file_path))
         self.path_label.show()
@@ -178,6 +172,5 @@ class ImageDropZone(QFrame):
         self.preview_label.hide()
         self.path_label.hide()
         self.clear_btn.hide()
-        self.icon_label.show()
         self.text_label.setText(self.default_title)
         self.text_label.show()

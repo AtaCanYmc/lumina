@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -8,14 +9,19 @@ import click
 from lumina import (
     __version__,
     curved_lithophane,
+    filament_test_tile,
     flat_lithophane,
     generate_spiral_betty_png,
     get_mesh_stats,
+    measure_absorption,
     nightlight_mount,
     open_viewer,
+    save_mesh,
     tealight_base,
 )
-from lumina.core.image_service import PHOTO_SUFFIXES, write_image
+from lumina.core.batch_service import batch_targets, find_photos, run_batch
+from lumina.core.image_service import write_image
+from lumina.core.mesh_file import MESH_SUFFIXES
 from lumina.core.preview_service import render_backlit
 from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 from lumina.utils.common_utils import format_bytes
@@ -107,6 +113,18 @@ def shared_options(command):
             help="With both dimensions set, crop the photo instead of stretching it.",
         ),
         click.option(
+            "--crop-x",
+            type=click.FloatRange(0, 1),
+            default=0.5,
+            help="With --crop, the part to keep of a wide photo: 0 is left, 1 is right.",
+        ),
+        click.option(
+            "--crop-y",
+            type=click.FloatRange(0, 1),
+            default=0.5,
+            help="With --crop, the part to keep of a tall photo: 0 is top, 1 is bottom.",
+        ),
+        click.option(
             "--mirror/--no-mirror",
             default=False,
             help="Mirror the image, to view the lithophane from its other side.",
@@ -144,6 +162,25 @@ def shared_options(command):
             default=False,
             help="Normalize image before processing.",
         ),
+        click.option(
+            "--brightness",
+            type=click.FloatRange(-100, 100),
+            default=0.0,
+            help="Make the photo brighter or darker, from -100 to 100.",
+        ),
+        click.option(
+            "--contrast",
+            type=click.FloatRange(-100, 100),
+            default=0.0,
+            help="Raise or lower the contrast, from -100 to 100.",
+        ),
+        click.option(
+            "--absorption",
+            type=float,
+            default=None,
+            help="How strongly the filament dims light per mm, so the lit tones match "
+            "the photo. Measure it with test-tile and read-tile.",
+        ),
     ]
     for option in reversed(options):
         command = option(command)
@@ -154,7 +191,7 @@ output_option = click.option(
     "--output",
     "-o",
     default=None,
-    help="Output STL file path. Defaults to input filename with .stl extension.",
+    help="Output file, .stl or .3mf. Defaults to the input name with .stl.",
 )
 shape_option = click.option(
     "--shape",
@@ -196,12 +233,6 @@ def confirm_large_file(size: int, yes: bool) -> None:
         click.confirm("Continue?", abort=True)
 
 
-def save_mesh(mesh_obj, output: str) -> None:
-    """Saves a mesh as STL, creating the folder if needed."""
-    os.makedirs(os.path.dirname(os.path.abspath(output)), exist_ok=True)
-    mesh_obj.save(output)
-
-
 def generate_stl(
     label: str,
     build,
@@ -217,8 +248,15 @@ def generate_stl(
     click.secho(f"Processing {input_path}...", fg="cyan")
 
     try:
+        if output is None:
+            output = f"{os.path.splitext(input_path)[0]}.stl"
+        file_type = "3MF" if output.lower().endswith(".3mf") else "STL"
+
         expected = expected_stl_bytes(input_path, settings)
-        click.secho(f"→ Expected file size: {format_bytes(expected)}", dim=True)
+        size_text = format_bytes(expected)
+        if file_type == "3MF":
+            size_text = f"{format_bytes(expected // 4)} ({size_text} as STL)"
+        click.secho(f"→ Expected file size: {size_text}", dim=True)
         confirm_large_file(expected, yes)
 
         click.secho(f"→ [1/3] Reading image and building mesh ({label})...", dim=True)
@@ -226,11 +264,7 @@ def generate_stl(
 
         click.secho("→ [2/3] Lithophane mesh computation complete.", dim=True)
 
-        if output is None:
-            base, _ = os.path.splitext(input_path)
-            output = f"{base}.stl"
-
-        click.secho(f"→ [3/3] Saving STL to {output}...", dim=True)
+        click.secho(f"→ [3/3] Saving {file_type} to {output}...", dim=True)
         save_mesh(mesh_obj, output)
 
         elapsed = time.perf_counter() - start_time
@@ -239,7 +273,7 @@ def generate_stl(
         if build is curved_lithophane:
             size += f" × {stats['depth_mm']:.1f}"
 
-        click.secho(f"\nSuccess! STL saved to: {output}", fg="green", bold=True)
+        click.secho(f"\nSuccess! {file_type} saved to: {output}", fg="green", bold=True)
         summary_rows = [
             ("Output File", os.path.abspath(output)),
             ("Dimensions", f"{size} mm"),
@@ -264,7 +298,15 @@ def generate_stl(
 
         if preview:
             click.secho("\nLaunching 3D interactive viewport in browser...", fg="cyan")
-            open_viewer(output)
+            if file_type == "STL":
+                open_viewer(output)
+            else:
+                # The viewer reads STL only.
+                with tempfile.TemporaryDirectory() as folder:
+                    name = os.path.splitext(os.path.basename(output))[0]
+                    copy = os.path.join(folder, f"{name}.stl")
+                    mesh_obj.save(copy)
+                    open_viewer(copy)
 
     except click.Abort:
         raise
@@ -276,6 +318,8 @@ def lithophane_settings(
     width,
     height,
     crop,
+    crop_x,
+    crop_y,
     mirror,
     max_thick,
     min_thick,
@@ -284,12 +328,17 @@ def lithophane_settings(
     resolution,
     enhance,
     normalize,
+    brightness,
+    contrast,
+    absorption,
 ) -> dict:
     """Maps the values of shared_options to the Python API's argument names."""
     return {
         "width_mm": width,
         "height_mm": height,
         "crop": crop,
+        "crop_x": crop_x,
+        "crop_y": crop_y,
         "mirror": mirror,
         "max_thickness": max_thick,
         "min_thickness": min_thick,
@@ -298,6 +347,9 @@ def lithophane_settings(
         "resolution": resolution,
         "enhance": enhance,
         "normalize": normalize,
+        "brightness": brightness,
+        "contrast": contrast,
+        "absorption_per_mm": absorption,
     }
 
 
@@ -405,19 +457,33 @@ def largest_stl_bytes(photos: list[Path], settings: dict) -> int:
     return max(sizes)
 
 
-@cli.command(short_help="Turn a folder of photos into flat lithophane STLs.")
+@cli.command(short_help="Turn a folder of photos into flat lithophanes.")
 @click.argument("input_dir", type=click.Path(exists=True, file_okay=False))
 @click.option(
     "--output",
     "-o",
     default=None,
-    help="Folder for the STL files. Defaults to the input folder.",
+    help="Folder for the models. Defaults to the input folder.",
+)
+@click.option(
+    "--format",
+    "file_format",
+    type=click.Choice([suffix[1:] for suffix in MESH_SUFFIXES]),
+    default="stl",
+    help="File format of the models.",
 )
 @shared_options
 @shape_option
 @yes_option
-def batch(input_dir: str, output: str | None, shape: str, yes: bool, **options):
-    """Turns every photo in a folder into a flat lithophane STL.
+def batch(
+    input_dir: str,
+    output: str | None,
+    file_format: str,
+    shape: str,
+    yes: bool,
+    **options,
+):
+    """Turns every photo in a folder into a flat lithophane.
 
     Reads JPG, PNG, WebP, BMP and TIFF files, and HEIC with the heic extra.
 
@@ -426,40 +492,32 @@ def batch(input_dir: str, output: str | None, shape: str, yes: bool, **options):
 
     INPUT_DIR: Folder with the source photos.
     """
-    photos = sorted(
-        path
-        for path in Path(input_dir).iterdir()
-        if path.is_file()
-        and path.suffix.lower() in PHOTO_SUFFIXES
-        and not path.name.startswith(".")
-    )
+    photos = find_photos(input_dir)
     if not photos:
         raise click.ClickException(f"No photos found in {input_dir}")
 
     settings = {**lithophane_settings(**options), "shape": shape}
-    output_dir = Path(output or input_dir)
-    # photo.jpg and photo.png would both be saved as photo.stl, so they keep their
-    # full names. So does photo.jpg.png, whose stem is another photo's full name.
-    names = [path.name.lower() for path in photos]
-    stems = [path.stem.lower() for path in photos]
+    targets = batch_targets(photos, output or input_dir, f".{file_format}")
     confirm_large_file(largest_stl_bytes(photos, settings), yes)
     failed = 0
-    for number, photo in enumerate(photos, start=1):
-        stem = photo.stem.lower()
-        is_ambiguous = stems.count(stem) > 1 or stem in names
-        target = output_dir / f"{photo.name if is_ambiguous else photo.stem}.stl"
+    results = run_batch(flat_lithophane, photos, targets, settings)
+    for number, (photo, target, error) in enumerate(
+        zip(photos, targets, results), start=1
+    ):
         progress = f"[{number}/{len(photos)}] {photo.name}"
-        try:
-            save_mesh(flat_lithophane(image_path=str(photo), **settings), str(target))
-        except Exception as e:
+        if error:
             failed += 1
-            click.secho(f"{progress}: {e}", fg="red", err=True)
+            click.secho(f"{progress}: {error}", fg="red", err=True)
         else:
             click.echo(f"{progress} → {target} ({format_bytes(target.stat().st_size)})")
 
     if failed:
         raise click.ClickException(f"{failed} of {len(photos)} photos failed.")
-    click.secho(f"\nSuccess! {len(photos)} STL files saved.", fg="green", bold=True)
+    click.secho(
+        f"\nSuccess! {len(photos)} {file_format.upper()} files saved.",
+        fg="green",
+        bold=True,
+    )
 
 
 tolerance_option = click.option(
@@ -479,7 +537,7 @@ def generate_part(build, output: str, **settings) -> None:
     except Exception as e:
         raise click.ClickException(str(e)) from e
     stats = get_mesh_stats(mesh_obj)
-    click.secho(f"Success! STL saved to: {output}", fg="green", bold=True)
+    click.secho(f"Success! Saved to: {output}", fg="green", bold=True)
     click.echo(
         f"{stats['width_mm']:.1f} × {stats['height_mm']:.1f} × "
         f"{stats['depth_mm']:.1f} mm, {stats['weight_grams']} g (PLA)"
@@ -560,6 +618,35 @@ def mount(
         width_mm=width,
         tolerance_mm=tolerance,
     )
+
+
+@cli.command("test-tile", short_help="Test strip to measure a filament with.")
+@click.option("--output", "-o", default="test_tile.stl", show_default=True)
+def test_tile(output: str):
+    """Generates a strip with steps from 0.5 to 4 mm thick.
+
+    Print it upright with the settings of your lithophanes. Then hold it in front
+    of an even light, take a photo and run "lumina read-tile".
+    """
+    generate_part(filament_test_tile, output)
+
+
+@cli.command("read-tile", short_help="Measure a filament from a photo of the strip.")
+@click.argument("photo_path", type=click.Path(exists=True, dir_okay=False))
+def read_tile(photo_path: str):
+    """Measures how strongly a filament dims light, for the --absorption option.
+
+    Take the photo with the test tile lit evenly from behind, and crop it to the
+    edges of the tile. The result is an estimate, because phones adjust photos.
+
+    PHOTO_PATH: Photo of the printed test tile.
+    """
+    try:
+        absorption = measure_absorption(photo_path)
+    except (OSError, ValueError) as e:
+        raise click.ClickException(str(e)) from e
+    click.secho(f"Absorption: {absorption:g} per mm", fg="green", bold=True)
+    click.echo(f"Add this to your lithophanes: --absorption {absorption:g}")
 
 
 @cli.command(

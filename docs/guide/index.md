@@ -31,7 +31,7 @@ lumina flat photo.jpg --preview
 
 This writes `photo.stl` next to the photo and opens it in the 3D viewer, lit from behind. The result fits within 100 x 150 mm and keeps the photo's proportions.
 
-In the [desktop app](desktop-app.md), drop a photo on the window, press **Generate 3D Lithophane**, then **Export STL File**.
+In the [desktop app](desktop-app.md), drop a photo on the window, press **Generate Lithophane**, then **Save STL or 3MF**.
 
 In Python:
 

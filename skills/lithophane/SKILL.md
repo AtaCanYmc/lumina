@@ -13,10 +13,10 @@ Related skills: `lithophane-lamp` for lampshades and curved panels, `lithophane-
 ## Check the tool
 
 ```bash
-lumina preview --help
+lumina test-tile --help
 ```
 
-If this prints help, everything here works. Go on, whatever the version number says. If the command is missing, Lumina is not installed or is older than 1.4.0. Offer to install or upgrade it, and ask first, because that changes the user's system:
+If this prints help, everything here works. Go on, whatever the version number says. If the command is missing, Lumina is not installed or is 1.4.0 or older, which lacks `--crop-x`, `--crop-y`, `--brightness`, `--contrast`, `--absorption` and 3MF. Offer to install or upgrade it, and ask first, because that changes the user's system:
 
 ```bash
 pipx install lumina-tools
@@ -54,7 +54,7 @@ Sizes are in millimeters and include the frame.
 | :--- | :--- |
 | `--width` or `--height` | The other follows the photo |
 | Neither | The largest size within 100 x 150 mm |
-| Both, with `--crop` | The photo is trimmed around its center |
+| Both, with `--crop` | The photo is trimmed to fit |
 | Both, without `--crop` | The photo is **stretched**. Almost never what people want |
 
 `-h` means height, not help. Use `--help` for help.
@@ -67,7 +67,7 @@ Convert other units yourself: 10 cm is `--width 100`, 4 inches is `--width 101.6
 lumina flat photo.jpg --shape heart --width 100 --height 100 --crop
 ```
 
-`--shape` is `rect`, `circle` or `heart`. Circles and hearts need equal width and height plus `--crop`, or they come out distorted. Both cut away the corners, and a heart also loses a notch at the top center, so preview them: a face near an edge often disappears. The crop is always centered. When it cuts off the subject, make a copy of the photo cropped around the subject with whatever image tool is there (`sips` on a Mac, ImageMagick, Pillow), and use that copy. The original stays as it is.
+`--shape` is `rect`, `circle` or `heart`. Circles and hearts need equal width and height plus `--crop`, or they come out distorted. Both cut away the corners, and a heart also loses a notch at the top center, so preview them: a face near an edge often disappears. The crop keeps the middle. When that cuts off the subject, move it with `--crop-x` (0 left, 1 right) or `--crop-y` (0 top, 1 bottom) and preview again.
 
 If no crop can save it, for example two faces side by side in a heart, still make the best version. An STL takes seconds and costs nothing until it is printed. Say plainly what is lost and suggest a rectangle or another photo.
 
@@ -76,10 +76,12 @@ If no crop can save it, for example two faces side by side in a heart, still mak
 | Problem | Try |
 | :--- | :--- |
 | Looks flat or grey | `--normalize`, then `--enhance` if it is still weak |
+| Too dark or too light | `--brightness` from -100 to 100, in steps of about 15 |
 | Dark areas merge into black | `--max-thick 2.5` |
 | Reads back to front | The user is looking at the relief side. Turn it round, or add `--mirror` |
 | Stretched | Leave out one dimension, or add `--crop` |
-| File too large for the slicer | `--resolution 3`, a third of the size and enough for a 0.4 mm nozzle |
+| File too large for the slicer | `-o photo.3mf`, a quarter of the size, or `--resolution 3`, a third of the size and enough for a 0.4 mm nozzle |
+| Mid-tones of a finished print are off | Measure the filament, see the `lithophane-printing` skill |
 | Thicker than expected | The frame rises 2 mm above the image. `--frame-height 0` makes it level |
 
 Read [references/options.md](references/options.md) for every option with its default, file sizes by resolution and the Python API.

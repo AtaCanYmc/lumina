@@ -45,10 +45,31 @@ Ask how it was printed before you change the model.
 | Blurry, few shades | Printed lying down: 0.12 mm layers give only about 20 steps between white and black |
 | Dark all over | Colored filament, a weak lamp or a dark photo. Make it again with `--normalize` or a lower `--max-thick` |
 | Dark areas merge | Lower `--max-thick` |
+| Mid-tones do not match the photo | Measure the filament, as described below |
 | Back to front | The relief faces the viewer. Turn it round, or make it again with `--mirror` |
 | Slicer is slow or fails | Make it again with `--resolution 3` |
 
 The last rows need a new model: see the `lithophane` skill.
+
+## Measure the filament
+
+Filaments dim light differently, which shifts the mid-tones. This is worth it for someone who makes several lithophanes with one filament. Do not guess the value.
+
+```bash
+lumina test-tile -o test_tile.stl
+```
+
+1. The user prints the tile upright, with their lithophane filament and settings.
+2. They hold it in front of an even white light in a dark room and take a photo without flash.
+3. The photo is cropped to the edges of the tile, with the eight steps side by side.
+4. Read it, and pass the number to every lithophane in that filament:
+
+```bash
+lumina read-tile tile.jpg
+lumina flat photo.jpg --absorption 1.4 -o photo.stl
+```
+
+The result is an estimate. The method has been checked with simulated photos, not with printed tiles, so say so.
 
 A small test is cheaper than a second full print. Suggest one when the filament or lamp is new:
 

@@ -133,7 +133,7 @@ class SpiralTab(QWidget):
         left_layout.addWidget(self.progress_bar)
 
         # Generate Button
-        self.btn_generate = QPushButton("🌀 Generate Spiral Betty Art")
+        self.btn_generate = QPushButton("Generate Spiral Betty")
         self.btn_generate.setStyleSheet("""
             QPushButton {
                 background: #1f6feb;
@@ -176,7 +176,7 @@ class SpiralTab(QWidget):
 
         # Action Buttons
         btn_box = QHBoxLayout()
-        self.btn_save_png = QPushButton("💾 Export PNG Image...")
+        self.btn_save_png = QPushButton("Save PNG...")
         self.btn_save_png.setStyleSheet("""
             QPushButton {
                 background: #238636;
@@ -190,7 +190,7 @@ class SpiralTab(QWidget):
         self.btn_save_png.clicked.connect(self.save_png)
         self.btn_save_png.hide()
 
-        self.btn_to_litho = QPushButton("⚡ Convert Spiral to 3D Lithophane STL")
+        self.btn_to_litho = QPushButton("Use as Lithophane")
         self.btn_to_litho.setStyleSheet("""
             QPushButton {
                 background: #8957e5;
@@ -209,6 +209,14 @@ class SpiralTab(QWidget):
         right_layout.addLayout(btn_box)
 
         main_layout.addWidget(right_panel)
+
+    def remembered_widgets(self) -> dict[str, QWidget]:
+        return {
+            "radius": self.spin_radius,
+            "lines": self.slider_lines,
+            "resolution": self.slider_res,
+            "angle_step": self.spin_step,
+        }
 
     def start_generation(self):
         if not self.drop_zone.image_path:
