@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -26,9 +27,21 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from stl import mesh
 
-from lumina import curved_lithophane, flat_lithophane, get_mesh_stats, open_viewer
+from lumina import (
+    color_lithophane,
+    curved_lithophane,
+    flat_lithophane,
+    get_mesh_stats,
+    open_viewer,
+)
 from lumina.core.caption_service import DEFAULT_CAPTION_MM, clean_caption
+from lumina.core.color_service import (
+    COLOR_ABSORPTION_PER_MM,
+    expected_color_bytes,
+    render_color,
+)
 from lumina.core.image_service import fit_dimensions, read_outline
 from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
 from lumina.core.shapes import ImageShape
@@ -51,24 +64,29 @@ SHAPES = [
     ("Curved panel", "curved"),
     ("Cylinder", "cylinder"),
     ("Custom outline", "custom"),
+    ("Rectangle in color", "color"),
 ]
 CURVED_SHAPES = ("curved", "cylinder")
 CAPTION_SHAPES = ("rect", *CURVED_SHAPES)
+LOOP_SHAPES = ("rect", "circle", "heart", "custom")
+# Thinnest and thickest relief and frame width in mm. Color layers come on top.
+THICKNESS, COLOR_THICKNESS = (0.5, 3.0, 1.0), (0.4, 2.4, 2.0)
 
 
 class LithophaneWorker(QObject):
-    finished = Signal(object, float)  # mesh_obj, elapsed
+    finished = Signal(object, float)  # mesh, or a dict of meshes in color; seconds
     error = Signal(str)
 
-    def __init__(self, build, kwargs):
+    def __init__(self, build, photo_path, kwargs):
         super().__init__()
         self.build = build
+        self.photo_path = photo_path
         self.kwargs = kwargs
 
     def run(self):
         try:
             start = time.perf_counter()
-            mesh_obj = self.build(**self.kwargs)
+            mesh_obj = self.build(self.photo_path, **self.kwargs)
             elapsed = time.perf_counter() - start
             self.finished.emit(mesh_obj, elapsed)
         except Exception as e:
@@ -84,7 +102,9 @@ class LithophaneTab(QWidget):
         self.temp_stl_path: str | None = None
         self.worker_thread = None
         self.photo_size: tuple[int, int] | None = None  # width, height in px
-        self.preview_source: np.ndarray | None = None  # grayscale
+        self.preview_source: np.ndarray | None = None  # BGR
+        self.preview_gray: np.ndarray | None = None
+        self.in_color = False
         self.crop_position = [0.5, 0.5]
         self.outline: ImageShape | None = None
         self.outline_error = ""
@@ -285,7 +305,43 @@ class LithophaneTab(QWidget):
 
         left_layout.addWidget(shape_group)
 
-        # 6. Action Buttons & Progress
+        # 6. Color, only shown for a color lithophane
+        self.color_group = QGroupBox("Colored Filament (dimming per mm)")
+        self.color_group.setToolTip(
+            "How much more each color dims the light than white. Measure your "
+            "filaments with the color test chart in the Parts tab."
+        )
+        color_layout = QGridLayout(self.color_group)
+        color_layout.setSpacing(8)
+        # Fixed line breaks, because wrapped text is cut off in this scroll area
+        hint = QLabel(
+            "For printers that change between white, yellow,\n"
+            "magenta and cyan by themselves. Print it lying\n"
+            "flat, with a first layer of 0.2 mm. Not test\n"
+            "printed yet, so start small."
+        )
+        color_layout.addWidget(hint, 0, 0, 1, 4)
+        self.color_spins = []  # Cyan, magenta, yellow
+        for index, name in enumerate(["Cyan:", "Magenta:", "Yellow:", "Layer height:"]):
+            row, col = 1 + index // 2, index % 2 * 2
+            spin = QDoubleSpinBox()
+            if name == "Layer height:":
+                spin.setRange(0.04, 0.4)
+                spin.setSingleStep(0.01)
+                spin.setValue(0.12)
+                spin.setSuffix(" mm")
+                self.spin_layer = spin
+            else:
+                spin.setRange(0.1, 50.0)
+                spin.setSingleStep(0.1)
+                spin.setValue(COLOR_ABSORPTION_PER_MM)
+                self.color_spins.append(spin)
+            spin.valueChanged.connect(self.update_2d_preview)
+            color_layout.addWidget(QLabel(name), row, col)
+            color_layout.addWidget(spin, row, col + 1)
+        left_layout.addWidget(self.color_group)
+
+        # 7. Action Buttons & Progress
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 0)
         self.progress_bar.hide()
@@ -451,20 +507,29 @@ class LithophaneTab(QWidget):
             "mirror": self.chk_mirror,
             "match_filament": self.chk_filament,
             "absorption": self.spin_absorption,
+            "cyan": self.color_spins[0],
+            "magenta": self.color_spins[1],
+            "yellow": self.color_spins[2],
+            "layer_height": self.spin_layer,
         }
 
     def use_absorption(self, absorption: float) -> None:
         self.spin_absorption.setValue(absorption)
         self.chk_filament.setChecked(True)
 
+    def use_color_absorption(self, absorption: tuple[float, float, float]) -> None:
+        for spin, value in zip(self.color_spins, absorption):
+            spin.setValue(value)
+
     def on_image_selected(self, path: str):
         self.btn_generate.setEnabled(True)
-        gray = cv2.cvtColor(self.drop_zone.photo, cv2.COLOR_BGR2GRAY)
-        h, w = gray.shape
+        photo = self.drop_zone.photo
+        h, w = photo.shape[:2]
         self.photo_size = (w, h)
         scale = min(1.0, PREVIEW_MAX_PX / max(w, h))
         size = (max(1, round(w * scale)), max(1, round(h * scale)))
-        self.preview_source = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
+        self.preview_source = cv2.resize(photo, size, interpolation=cv2.INTER_AREA)
+        self.preview_gray = cv2.cvtColor(self.preview_source, cv2.COLOR_BGR2GRAY)
         self.reset_photo_edits()
         self.on_size_changed()
 
@@ -551,6 +616,15 @@ class LithophaneTab(QWidget):
 
     def expected_stl_bytes(self) -> int:
         shape = self.get_selected_shape()
+        if shape == "color":
+            settings = {
+                "width_mm": self.spin_width.value(),
+                "height_mm": self.spin_height.value(),
+                "frame_thick_mm": self.spin_frame_w.value(),
+                "resolution": self.slider_res.value(),
+            }
+            # With both sizes given, the photo makes no difference.
+            return expected_color_bytes(np.zeros((1, 1)), settings)
         if shape == "custom":
             shape = self.outline or "rect"
         return estimate_stl_bytes(
@@ -575,14 +649,31 @@ class LithophaneTab(QWidget):
         self.spin_angle.setVisible(shape == "curved")
         self.label_diameter.setVisible(shape == "cylinder")
         self.btn_outline.setVisible(shape == "custom")
-        self.label_loop.setVisible(shape not in CURVED_SHAPES)
-        self.spin_loop.setVisible(shape not in CURVED_SHAPES)
+        self.label_loop.setVisible(shape in LOOP_SHAPES)
+        self.spin_loop.setVisible(shape in LOOP_SHAPES)
+        self.set_color_mode(shape == "color")
         self.edit_caption.setEnabled(shape in CAPTION_SHAPES)
         self.edit_caption.setToolTip(
             "" if shape in CAPTION_SHAPES else "For rectangles, panels and cylinders."
         )
         # A cylinder has no side frames, so its height can change too.
         self.on_size_changed()
+
+    def set_color_mode(self, in_color: bool):
+        self.color_group.setVisible(in_color)
+        for widget in (
+            self.chk_enhance,
+            self.chk_normalize,
+            self.spin_frame_h,
+            self.btn_batch,
+        ):
+            widget.setEnabled(not in_color)
+        if in_color != self.in_color:
+            self.in_color = in_color
+            thickness = COLOR_THICKNESS if in_color else THICKNESS
+            spins = (self.spin_min_thick, self.spin_max_thick, self.spin_frame_w)
+            for spin, value in zip(spins, thickness):
+                spin.setValue(value)
 
     def get_selected_shape(self) -> str:
         return SHAPES[self.combo_shape.currentIndex()][1]
@@ -625,20 +716,27 @@ class LithophaneTab(QWidget):
             "max_thickness": self.spin_max_thick.value(),
             "min_thickness": self.spin_min_thick.value(),
             "frame_thick_mm": self.spin_frame_w.value(),
-            "frame_height_mm": self.spin_frame_h.value(),
             "resolution": self.slider_res.value(),
-            "enhance": self.chk_enhance.isChecked(),
-            "normalize": self.chk_normalize.isChecked(),
             "brightness": self.slider_brightness.value(),
             "contrast": self.slider_contrast.value(),
-            "absorption_per_mm": (
-                self.spin_absorption.value() if self.chk_filament.isChecked() else None
-            ),
             "mirror": self.chk_mirror.isChecked(),
+        }
+        match_filament = self.chk_filament.isChecked()
+        absorption = self.spin_absorption.value() if match_filament else None
+        shape = self.get_selected_shape()
+        if shape == "color":
+            settings["absorption_per_mm"] = absorption or ABSORPTION_PER_MM
+            settings["color_absorption"] = tuple(s.value() for s in self.color_spins)
+            settings["layer_mm"] = self.spin_layer.value()
+            return color_lithophane, settings
+        settings |= {
+            "absorption_per_mm": absorption,
+            "frame_height_mm": self.spin_frame_h.value(),
+            "enhance": self.chk_enhance.isChecked(),
+            "normalize": self.chk_normalize.isChecked(),
             "caption": self.get_caption(),
             "caption_height_mm": DEFAULT_CAPTION_MM,
         }
-        shape = self.get_selected_shape()
         if shape in CURVED_SHAPES:
             settings["angle"] = (
                 360.0 if shape == "cylinder" else self.spin_angle.value()
@@ -663,11 +761,14 @@ class LithophaneTab(QWidget):
         if settings.pop("outline_path", None):
             settings["shape"] = self.outline  # Already read
         # Neither changes the picture.
-        del settings["frame_height_mm"], settings["resolution"]
+        settings.pop("frame_height_mm", None)
+        del settings["resolution"]
+        if self.in_color:
+            render, photo = render_color, self.preview_source
+        else:
+            render, photo = render_backlit, self.preview_gray
         try:
-            picture = render_backlit(
-                self.preview_source, **settings, size_px=PREVIEW_PX
-            )
+            picture = render(photo, **settings, size_px=PREVIEW_PX)
         except ValueError as e:
             self.label_preview.show_message(str(e))
             return
@@ -676,6 +777,13 @@ class LithophaneTab(QWidget):
         self.label_preview.show_picture(QPixmap.fromImage(image))
 
     def open_batch_dialog(self):
+        if self.in_color:
+            QMessageBox.information(
+                self,
+                "Convert a Folder",
+                "Folders cannot be converted in color yet. Choose another shape first.",
+            )
+            return
         if self.outline_is_missing():
             self.choose_outline()
         if self.outline_is_missing():
@@ -697,10 +805,9 @@ class LithophaneTab(QWidget):
         self.progress_bar.show()
 
         build, settings = self.get_settings()
-        kwargs = {"image_path": self.drop_zone.image_path, **settings}
 
         self.worker_thread = QThread()
-        self.worker = LithophaneWorker(build, kwargs)
+        self.worker = LithophaneWorker(build, self.drop_zone.image_path, settings)
         self.worker.moveToThread(self.worker_thread)
 
         self.worker_thread.started.connect(self.worker.run)
@@ -714,10 +821,18 @@ class LithophaneTab(QWidget):
         self.progress_bar.hide()
         self.btn_generate.setEnabled(True)
 
-        # Save to temp file for 3D viewer
-        fd, self.temp_stl_path = tempfile.mkstemp(prefix="lumina_temp_", suffix=".stl")
-        os.close(fd)
-        mesh_obj.save(self.temp_stl_path)
+        in_color = isinstance(mesh_obj, dict)
+        if in_color:
+            self.temp_stl_path = None
+            parts = [part.data for part in mesh_obj.values()]
+            mesh_obj = mesh.Mesh(np.concatenate(parts))
+        else:
+            # Save to temp file for 3D viewer
+            fd, self.temp_stl_path = tempfile.mkstemp(
+                prefix="lumina_temp_", suffix=".stl"
+            )
+            os.close(fd)
+            mesh_obj.save(self.temp_stl_path)
 
         # Update stats
         stats = get_mesh_stats(mesh_obj)
@@ -735,7 +850,8 @@ class LithophaneTab(QWidget):
 
         self.stats_group.show()
         self.btn_save.show()
-        self.btn_view_3d.show()
+        self.btn_save.setText("Save 3MF..." if in_color else "Save STL or 3MF...")
+        self.btn_view_3d.setVisible(not in_color)  # It shows one material only
 
         self.worker_thread.quit()
         self.worker_thread.wait()

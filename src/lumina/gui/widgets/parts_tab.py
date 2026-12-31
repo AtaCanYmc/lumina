@@ -13,8 +13,10 @@ from PySide6.QtWidgets import (
 )
 
 from lumina import (
+    color_test_tile,
     filament_test_tile,
     measure_absorption,
+    measure_color_absorption,
     nightlight_mount,
     tealight_base,
 )
@@ -23,9 +25,10 @@ from lumina.gui.widgets.export import export_mesh
 
 
 class PartsTab(QWidget):
-    """Parts to print next to a lithophane, and the filament test tile."""
+    """Parts to print next to a lithophane, and the filament tests."""
 
     absorption_measured = Signal(float)
+    color_absorption_measured = Signal(object)  # cyan, magenta, yellow
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -75,6 +78,19 @@ class PartsTab(QWidget):
         )
         self.add_button(grid, 1, "Save Tile...", self.save_tile)
         self.add_button(grid, 2, "Measure Photo...", self.measure_photo)
+
+        # 4. Color test chart
+        grid = self.add_group(
+            layout,
+            "Color Test Chart",
+            "Measures cyan, magenta and yellow filament for color lithophanes. Print "
+            "the chart lying flat, with 0.2 mm for the first layer and 0.12 mm for the "
+            "others. Photograph the smooth side against an even light, with cyan at "
+            "the top and the clear fields on the left. Crop the photo to the edges of "
+            "the chart.",
+        )
+        self.add_button(grid, 1, "Save Chart...", self.save_chart)
+        self.add_button(grid, 2, "Measure Chart...", self.measure_chart)
 
         self.label_status = QLabel()
         self.label_status.setWordWrap(True)
@@ -148,6 +164,9 @@ class PartsTab(QWidget):
     def save_tile(self):
         self.save_part("test_tile", filament_test_tile)
 
+    def save_chart(self):
+        self.save_part("color_test_chart", color_test_tile)
+
     def save_part(self, name: str, build, *sizes: float) -> None:
         try:
             part = build(*sizes)
@@ -158,23 +177,38 @@ class PartsTab(QWidget):
             self.show_status("The part was saved.")
 
     def measure_photo(self):
+        absorption = self.measure("Photo of the Test Tile", measure_absorption)
+        if absorption is not None:
+            self.absorption_measured.emit(absorption)
+            self.show_status(
+                f"Absorption: {absorption:g} per mm. The Lithophane tab now uses it."
+            )
+
+    def measure_chart(self):
+        colors = self.measure("Photo of the Color Chart", measure_color_absorption)
+        if colors is not None:
+            self.color_absorption_measured.emit(colors)
+            cyan, magenta, yellow = colors
+            self.show_status(
+                f"Cyan {cyan:g}, magenta {magenta:g}, yellow {yellow:g} per mm. The "
+                "Lithophane tab now uses them for the shape Rectangle in color."
+            )
+
+    def measure(self, title: str, read):
+        """Asks for a photo and measures it. Returns None if that did not work."""
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "Photo of the Test Tile",
+            title,
             "",
             f"Image Files ({' '.join(f'*{s}' for s in PHOTO_SUFFIXES)})",
         )
         if not path:
-            return
+            return None
         try:
-            absorption = measure_absorption(path)
+            return read(path)
         except (OSError, ValueError) as e:
             self.show_status(str(e), failed=True)
-            return
-        self.absorption_measured.emit(absorption)
-        self.show_status(
-            f"Absorption: {absorption:g} per mm. The Lithophane tab now uses it."
-        )
+            return None
 
     def show_status(self, text: str, failed: bool = False) -> None:
         self.label_status.setStyleSheet(f"color: {'#f85149' if failed else '#3fb950'};")

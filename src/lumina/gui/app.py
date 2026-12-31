@@ -143,7 +143,7 @@ QLineEdit, QPlainTextEdit {
     border-radius: 6px;
     padding: 5px 8px;
 }
-QLineEdit:disabled {
+QLineEdit:disabled, QAbstractSpinBox:disabled, QCheckBox:disabled {
     color: #6e7681;
 }
 
@@ -259,6 +259,9 @@ class MainWindow(QMainWindow):
         self.spiral_tab.send_to_lithophane.connect(self.on_spiral_chained)
 
         self.parts_tab.absorption_measured.connect(self.litho_tab.use_absorption)
+        self.parts_tab.color_absorption_measured.connect(
+            self.litho_tab.use_color_absorption
+        )
 
         self.tabs.addTab(self.litho_tab, "Lithophane")
         self.tabs.addTab(self.spiral_tab, "Spiral Betty")
