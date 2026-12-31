@@ -121,6 +121,7 @@ The lithophanes and parts are rendered from models Lumina made, with simulated l
 | Caption | `lumina flat photo.jpg --caption "Ayşe & Çağrı"` |
 | Keep the top of a tall photo | `lumina flat photo.jpg -w 100 -h 100 --crop --crop-y 0` |
 | 3MF, about a quarter of the size | `lumina flat photo.jpg -o photo.3mf` |
+| Color, for multi-color printers | `lumina color photo.jpg` |
 | Filament test tile | `lumina test-tile` |
 | Spiral Betty drawing (PNG) | `lumina spiral photo.jpg --lines 60` |
 | Every photo in a folder | `lumina batch photos/ -o stl/` |

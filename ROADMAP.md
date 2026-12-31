@@ -50,12 +50,13 @@ Larger ideas that need a prototype before they are promised.
 | Item | Why | First step |
 | :--- | :--- | :--- |
 | Captions in the browser | The browser app does everything else that the desktop app does, except whole folders | Waits for OpenCV 5 in Pyodide |
-| Color lithophanes | Multi-color printers can layer cyan, magenta, yellow and white filament. Can build on 3MF export and the filament test tile | Print a small color test tile |
+| Color lithophanes beyond the command line | `lumina color` makes flat rectangles and a chart to measure the filaments. The apps, AI agents and other shapes do not have it yet | Print the chart and a small color lithophane, and check that the simulated colors hold |
 
 ## Shipped
 
 ### Next release
 
+- [x] Color lithophanes from white, cyan, magenta and yellow filament, with a test chart that measures the filaments. Not test printed yet.
 - [x] 3MF export. Files state their unit and are about a quarter of the size of an STL.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.

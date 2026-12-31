@@ -11,6 +11,10 @@ Everything below is importable from `lumina`. Install it with `pip install lumin
 | :--- | :--- |
 | [`flat_lithophane`](#luminaflat_lithophane) | Turn an image into an STL mesh |
 | [`curved_lithophane`](#luminacurved_lithophane) | Turn an image into a curved panel or cylinder |
+| [`color_lithophane`](#luminacolor_lithophane) | Turn an image into the parts of a color lithophane |
+| [`save_color_3mf`](#luminasave_color_3mf) | Save those parts in one 3MF file |
+| [`color_test_tile`](#luminacolor_test_tile) | Make a test chart for colored filaments |
+| [`measure_color_absorption`](#luminameasure_color_absorption) | Measure colored filaments from a photo of the chart |
 | [`tealight_base`](#luminatealight_base) | Make a base for a cylinder and an LED tea light |
 | [`nightlight_mount`](#luminanightlight_mount) | Make a clip that holds a panel in front of a nightlight |
 | [`save_mesh`](#luminasave_mesh) | Save a mesh as STL or 3MF |
@@ -240,6 +244,76 @@ def save_mesh(mesh_obj: mesh.Mesh, path: str) -> None:
 ```
 
 Saves a mesh as 3MF if `path` ends in `.3mf`, and as STL otherwise. Missing folders are created. A 3MF file states its unit, so it opens at the right size, and is about a quarter of the size of the STL.
+
+---
+
+## `lumina.color_lithophane`
+
+```python
+def color_lithophane(
+    image_path: str,
+    width_mm: float | None = None,
+    height_mm: float | None = None,
+    max_thickness: float = 2.4,
+    min_thickness: float = 0.4,
+    frame_thick_mm: float = 2.0,
+    frame_height_mm: float = 0.0,
+    resolution: int = 5,
+    crop: bool = False,
+    mirror: bool = False,
+    crop_x: float = 0.5,
+    crop_y: float = 0.5,
+    brightness: float = 0.0,
+    contrast: float = 0.0,
+    absorption_per_mm: float = 1.2,
+    color_absorption: float | tuple[float, float, float] = 4.0,
+    color_layers: int = 5,
+    layer_mm: float = 0.12,
+) -> dict[str, mesh.Mesh]:
+```
+
+Returns closed meshes named `white`, `yellow`, `magenta` and `cyan`. A color that the photo does not need is left out. The parts fit together, so save them with `save_color_3mf`. The [color guide](guide/color.md) explains how to print them.
+
+`max_thickness` and `min_thickness` are for the white relief. Below it is a 0.2 mm base and `color_layers` layers of `layer_mm` for each color. `color_absorption` is one number, or one each for cyan, magenta and yellow. Its default is an estimate. The other arguments work as in [`flat_lithophane`](#luminaflat_lithophane).
+
+```python
+from lumina import color_lithophane, save_color_3mf
+
+parts = color_lithophane("photo.jpg", width_mm=80)
+save_color_3mf(parts, "photo_color.3mf")
+```
+
+---
+
+## `lumina.save_color_3mf`
+
+```python
+def save_color_3mf(parts: dict[str, mesh.Mesh], path: str) -> None:
+```
+
+Saves the parts as one object with four named, colored parts. The filament slots are 1 white, 2 yellow, 3 magenta and 4 cyan. Raises `ValueError` if `path` does not end in `.3mf`.
+
+---
+
+## `lumina.color_test_tile`
+
+```python
+def color_test_tile(color_layers: int = 5, layer_mm: float = 0.12) -> dict[str, mesh.Mesh]:
+```
+
+Returns the parts of a chart with 0 to `color_layers` layers of each color. Save it with `save_color_3mf` and print it lying flat.
+
+---
+
+## `lumina.measure_color_absorption`
+
+```python
+def measure_color_absorption(
+    photo_path: str, color_layers: int = 5, layer_mm: float = 0.12
+) -> tuple[float, float, float]:
+```
+
+Measures cyan, magenta and yellow, in that order, from a photo of the lit chart. Crop it to the edges of the chart, with cyan at the top and the clear fields on the left. Raises `ValueError` if the fields are too bright or too dark, or do not get darker evenly.
 
 ---
 

@@ -15,7 +15,9 @@ Most disappointing lithophanes are good models printed with everyday settings. F
 | Layer height | 0.12 mm or finer | Coarser layers show as lines |
 | Filament | White or natural PLA | Colored and filled plastics block the light |
 
-Flat panels lie down when imported, so tell the user to rotate them. Curved panels and cylinders already stand upright. Tea-light bases and nightlight clips print flat, as exported.
+These are for one white filament. A color lithophane from `lumina color` is the exception: it prints lying flat, with a 0.2 mm first layer, 0.12 mm layers and filament slots 1 white, 2 yellow, 3 magenta, 4 cyan.
+
+Other flat panels lie down when imported, so tell the user to rotate them. Curved panels and cylinders already stand upright. Tea-light bases and nightlight clips print flat, as exported.
 
 Take speeds and temperatures from the user's own printer and filament profiles. A tall, thin panel may need a brim. These depend on the machine, so do not present guesses as tested values.
 

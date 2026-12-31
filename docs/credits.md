@@ -16,6 +16,6 @@ and rendered with simulated light. Each license is the one stated on the linked 
 | [Dahlia at Villa Taranto](https://commons.wikimedia.org/wiki/File:Villa_Taranto_%2851678184294%29.jpg) | Sandro Bisotti | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Circle, banner |
 | [Moraine Lake](https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg) | Gorgo | Public domain | Curved panel, viewer screenshot |
 | [Lake Sherburne](https://commons.wikimedia.org/wiki/File:Lake-sherburne-964855.jpg) | Glacier National Park, U.S. National Park Service | Public domain | Cylinder lampshade, banner, social card |
-| [Girl with a Pearl Earring](https://commons.wikimedia.org/wiki/File:Girl_with_a_Pearl_Earring.jpg) | Johannes Vermeer | Public domain | Spiral Betty |
+| [Girl with a Pearl Earring](https://commons.wikimedia.org/wiki/File:Girl_with_a_Pearl_Earring.jpg) | Johannes Vermeer | Public domain | Spiral Betty, color lithophane |
 
 The couple in the heart, and in the caption, outline and loop examples, is `assets/images/example_input.jpg` from the Lumina repository.
