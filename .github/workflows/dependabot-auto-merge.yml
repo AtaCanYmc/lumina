@@ -1,7 +1,9 @@
 name: Dependabot Auto-Merge
 
+# Not pull_request_target: GitHub blocks it on public repositories by default,
+# and the run then ends in startup_failure.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
 
 permissions:
@@ -19,11 +21,23 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Approve and enable auto-merge for non-major updates
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+      # Updates of GitHub Actions are left to a person, because this token may
+      # not merge changes to workflow files.
+      - name: Approve and enable auto-merge for non-major Python updates
+        if: >-
+          steps.metadata.outputs.package-ecosystem == 'pip' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-major'
         run: |
+          # Without required checks, "gh pr merge --auto" merges at once,
+          # before the tests have finished.
+          REQUIRED="$(gh api "repos/$GH_REPO/rules/branches/main" --jq 'any(.[]; .type == "required_status_checks")')"
+          if [ "$REQUIRED" != "true" ]; then
+            echo "::warning::Not merged: main has no required status checks."
+            exit 0
+          fi
           gh pr review --approve "$PR_URL"
           gh pr merge --auto --squash "$PR_URL"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           PR_URL: ${{ github.event.pull_request.html_url }}
