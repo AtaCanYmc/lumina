@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.5.0](https://github.com/AtaCanYmc/lumina/compare/lumina-tools-v1.4.0...lumina-tools-v1.5.0) (2027-01-01)
+
+
+### Features
+
+* 3MF export, filament matching, photo edits and a complete desktop app ([#51](https://github.com/AtaCanYmc/lumina/issues/51)) ([448300d](https://github.com/AtaCanYmc/lumina/commit/448300d765b19696fae8477baa2cc18f51547c7f))
+* add an extension for Claude Desktop ([#55](https://github.com/AtaCanYmc/lumina/issues/55)) ([f101dc3](https://github.com/AtaCanYmc/lumina/commit/f101dc3180eb9270dd18a830ddd1a88e1aced05e))
+* bring color lithophanes to the browser app and AI agents ([#58](https://github.com/AtaCanYmc/lumina/issues/58)) ([5806d6e](https://github.com/AtaCanYmc/lumina/commit/5806d6e834f10e0166f1c277014291cb42fdb091))
+* browser app that needs no installation ([#54](https://github.com/AtaCanYmc/lumina/issues/54)) ([1d8bbcf](https://github.com/AtaCanYmc/lumina/commit/1d8bbcffd6872c5ebb64be38a0cc264a5a28b0c5))
+* captions, custom outlines and hanging loops ([#53](https://github.com/AtaCanYmc/lumina/issues/53)) ([8838372](https://github.com/AtaCanYmc/lumina/commit/883837277bdba8151f50e028f9b4a6afd5779453))
+* color lithophanes for multi-color printers ([#57](https://github.com/AtaCanYmc/lumina/issues/57)) ([5648b31](https://github.com/AtaCanYmc/lumina/commit/5648b314759e66bcd3e066cdc92f06ce80b5af8c))
+* desktop app for ARM Linux computers ([#61](https://github.com/AtaCanYmc/lumina/issues/61)) ([d8c9c74](https://github.com/AtaCanYmc/lumina/commit/d8c9c7415f5571392e087fd6447814ff05aa5806))
+* make color lithophanes in the desktop app ([#59](https://github.com/AtaCanYmc/lumina/issues/59)) ([43195b8](https://github.com/AtaCanYmc/lumina/commit/43195b8659cef9b395899c94f5b3c29aab60301d))
+* slice models for Anycubic Kobra printers ([#63](https://github.com/AtaCanYmc/lumina/issues/63)) ([2c5ed3b](https://github.com/AtaCanYmc/lumina/commit/2c5ed3b511aa08bd8909c3acbd24abb79faa9dc4))
+* Spiral Betty, lamp parts and filament matching in the browser ([#56](https://github.com/AtaCanYmc/lumina/issues/56)) ([f587df5](https://github.com/AtaCanYmc/lumina/commit/f587df55a7d441fe8477d7a029274a7907a9018e))
+
 ## [1.4.0](https://github.com/AtaCanYmc/lumina/compare/lumina-tools-v1.3.0...lumina-tools-v1.4.0) (2026-12-31)
 
 
