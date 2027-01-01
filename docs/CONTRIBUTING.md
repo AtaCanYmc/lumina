@@ -132,7 +132,7 @@ lumina/
 | :--- | :--- | :--- |
 | macOS | `make macos-app` | `Lumina-macos.dmg`, or `Lumina-macos-intel.dmg` on an Intel Mac |
 | Windows | `packaging\windows\build_installer.ps1`, needs [Inno Setup](https://jrsoftware.org/isinfo.php) | `Lumina-windows-setup.exe` |
-| Linux | `make linux-app` | `Lumina-linux.AppImage` |
+| Linux | `make linux-app` | `Lumina-linux.AppImage`, or `Lumina-linux-arm64.AppImage` on an ARM computer |
 
 Install what they need with `pip install ".[gui,heic]" pyinstaller`.
 
@@ -142,7 +142,7 @@ A package can miss a library that is there when Lumina runs from source. The pac
 dist/Lumina-linux.AppImage --self-test photo.jpg self-test
 ```
 
-The `desktop-app.yml` workflow builds all four downloads and runs this check on each. On `main` it then attaches them to the latest release.
+The `desktop-app.yml` workflow builds all five downloads and runs this check on each. It also runs the Windows app on an ARM computer. On `main` it then attaches them to the latest release.
 
 ### Extension for Claude Desktop
 

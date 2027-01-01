@@ -7,7 +7,7 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 | Stage | Focus | Status |
 | :--- | :--- | :--- |
 | [Next](#next) | Results confirmed on a real printer | Needs a printer |
-| [Desktop app](#desktop-app) | A download that opens without a warning on macOS, Windows and Linux | Step 1 done |
+| [Desktop app](#desktop-app) | A download that opens without a warning on macOS, Windows and Linux | Step 1 done, 4 built |
 | [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Steps 1 and 2 done, 3 started |
 | [Later](#later) | New audiences and kinds of lithophane | To explore |
 | [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
@@ -27,7 +27,7 @@ Lumina Studio is one Python and Qt program, so every system gets the same featur
 | 1. A download for each system (done) | Installer for Windows, AppImage for Linux and disk images for both kinds of Mac, all without Python. Each one makes a lithophane in the real window before it is released | The same release has a tested download for macOS, Windows and Linux |
 | 2. Signed downloads | macOS and Windows warn before the first launch. The Mac build can sign and notarize, but needs an Apple Developer certificate. Windows needs a code signing certificate. See [#38](https://github.com/AtaCanYmc/lumina/issues/38) | A release opens without a warning on a computer that has never run Lumina |
 | 3. App stores and package managers | Winget for Windows, Flathub for Linux and a Homebrew cask for the Mac app | Installing and updating takes one command or click |
-| 4. ARM computers | Windows and Linux downloads are for Intel and AMD processors. ARM Linux works through Python | A Raspberry Pi and an ARM laptop run the download |
+| 4. ARM computers (built) | An AppImage for ARM Linux. Windows 11 on ARM runs the normal installer. Both are tested on ARM machines in the cloud before each release | Someone has used the download on a Raspberry Pi and on an ARM laptop |
 
 The [contributing guide](docs/CONTRIBUTING.md#packaging-the-desktop-app) explains how the packages are built and signed.
 
@@ -80,7 +80,7 @@ Larger ideas that need a prototype before they are promised.
 - [x] Batch command for a folder of photos.
 - [x] [Slicer presets](presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura.
 - [x] Mac app for Intel.
-- [x] Windows installer and Linux AppImage of the desktop app.
+- [x] Windows installer and Linux AppImage of the desktop app, for Intel, AMD and ARM computers.
 - [x] The desktop app opens the photo it is started with, for example from the file manager on Linux.
 - [x] [MCP server](docs/guide/ai-agents.md), so AI agents can make lithophanes.
 - [x] [Agent skills](skills/README.md) and a Claude Code plugin.
