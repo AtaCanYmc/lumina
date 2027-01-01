@@ -22,6 +22,7 @@ from .core.image_service import (
 )
 from .core.mesh_file import save_color_3mf, save_mesh
 from .core.shapes import ShapeFactory
+from .core.slicer_service import slice_model
 from .core.stl_service import image_to_flat_stl
 from .core.viewer import generate_viewer_html, get_mesh_stats, open_viewer
 
@@ -38,6 +39,7 @@ __all__ = [
     "filament_test_tile",
     "measure_absorption",
     "save_mesh",
+    "slice_model",
     "generate_spiral_betty_png",
     "generate_viewer_html",
     "get_mesh_stats",

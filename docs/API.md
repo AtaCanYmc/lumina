@@ -18,6 +18,7 @@ Everything below is importable from `lumina`. Install it with `pip install lumin
 | [`tealight_base`](#luminatealight_base) | Make a base for a cylinder and an LED tea light |
 | [`nightlight_mount`](#luminanightlight_mount) | Make a clip that holds a panel in front of a nightlight |
 | [`save_mesh`](#luminasave_mesh) | Save a mesh as STL or 3MF |
+| [`slice_model`](#luminaslice_model) | Slice a model for an Anycubic Kobra printer |
 | [`filament_test_tile`](#luminafilament_test_tile) | Make a test strip to measure a filament with |
 | [`measure_absorption`](#luminameasure_absorption) | Measure a filament from a photo of the strip |
 | [`generate_spiral_betty_png`](#luminagenerate_spiral_betty_png) | Draw an image as one spiral line |
@@ -314,6 +315,34 @@ def measure_color_absorption(
 ```
 
 Measures how much more cyan, magenta and yellow dim light than white, in that order, from a photo of the lit chart. Crop it to the edges of the chart, with cyan at the top and the clear fields on the left. Raises `ValueError` if the fields are too bright or too dark, or do not get darker evenly.
+
+---
+
+## `lumina.slice_model`
+
+```python
+def slice_model(
+    model_path: str,
+    printer: str,
+    output_path: str,
+    filament: str = "Anycubic PLA",
+    upright: bool | None = None,
+    slicer_path: str | None = None,
+) -> dict:
+```
+
+Slices an STL, or a 3MF made by Lumina, with Anycubic Slicer Next and saves the project as `.3mf`. Nothing is sent to a printer. `printer` is one of the names that [`lumina slice`](CLI.md#lumina-slice) accepts. `upright=None` stands flat panels with a straight bottom edge upright and leaves other models as they are.
+
+Returns a dictionary with `printer`, `filament`, `upright`, `size_mm`, `print_time`, `filament_grams` and `layers`. The last three are the slicer's estimates.
+
+Raises `FileNotFoundError` if the slicer or the model is missing, `ValueError` if the model does not fit the printer or a value is wrong, and `RuntimeError` if the slicer fails.
+
+```python
+from lumina import slice_model
+
+result = slice_model("photo.stl", "kobra-s1", "photo_sliced.3mf")
+print(result["print_time"], result["filament_grams"])
+```
 
 ---
 

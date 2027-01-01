@@ -20,6 +20,7 @@ from lumina import (
     open_viewer,
     save_color_3mf,
     save_mesh,
+    slice_model,
     tealight_base,
 )
 from lumina.core.batch_service import (
@@ -38,6 +39,7 @@ from lumina.core.color_service import (
 from lumina.core.image_service import write_image
 from lumina.core.mesh_file import MESH_SUFFIXES
 from lumina.core.preview_service import ABSORPTION_PER_MM, render_backlit
+from lumina.core.slicer_service import DEFAULT_FILAMENT, PRINTERS
 from lumina.core.stl_service import LARGE_STL_BYTES, expected_stl_bytes
 from lumina.utils.common_utils import format_bytes
 
@@ -886,6 +888,79 @@ def read_tile(photo_path: str):
         raise click.ClickException(str(e)) from e
     click.secho(f"Absorption: {absorption:g} per mm", fg="green", bold=True)
     click.echo(f"Add this to your lithophanes: --absorption {absorption:g}")
+
+
+@cli.command("slice", short_help="Prepare a model for an Anycubic Kobra printer.")
+@click.argument("model_path", type=click.Path(exists=True, dir_okay=False))
+@click.option(
+    "--printer",
+    type=click.Choice(list(PRINTERS)),
+    required=True,
+    help="Your printer, with a 0.4 mm nozzle.",
+)
+@click.option(
+    "--filament",
+    default=DEFAULT_FILAMENT,
+    show_default=True,
+    help="Name of a filament in the slicer's profiles for the printer.",
+)
+@click.option(
+    "--upright/--as-exported",
+    default=None,
+    help="Stand the model on its bottom edge, or leave it as it is.  "
+    "[default: upright for flat panels with a straight bottom edge]",
+)
+@click.option(
+    "--slicer",
+    "slicer_path",
+    type=click.Path(exists=True),
+    default=None,
+    help="Path of Anycubic Slicer Next, if it is not found by itself.",
+)
+@click.option(
+    "--output",
+    "-o",
+    default=None,
+    help="Sliced project (default: <model>_<printer>.3mf).",
+)
+def slice_command(
+    model_path: str,
+    printer: str,
+    filament: str,
+    upright: bool | None,
+    slicer_path: str | None,
+    output: str | None,
+):
+    """Slices a lithophane or lamp part with the settings for lithophanes.
+
+    Needs Anycubic Slicer Next on this computer. Open the result there, check it and
+    start the print yourself. Nothing is sent to the printer.
+
+    MODEL_PATH: STL or 3MF model made by Lumina.
+    """
+    output = output or f"{os.path.splitext(model_path)[0]}_{printer}.3mf"
+    click.secho(f"Slicing {model_path} for the {PRINTERS[printer]}...", fg="cyan")
+    try:
+        result = slice_model(
+            model_path, printer, output, filament, upright, slicer_path
+        )
+    except (OSError, ValueError, RuntimeError) as e:
+        raise click.ClickException(str(e)) from e
+    click.secho(f"Success! Sliced project saved to: {output}", fg="green", bold=True)
+    size = " × ".join(f"{side:.1f}" for side in result["size_mm"])
+    rows = [
+        ("Printer", result["printer"]),
+        ("Filament", result["filament"]),
+        ("Position", "Stood upright" if result["upright"] else "As exported"),
+        ("Size on Bed", f"{size} mm"),
+        ("Layers", str(result["layers"] or "unknown")),
+        ("Print Time", f"{result['print_time'] or 'unknown'} (estimate)"),
+        ("Filament Used", f"{result['filament_grams'] or 'unknown'} g"),
+    ]
+    click.echo(render_box("Lumina Slice Summary", rows))
+    click.echo(
+        "Open it in Anycubic Slicer Next, check the preview and start the print."
+    )
 
 
 @cli.command(
