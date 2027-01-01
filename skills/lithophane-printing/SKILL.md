@@ -36,6 +36,22 @@ Select the printer in the slicer before importing. The Bambu Studio and Anycubic
 
 For any other slicer, give the four settings above.
 
+## Slice it for an Anycubic Kobra
+
+If Anycubic Slicer Next is installed on the same computer, `lumina slice` does the steps above: it stands a flat panel upright, applies the settings and slices.
+
+```bash
+lumina slice photo.stl --printer kobra-s1 -o photo_sliced.3mf
+```
+
+- Ask which printer the user has. `lumina slice --help` lists the names. They are all for a 0.4 mm nozzle.
+- Report the print time and filament as the slicer's estimates.
+- Circles and hearts stay lying down. Tell the user, because they look better printed upright with supports.
+- Color lithophanes are refused. The user opens those in the slicer.
+- If the slicer is not found, ask for its path and pass it with `--slicer`, or fall back to the presets.
+
+The user opens the project, checks the preview and starts the print. Never start a print for them.
+
 ## When a print looks wrong
 
 Ask how it was printed before you change the model.

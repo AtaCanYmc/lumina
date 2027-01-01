@@ -19,4 +19,6 @@ Starting profiles with the recommended settings for lithophanes: 0.12 mm layers 
 - **PrusaSlicer:** use Import Config Bundle, not Import Config. It adds a print profile and leaves your printer and filament settings alone.
 - **Cura:** the profile needs a printer that offers the "normal" quality type.
 
+With an Anycubic printer, `lumina slice photo.stl --printer kobra-s1` applies the preset, stands the panel upright and slices it in one step.
+
 Slicer profiles do not rotate the model. Stand a flat panel upright, aligned with the Y axis. Curved shapes already stand upright.

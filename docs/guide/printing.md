@@ -20,6 +20,22 @@ Flat panels need to be stood upright in the slicer. Curved panels and cylinders 
 
 Starting profiles set the infill and layer height for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura. [Download them and read how to import each one](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md).
 
+## Slice for an Anycubic Kobra
+
+With Anycubic Slicer Next installed, one command stands the panel upright, applies the settings above and slices it:
+
+```bash
+lumina slice photo.stl --printer kobra-s1
+```
+
+Open the new `photo_kobra-s1.3mf` in the slicer, look at the preview and start the print from there. Lumina never starts one. The command tells you when a model is too large for the printer, and how long the print should take.
+
+- **Circles and hearts** have no straight edge to stand on, so they stay lying down. Turn them in the slicer and add supports.
+- **Another filament:** use its name from the slicer, such as `--filament "Anycubic PLA+"`.
+- **Windows and Linux:** add the path of the slicer's program with `--slicer`. This has only been tried on macOS.
+
+[All options](../CLI.md#lumina-slice) lists the printers. The sliced files have not been test printed yet.
+
 ## Match Your Filament
 
 Lumina turns brightness into thickness in a straight line, but plastic dims light faster than that. How much depends on the filament, so mid-tones can come out too light or too dark. A test tile measures your filament once:

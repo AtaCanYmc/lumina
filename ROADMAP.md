@@ -8,7 +8,7 @@ What Lumina can do today, and what comes next. Work is listed in priority order 
 | :--- | :--- | :--- |
 | [Next](#next) | Results confirmed on a real printer | Needs a printer |
 | [Desktop app](#desktop-app) | A download that opens without a warning on macOS, Windows and Linux | Step 1 done, 4 built |
-| [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Steps 1 and 2 done, 3 started |
+| [AI agents](#ai-agents) | Agents such as Claude make lithophanes on request | Steps 1 and 2 done, 3 and 5 started |
 | [Later](#later) | New audiences and kinds of lithophane | To explore |
 | [Shipped](#shipped) | Flat and curved lithophanes, lamp parts, Spiral Betty, desktop app, 3D viewer | Done |
 
@@ -41,7 +41,7 @@ Agents such as Claude can already use Lumina in several ways. An extension adds 
 | 2. Skills (done) | Four skills for lithophanes, lamps, printing and Spiral Betty, in the open `SKILL.md` format and as a Claude Code plugin. `lumina preview` lets an agent look at the result first. Tests check every command in the skills against the real one | An agent that only has the skills makes the right model from an everyday request |
 | 3. Easy to add (extension done) | `Lumina.mcpb` adds the server to Claude Desktop without Python or a terminal. Still open: listings in the MCP registry and plugin directories, which need a release with this version | Someone without Python can add Lumina to their agent, and finds it in a directory |
 | 4. Better judgment | Settings for a named printer and filament, using the slicer presets and the filament test tile. Repeatable evaluations with real photos | An agent can explain why it chose a thickness and resolution, and test prints confirm it |
-| 5. From STL to printer | Hand the model to a slicer with the matching preset. The user still starts the print | A sliced file opens in one supported slicer |
+| 5. From STL to printer (started) | `lumina slice` makes a sliced project for 12 Anycubic Kobra printers with Anycubic Slicer Next, and the skills explain it. The user still starts the print. Still open: a tool in the MCP server, and other slicers | An agent goes from photo to a sliced project, and someone has printed one |
 
 ## Later
 
@@ -57,6 +57,7 @@ Larger ideas that need a prototype before they are promised.
 ### Next release
 
 - [x] Color lithophanes from white, cyan, magenta and yellow filament, on the command line, in both apps and for AI agents, with a test chart that measures the filaments. Not test printed yet.
+- [x] `lumina slice`, which prepares a model for 12 Anycubic Kobra printers in Anycubic Slicer Next. Not test printed yet.
 - [x] 3MF export. Files state their unit and are about a quarter of the size of an STL.
 - [x] A printable test tile that measures a filament, and lithophanes with tones that follow it.
 - [x] Crop position, brightness and contrast, with a live preview of the lit result in the desktop app.

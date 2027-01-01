@@ -183,7 +183,7 @@ Open your lithophane in the 3D viewer from the app, or any STL with `lumina view
 | Layer height | 0.12 mm or finer |
 | Filament | White or natural PLA |
 
-[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura set the infill and layer height. For tones that match the photo, [measure your filament](https://atacanymc.com.tr/lumina/guide/printing/#match-your-filament) with a test tile. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
+[Slicer presets](https://github.com/AtaCanYmc/lumina/blob/main/presets/README.md) for Bambu Studio, Anycubic Slicer Next, PrusaSlicer and Cura set the infill and layer height. For an Anycubic Kobra, [`lumina slice`](https://atacanymc.com.tr/lumina/guide/printing/#slice-for-an-anycubic-kobra) applies them, stands the panel upright and slices it. For tones that match the photo, [measure your filament](https://atacanymc.com.tr/lumina/guide/printing/#match-your-filament) with a test tile. The [printing guide](https://atacanymc.com.tr/lumina/guide/printing/) explains each setting.
 
 ## How It Works
 

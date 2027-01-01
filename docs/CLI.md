@@ -19,6 +19,7 @@ description: Every lumina command and option for flat, curved and batch lithopha
 | [`lumina color-tile`](#lumina-color-tile) | Make a test chart to measure colored filaments with |
 | [`lumina read-color-tile`](#lumina-read-color-tile) | Measure colored filaments from a photo of the chart |
 | [`lumina spiral`](#lumina-spiral) | Draw an image as a Spiral Betty PNG |
+| [`lumina slice`](#lumina-slice) | Prepare a model for an Anycubic Kobra printer |
 | [`lumina view`](#lumina-view) | Inspect an STL with a simulated backlight |
 | [`lumina interactive`](#interactive-wizard) | Answer prompts instead of passing flags |
 | [`lumina mcp`](#lumina-mcp) | Let AI agents use Lumina |
@@ -283,6 +284,28 @@ lumina read-color-tile chart.jpg
 ```
 
 Crop the photo to the edges of the chart, with cyan at the top and the clear fields on the left. Pass the same `--color-layers` and `--layer-height` that the chart was made with.
+
+---
+
+### `lumina slice`
+
+Slices a model with the [lithophane settings](guide/printing.md#slice-for-an-anycubic-kobra) and saves a project for Anycubic Slicer Next. It needs the slicer on the same computer, and sends nothing to the printer.
+
+```bash
+lumina slice [OPTIONS] MODEL_PATH
+```
+
+`MODEL_PATH` is an STL or a 3MF file made by Lumina. Color lithophanes need four filaments, so open those in the slicer yourself.
+
+#### Options for `slice`
+
+| Option | Short | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--printer` | | Required | `kobra-2`, `kobra-2-max`, `kobra-2-neo`, `kobra-2-plus`, `kobra-2-pro`, `kobra-3`, `kobra-3-max`, `kobra-3-v2`, `kobra-4`, `kobra-s1`, `kobra-s1-max` or `kobra-x`, with a 0.4 mm nozzle. |
+| `--filament` | | `Anycubic PLA` | Name of a filament in the slicer's profiles for the printer. |
+| `--upright` / `--as-exported` | | Upright for flat panels with a straight bottom edge | Stand the model on its bottom edge, or leave it as it is. |
+| `--slicer` | | Found by itself on macOS | Path of Anycubic Slicer Next. |
+| `--output` | `-o` | `<model>_<printer>.3mf` | The sliced project. |
 
 ---
 
